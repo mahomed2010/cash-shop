@@ -2,7 +2,7 @@
   "versionCode": 29,
   "versionName": "29",
   "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v29.apk",
-  "sha256": "64e44dd9f95783e7a78e85a73dbbaed528fe244286ceb8bee09cef588b39c301",
-  "size": 2536822,
-  "note": "v29: تحديث من داخل التطبيق + تنبيه الحفظ غير الحاجب + تحسين سرعة القوائم + زر إضافة عميل مش بيتغطى"
+  "sha256": "e667c0a91d5a3f04903490229d0b066da8f24f62f98bc15ddefb1b5c71278996",
+  "size": 2525014,
+  "note": "v29: تحديث من داخل التطبيق + تنبيه حفظ مش بيوقف الشغل + مصاريف اليوم والشهر والإجمالي + سرعة القوائم + زر إضافة عميل مش بيتغطى"
 }
