@@ -1,8 +1,1 @@
-{
-  "versionCode": 36,
-  "versionName": "36",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v36.apk",
-  "sha256": "b37c084e6245208d801746ef51d2375961fc8131ebe3e51250584a4b9871e992",
-  "size": 2650673,
-  "note": "v36: تبويب الأرباح والأرشيف، اختيار يوم، بنود المصاريف، بحث، وتحديث بيتأكد من النسخة من GitHub API"
-}
+{"versionCode":37,"versionName":"37","url":"https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v37.apk","sha256":"adcaf23e9beb9b1698611fcb0505c322c9b97cabbc5400d8d32001308d589b4d","size":2650912,"note":"بند المصاريف (تسييل/شحن باقات/حر) وجمعه في تقرير الشامل"}
