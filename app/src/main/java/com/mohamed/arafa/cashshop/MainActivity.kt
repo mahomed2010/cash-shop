@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -26,6 +27,10 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.concurrent.Executors
 
 /**
  * شاشة واحدة بتحمّل التطبيق (assets/index.html) جوه WebView.
@@ -41,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var assetLoader: WebViewAssetLoader
     private val ui = Handler(Looper.getMainLooper())
+    private val updater = Executors.newSingleThreadExecutor()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,6 +121,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        updater.shutdownNow()
         if (::webView.isInitialized) {
             webView.removeJavascriptInterface(JS_BRIDGE)
             webView.destroy()
@@ -252,6 +259,51 @@ class MainActivity : Activity() {
                 }
             }
         }
+        /** نسخة التطبيق المثبتة، للصفحة عشان تقارنها بملف التحديث. */
+        @JavascriptInterface
+        fun appVersion(): String = try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            @Suppress("DEPRECATION")
+            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+            JSONObject().put("code", code).put("name", info.versionName ?: "").toString()
+        } catch (e: Exception) {
+            "{\"code\":0,\"name\":\"\"}"
+        }
+
+        /** تنزيل نسخة التحديث والتحقق من الـsha256 (في ثريد منفصل). */
+        @JavascriptInterface
+        fun startUpdateDownload(url: String?, sha256: String?) {
+            if (url.isNullOrBlank() || sha256.isNullOrBlank()) {
+                updaterFail("net")
+                return
+            }
+            updater.execute { downloadUpdate(url, sha256) }
+        }
+
+        /** فتح مثبّت أندرويد على الملف اللي نزل. */
+        @JavascriptInterface
+        fun installUpdate(path: String?) {
+            ui.post { openInstaller(path) }
+        }
+
+        /** شاشة السماح بالتثبيت من مصدر غير معروف. */
+        @JavascriptInterface
+        fun openInstallSettings() {
+            ui.post {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    } catch (e: Exception) {
+                        toast(getString(R.string.update_install_blocked))
+                    }
+                }
+            }
+        }
     }
 
     private fun saveAndShare(
@@ -338,6 +390,126 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateDir(): File = File(cacheDir, "shared")
+
+    private fun jsCall(script: String) {
+        ui.post {
+            if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                webView.evaluateJavascript(script, null)
+            }
+        }
+    }
+
+    private fun updaterFail(code: String) {
+        jsCall("window.__upd&&window.__upd.fail(${JSONObject.quote(code)})")
+    }
+
+    private fun downloadUpdate(url: String, expectedSha: String) {
+        var conn: HttpURLConnection? = null
+        val dir = updateDir()
+        val tmp = File(dir, "$UPDATE_APK.part")
+        val target = File(dir, UPDATE_APK)
+        try {
+            if (!dir.exists() && !dir.mkdirs()) {
+                updaterFail("dir")
+                return
+            }
+            conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 30000
+                instanceFollowRedirects = true
+                setRequestProperty("Accept", "application/octet-stream")
+                setRequestProperty("User-Agent", "CashShop-Updater")
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                updaterFail("http")
+                return
+            }
+            conn.inputStream.use { input ->
+                tmp.outputStream().use { out -> input.copyTo(out, 64 * 1024) }
+            }
+            if (tmp.length() <= 0L) {
+                tmp.delete()
+                updaterFail("net")
+                return
+            }
+            val actual = sha256Of(tmp)
+            if (!actual.equals(expectedSha.trim(), ignoreCase = true)) {
+                tmp.delete()
+                updaterFail("sha")
+                return
+            }
+            if (target.exists() && !target.delete()) {
+                tmp.delete()
+                updaterFail("dir")
+                return
+            }
+            if (!tmp.renameTo(target)) {
+                target.writeBytes(tmp.readBytes())
+                tmp.delete()
+            }
+            val path = target.absolutePath
+            val size = target.length()
+            jsCall("window.__upd&&window.__upd.done(${JSONObject.quote(path)},$size)")
+        } catch (e: Exception) {
+            try { tmp.delete() } catch (ignored: Exception) { }
+            updaterFail("net")
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { stream ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = stream.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val out = StringBuilder()
+        for (b in digest.digest()) out.append(String.format("%02x", b))
+        return out.toString()
+    }
+
+    private fun openInstaller(path: String?) {
+        if (path.isNullOrBlank()) {
+            updaterFail("file")
+            return
+        }
+        val file = try { File(path).canonicalFile } catch (e: Exception) { null }
+        val dir = try { updateDir().canonicalFile } catch (e: Exception) { null }
+        if (file == null || dir == null || !file.exists() || !file.path.startsWith(dir.path + File.separator)) {
+            updaterFail("file")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            jsCall("window.__upd&&window.__upd.needPermission()")
+            return
+        }
+        val uri = try {
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        } catch (e: Exception) {
+            updaterFail("file")
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            startActivity(intent)
+            jsCall("window.__upd&&window.__upd.installerOpened()")
+        } catch (e: ActivityNotFoundException) {
+            updaterFail("no_installer")
+        } catch (e: Exception) {
+            updaterFail("file")
+        }
+    }
+
     private fun safeFileName(raw: String?, extension: String): String {
         val base = (raw ?: "").trim().ifEmpty { "file" }
         val cleaned = base
@@ -354,6 +526,7 @@ class MainActivity : Activity() {
         const val STATE_FILE = "webapp-state.json"
         const val REQ_IMPORT = 4711
         const val MAX_BACKUP_BYTES = 8 * 1024 * 1024
+        const val UPDATE_APK = "cash-shop-update.apk"
         const val BACK_JS =
             "(function(){try{return window.__androidBack?window.__androidBack():false}catch(e){return false}})()"
     }

@@ -6,8 +6,10 @@
  * 2) نسخة احتياطية: زرارين جوه شاشة "الإعدادات" (حفظ نسخة / استرجاع نسخة).
  * 3) زرار "مشاركة PDF": بيوفر window.claude.use('downloads') اللي الصفحة بتدور عليه.
  * 4) زرار الرجوع في الموبايل: window.__androidBack.
+ * 5) تحديث التطبيق: بيقرأ ملف update.json من الريبو، يقارن النسخة، ينزّل الـAPK،
+ *    يتأكد من الـsha256، وبعدها يفتح مثبّت أندرويد.
  *
- * مفيش أي اتصال بالشبكة هنا.
+ * الشبكة مستخدمة في حاجة واحدة بس: قراءة ملف التحديث وتنزيل الـAPK.
  */
 (function () {
   'use strict';
@@ -121,7 +123,249 @@
     } catch (e) { /* ignore */ }
   }
 
-  // (2أ) زرارين النسخ الاحتياطي جوه شاشة الإعدادات.
+  // =====================================================================
+  // (5) تحديث التطبيق
+  // =====================================================================
+
+  var MANIFEST_URL = 'https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/update.json';
+  var CHECK_TIMEOUT = 15000;
+  var DOWNLOAD_TIMEOUT = 180000;
+
+  var upd = { state: 'idle', manifest: null, apk: null, timer: 0, version: null };
+
+  function installed() {
+    if (upd.version) return upd.version;
+    var v = { code: 0, name: '' };
+    try {
+      if (native && native.appVersion) {
+        var raw = native.appVersion();
+        if (raw) {
+          var o = JSON.parse(raw);
+          v = { code: parseInt(o.code, 10) || 0, name: String(o.name || '') };
+        }
+      }
+    } catch (e) { /* ignore */ }
+    upd.version = v;
+    return v;
+  }
+
+  function versionLabel() {
+    var v = installed();
+    return v.name ? ('v' + String(v.name).replace(/^v/i, '')) : '';
+  }
+
+  function mb(n) {
+    n = Number(n) || 0;
+    if (!n) return '';
+    return (n / 1048576).toFixed(1) + ' ميجا';
+  }
+
+  function clearTimer() {
+    if (upd.timer) { clearTimeout(upd.timer); upd.timer = 0; }
+  }
+
+  function sheetHtml(body) {
+    return '<div class="sheet"><form id="updform"><h2 style="margin-top:0">تحديث التطبيق</h2>' +
+      '<div id="updbody">' + body + '</div>' +
+      '<div class="grid" style="margin-top:8px">' +
+      '<button type="button" class="ghost" id="updclose">إغلاق</button>' +
+      '</div></form></div>';
+  }
+
+  function bodyFor(state) {
+    var m = upd.manifest || {};
+    var v = installed();
+    switch (state) {
+      case 'checking':
+        return '<div class="sub">بنتأكد من التحديث…</div>';
+      case 'current':
+        return '<div class="sub">عندك آخر نسخة' + (v.name ? ' (' + versionLabel() + ')' : '') + '.</div>';
+      case 'available':
+        return '<div style="font-weight:700;margin-bottom:4px">في نسخة جديدة ' + (m.versionName || ('v' + m.versionCode)) + '</div>' +
+          (m.note ? '<div class="sub" style="margin-bottom:4px">' + escapeHtml(m.note) + '</div>' : '') +
+          '<div class="sub">' + [versionLabel() ? 'عندك ' + versionLabel() : '', mb(m.size)].filter(Boolean).join(' · ') + '</div>' +
+          '<button type="button" id="updgo" style="width:100%;margin-top:10px">تنزيل</button>';
+      case 'downloading':
+        return '<div class="sub">بننزّل التحديث… استنى شوية.</div>';
+      case 'ready':
+        return '<div class="sub" style="margin-bottom:10px">نزّل التحديث واتأكدنا منه. اضغط تثبيت وبعدها وافق على شاشة أندرويد.</div>' +
+          '<button type="button" id="updinstall" style="width:100%">تثبيت</button>';
+      case 'installer':
+        return '<div class="sub">شاشة التثبيت اتفتحت. وافق عليها وبعد ما تخلص افتح التطبيق من جديد.</div>';
+      case 'needperm':
+        return '<div class="sub" style="margin-bottom:10px">أندرويد مانع التثبيت. افتح الإعدادات وفعّل «السماح من هذا المصدر» للتطبيق، وبعدين ارجع واضغط تثبيت.</div>' +
+          '<button type="button" id="updperm" style="width:100%">افتح الإعدادات</button>';
+      case 'neterr':
+        return '<div class="sub" style="margin-bottom:10px">مفيش إنترنت أو السيرفر مش راد. جرّب تاني بعد شوية.</div>' +
+          '<button type="button" class="ghost" id="updretry" style="width:100%">جرّب تاني</button>';
+      case 'badsha':
+        return '<div class="sub" style="margin-bottom:10px">الملف اللي نزل مش مطابق للأصلي، واتمسح. جرّب تاني.</div>' +
+          '<button type="button" class="ghost" id="updretry" style="width:100%">جرّب تاني</button>';
+      case 'downerr':
+        return '<div class="sub" style="margin-bottom:10px">التحميل فشل. جرّب تاني.</div>' +
+          '<button type="button" class="ghost" id="updretry" style="width:100%">جرّب تاني</button>';
+      case 'noinstaller':
+        return '<div class="sub">مفيش مثبّت تطبيقات على الجهاز يفتح الملف ده.</div>';
+      default:
+        return '<div class="sub">اضغط «تحديث التطبيق» للتأكد من النسخة.</div>';
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function paint() {
+    var body = document.getElementById('updbody');
+    if (!body) return;
+    body.innerHTML = bodyFor(upd.state);
+    wire();
+    var badge = document.getElementById('updver');
+    if (badge) {
+      if (upd.state === 'available') {
+        badge.textContent = 'تحديث متاح';
+        badge.style.color = 'var(--sky)';
+        badge.style.fontWeight = '700';
+      } else {
+        badge.textContent = versionLabel();
+        badge.style.color = 'var(--mute)';
+        badge.style.fontWeight = '400';
+      }
+    }
+  }
+
+  function wire() {
+    var close = document.getElementById('updclose');
+    if (close) close.onclick = function () { clearTimer(); document.getElementById('sheet').innerHTML = ''; };
+
+    var go = document.getElementById('updgo');
+    if (go) go.onclick = startDownload;
+
+    var inst = document.getElementById('updinstall');
+    if (inst) inst.onclick = function () { openInstaller(); };
+
+    var perm = document.getElementById('updperm');
+    if (perm) perm.onclick = function () {
+      try { if (native && native.openInstallSettings) native.openInstallSettings(); } catch (e) { /* ignore */ }
+    };
+
+    var retry = document.getElementById('updretry');
+    if (retry) retry.onclick = runCheck;
+  }
+
+  function openSheet() {
+    var host = document.getElementById('sheet');
+    if (!host) return;
+    host.innerHTML = sheetHtml(bodyFor(upd.state));
+    wire();
+  }
+
+  function fail(state) {
+    clearTimer();
+    upd.state = state;
+    paint();
+  }
+
+  function runCheck() {
+    clearTimer();
+    upd.manifest = null;
+    upd.apk = null;
+    upd.state = 'checking';
+    openSheet();
+    paint();
+
+    var v = installed();
+    var done = false;
+    var finish = function (state, manifest) {
+      if (done) return;
+      done = true;
+      clearTimer();
+      if (manifest) upd.manifest = manifest;
+      upd.state = state;
+      paint();
+    };
+
+    upd.timer = setTimeout(function () { finish('neterr'); }, CHECK_TIMEOUT);
+
+    var ctrl = null;
+    try { if (window.AbortController) ctrl = new AbortController(); } catch (e) { ctrl = null; }
+    var opts = { cache: 'no-store', redirect: 'follow' };
+    if (ctrl) opts.signal = ctrl.signal;
+
+    var timerStop = function () { if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } } };
+
+    if (!window.fetch) { finish('neterr'); return; }
+
+    fetch(MANIFEST_URL + '?t=' + Date.now(), opts)
+      .then(function (r) {
+        if (!r.ok) throw new Error('http');
+        return r.json();
+      })
+      .then(function (m) {
+        if (!m || !m.versionCode || !m.url || !m.sha256) throw new Error('bad_manifest');
+        if (parseInt(m.versionCode, 10) > (v.code || 0)) finish('available', m);
+        else finish('current', m);
+      })
+      .catch(function () {
+        timerStop();
+        finish('neterr');
+      });
+  }
+
+  function startDownload() {
+    if (!upd.manifest) return;
+    if (!native || !native.startUpdateDownload) {
+      fail('noinstaller');
+      return;
+    }
+    clearTimer();
+    upd.state = 'downloading';
+    paint();
+    upd.timer = setTimeout(function () { if (upd.state === 'downloading') fail('downerr'); }, DOWNLOAD_TIMEOUT);
+    try {
+      native.startUpdateDownload(upd.manifest.url, upd.manifest.sha256);
+    } catch (e) {
+      fail('downerr');
+    }
+  }
+
+  function openInstaller() {
+    if (!upd.apk) return;
+    try {
+      if (native && native.installUpdate) native.installUpdate(upd.apk);
+      else fail('noinstaller');
+    } catch (e) {
+      fail('noinstaller');
+    }
+  }
+
+  // اللي الأندرويد بينده عليه بعد التنزيل أو التثبيت.
+  window.__upd = {
+    done: function (path, size) {
+      clearTimer();
+      upd.apk = String(path || '');
+      upd.state = upd.apk ? 'ready' : 'downerr';
+      paint();
+    },
+    fail: function (code) {
+      var c = String(code || '');
+      clearTimer();
+      if (c === 'sha') upd.state = 'badsha';
+      else if (c === 'no_installer') upd.state = 'noinstaller';
+      else if (c === 'net' || c === 'http') upd.state = 'neterr';
+      else upd.state = 'downerr';
+      paint();
+    },
+    needPermission: function () { clearTimer(); upd.state = 'needperm'; paint(); },
+    installerOpened: function () { clearTimer(); upd.state = 'installer'; paint(); }
+  };
+
+  // =====================================================================
+  // شاشة الإعدادات: صفوف النسخة الاحتياطية والتحديث
+  // =====================================================================
+
   function decorateSettings() {
     try {
       var form = document.querySelector('#sheet form');
@@ -135,17 +379,22 @@
         '<div style="display:flex;gap:8px">' +
         '<button type="button" class="ghost" id="bkexp" style="flex:1;padding:10px">حفظ نسخة</button>' +
         '<button type="button" class="ghost" id="bkimp" style="flex:1;padding:10px">استرجاع نسخة</button>' +
-        '</div>';
+        '</div>' +
+        '<div class="k" style="font-size:13px;color:var(--mute);margin:14px 0 8px">تحديث التطبيق</div>' +
+        '<button type="button" class="ghost" id="updbtn" style="width:100%;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<span>تحديث التطبيق</span><span id="updver" style="color:var(--mute)">' + escapeHtml(versionLabel()) + '</span></button>';
 
       var err = form.querySelector('.err');
       form.insertBefore(row, err || null);
 
       var exp = row.querySelector('#bkexp');
       var imp = row.querySelector('#bkimp');
+      var updBtn = row.querySelector('#updbtn');
       if (exp) exp.addEventListener('click', exportBackup);
       if (imp) imp.addEventListener('click', function () {
         try { if (native && native.importBackup) native.importBackup(); } catch (e) { /* ignore */ }
       });
+      if (updBtn) updBtn.addEventListener('click', runCheck);
     } catch (e) { /* ignore */ }
   }
 
@@ -165,7 +414,7 @@
       mirror();
     } catch (e) { /* ignore */ }
 
-    // الزرار اللي بيفتح الإعدادات: نضيف الزرارين بعد ما الشيت يترسم.
+    // الزرار اللي بيفتح الإعدادات: نضيف الصفوف بعد ما الشيت يترسم.
     try {
       var cap = document.getElementById('cap');
       if (cap) cap.addEventListener('click', function () { setTimeout(decorateSettings, 30); });

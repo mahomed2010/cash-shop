@@ -8,4 +8,7 @@
     <string name="backup_import_failed">تعذّر قراءة ملف النسخة الاحتياطية</string>
     <string name="backup_import_invalid">الملف ده مش نسخة احتياطية للتطبيق</string>
     <string name="no_app_for_link">مفيش تطبيق على الموبايل يفتح الرابط ده</string>
+    <string name="update_install_blocked">أندرويد مانع التثبيت. فعّل السماح للتطبيق من الإعدادات.</string>
+    <string name="update_no_installer">مفيش مثبّت تطبيقات على الجهاز</string>
+    <string name="update_file_missing">ملف التحديث مش موجود. نزّله تاني.</string>
 </resources>
