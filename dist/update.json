@@ -1,8 +1,8 @@
 {
-  "versionCode": 31,
-  "versionName": "31",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v31.apk",
-  "sha256": "eeaa849e5ad1d7b713f8ba14d807b25d37bdb74eadb21a110aa34073d66833d3",
-  "size": 2502387,
-  "note": "v31: تقارير كل قسم لوحده (عملاء / خطوط / مصاريف) + التقرير الشامل في اختيار لوحده"
+  "versionCode": 32,
+  "versionName": "32",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v32.apk",
+  "sha256": "5097f383d2bbb473ed45db06de50380824d374208a69eae430599fb44c96d6a4",
+  "size": 2645626,
+  "note": "v32: خط نسخ (Noto Naskh Arabic) في كل التطبيق وفي تقارير PDF"
 }

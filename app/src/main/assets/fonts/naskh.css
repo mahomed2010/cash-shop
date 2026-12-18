@@ -1,0 +1,16 @@
+/* Noto Naskh Arabic (نسخ), bundled locally so the app never needs the network.
+   Regular + Bold are static instances of the Noto variable font, subset to Arabic + Latin + punctuation. */
+@font-face {
+  font-family: 'Naskh';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(noto-naskh-regular.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Naskh';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url(noto-naskh-bold.woff2) format('woff2');
+}
