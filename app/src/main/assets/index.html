@@ -302,9 +302,14 @@ var line=String(raw);for(var i=0;i<3;i++)line=line.replace(/(\d)[\s\-](\d)/g,'$1
 line=line.trim();if(!line)return;
 var toks=line.split(/[\s,:\t]+/).filter(function(t){return t!==''});if(!toks.length)return;
 var bi=-1,bd=-1;toks.forEach(function(t,i){var d=t.replace(/[^\d+]/g,'');if(d.length>bd){bd=d.length;bi=i}});
+if(bd<7)bi=-1;
 var num=bi>-1?numNorm(toks[bi]):'';
-var name=toks.filter(function(t,i){return i!==bi}).join(' ').replace(/^[\s,\-:]+|[\s,\-:]+$/g,'');
-out.push({name:name,num:num})});return out}
+var name=(bi>-1?toks.filter(function(t,i){return i!==bi}):toks).join(' ').replace(/^[\s,\-:]+|[\s,\-:]+$/g,'');
+out.push({name:name,num:num})});
+var res=[];for(var i=0;i<out.length;i++){var r=out[i];
+if(!r.num&&r.name&&out[i+1]&&out[i+1].num&&!out[i+1].name){r={name:r.name,num:out[i+1].num,paired:true};i++}
+res.push(r)}
+return res}
 function importPreview(rows){
 var seen={},exist={};(S.lines||[]).forEach(function(l){exist[numNorm(l.n)]=1});
 var list=rows.map(function(r){var st='new';
@@ -312,12 +317,12 @@ if(!r.num||r.num.replace(/\D/g,'').length<7)st='bad';
 else if(seen[r.num])st='dup';
 else if(exist[r.num])st='skip';
 if(st==='new'||st==='dup')seen[r.num]=1;
-return {name:r.name||r.num,num:r.num,st:st}});
+return {name:r.name||r.num,num:r.num,st:st,paired:!!r.paired}});
 var nNew=list.filter(function(x){return x.st==='new'}).length;
 var col={new:'var(--ok)',bad:'var(--bad)',dup:'#b7791f',skip:'var(--mute)'};
 var lab={new:'هيتضاف',bad:'رقم غير مقروء',dup:'مكرر في القائمة',skip:'موجود بالفعل · اتخطى'};
 var body='<div class="sub" style="margin-bottom:8px">'+list.length.toLocaleString('ar-EG')+' سطر · '+nNew.toLocaleString('ar-EG')+' هيتضاف</div>'+list.map(function(x){
-return '<div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="sub">'+esc(x.num||'—')+' · الحد ٢٠٠٬٠٠٠ · الرصيد ٠</div></div><span style="color:'+col[x.st]+';font-weight:700;font-size:12px;white-space:nowrap">'+lab[x.st]+'</span></div>'}).join('');
+return '<div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="sub">'+esc(x.num||'—')+' · الحد ٢٠٠٬٠٠٠ · الرصيد ٠'+(x.paired?' · <span style="color:var(--sky);font-weight:700">مقترن بالسطر اللي بعده</span>':'')+'</div></div><span style="color:'+col[x.st]+';font-weight:700;font-size:12px;white-space:nowrap">'+lab[x.st]+'</span></div>'}).join('');
 okL='إضافة ('+nNew.toLocaleString('ar-EG')+')';
 sheet('معاينة الاستيراد',body,function(){
 if(!nNew)return 'مفيش سطور صالحة للإضافة.';
