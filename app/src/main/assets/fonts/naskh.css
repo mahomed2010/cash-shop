@@ -1,11 +1,14 @@
-/* Noto Naskh Arabic (نسخ), bundled locally so the app never needs the network.
-   Regular + Bold are static instances of the Noto variable font, subset to Arabic + Latin + punctuation. */
+/* Noto Naskh Arabic (نسخ) for Arabic text, bundled locally so the app never needs the network.
+   Regular + Bold are static instances of the Noto variable font.
+   unicode-range is Arabic only, so digits, Latin letters and punctuation fall through to
+   the next family in --ui-font (Cairo) — that is what keeps every figure in Cairo. */
 @font-face {
   font-family: 'Naskh';
   font-style: normal;
   font-weight: 400;
   font-display: block;
   src: url(noto-naskh-regular.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF;
 }
 @font-face {
   font-family: 'Naskh';
@@ -13,4 +16,5 @@
   font-weight: 700;
   font-display: block;
   src: url(noto-naskh-bold.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF;
 }

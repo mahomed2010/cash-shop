@@ -8,11 +8,12 @@
 <link href="fonts/cairo.css" rel="stylesheet">
 <link href="fonts/naskh.css" rel="stylesheet">
 <style>
-:root{--ui-font:Naskh,Cairo,Tahoma,sans-serif;--bg:#eaf3fd;--card:#fff;--ink:#0f2742;--mute:#5d7391;--red:#2478e8;--line:#d3e2f4;--ok:#0f8a5f;--bad:#d93c3c;--sky:#1d6fe0;
+:root{--ui-font:Naskh,Cairo,Tahoma,sans-serif;--num-font:Cairo,Tahoma,sans-serif;--bg:#eaf3fd;--card:#fff;--ink:#0f2742;--mute:#5d7391;--red:#2478e8;--line:#d3e2f4;--ok:#0f8a5f;--bad:#d93c3c;--sky:#1d6fe0;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1624;--card:#13243a;--ink:#e8f1fb;--mute:#8ea6c4;--red:#3b82f6;--line:#233a57;--ok:#3ccf91;--bad:#ff8b80;--sky:#7db4ff}}
 :root[data-theme="dark"]{--bg:#0b1624;--card:#13243a;--ink:#e8f1fb;--mute:#8ea6c4;--red:#3b82f6;--line:#233a57;--ok:#3ccf91;--bad:#ff8b80;--sky:#7db4ff;--hero1:#16273f;--hero2:#0f1e33;--herob:#233a57}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+header{font-family:var(--num-font)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.75 var(--ui-font);max-width:520px;margin-inline:auto;padding-bottom:84px}
 html,body,button,input,select,textarea{font-family:var(--ui-font)}
 h1{font-size:20px;font-weight:800;margin:0}h2{font-size:16px;font-weight:800;margin:22px 0 8px}

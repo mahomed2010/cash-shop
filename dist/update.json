@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
-  "versionName": "32",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v32.apk",
-  "sha256": "5097f383d2bbb473ed45db06de50380824d374208a69eae430599fb44c96d6a4",
-  "size": 2645626,
-  "note": "v32: خط نسخ (Noto Naskh Arabic) في كل التطبيق وفي تقارير PDF"
+  "versionCode": 33,
+  "versionName": "33",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v33.apk",
+  "sha256": "15b468449fb0ff1853b152aa2ee4330d4830235bbdc7e4712b8ce9763f7c106d",
+  "size": 2645820,
+  "note": "v33: الكلام العربي بخط نسخ والأرقام والعنوان الرئيسي بخط Cairo"
 }
