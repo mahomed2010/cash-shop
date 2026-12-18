@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "29",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v29.apk",
-  "sha256": "f0109141ca5c4b8c8c694dcd2466ed9a1f090bdc6f19825a5d17b4892d3a512f",
-  "size": 2524979,
-  "note": "v29: تحديث من داخل التطبيق + تنبيه حفظ مش بيوقف الشغل + إجمالي مصاريف اليوم والشهر + سرعة القوائم + زر إضافة عميل مش بيتغطى"
+  "versionCode": 30,
+  "versionName": "30",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v30.apk",
+  "sha256": "7053530a5f0a21c3d5e8aa01ade386b590626d8aea3bdf9637078410915df5d4",
+  "size": 2502383,
+  "note": "v30: تقارير كل قسم لوحده (عملاء / خطوط / مصاريف) + التقرير الشامل في اختيار لوحده"
 }
