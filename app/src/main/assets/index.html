@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <title>سيتى كاش - محمد عرفه</title>
@@ -10,7 +10,7 @@
 :root{--bg:#eaf3fd;--card:#fff;--ink:#0f2742;--mute:#5d7391;--red:#2478e8;--line:#d3e2f4;--ok:#0f8a5f;--bad:#d93c3c;--sky:#1d6fe0;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1624;--card:#13243a;--ink:#e8f1fb;--mute:#8ea6c4;--red:#3b82f6;--line:#233a57;--ok:#3ccf91;--bad:#ff8b80;--sky:#7db4ff}}
-:root[data-theme="dark"]{--bg:#0b1624;--card:#13243a;--ink:#e8f1fb;--mute:#8ea6c4;--red:#3b82f6;--line:#233a57;--ok:#3ccf91;--bad:#ff8b80;--sky:#7db4ff}
+:root[data-theme="dark"]{--bg:#0b1624;--card:#13243a;--ink:#e8f1fb;--mute:#8ea6c4;--red:#3b82f6;--line:#233a57;--ok:#3ccf91;--bad:#ff8b80;--sky:#7db4ff;--hero1:#16273f;--hero2:#0f1e33;--herob:#233a57}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 Cairo,Tahoma,sans-serif;max-width:520px;margin-inline:auto;padding-bottom:84px}
 h1{font-size:20px;font-weight:800;margin:0}h2{font-size:16px;font-weight:800;margin:22px 0 8px}
@@ -48,7 +48,7 @@ input,select{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px 
 input[type=date],input[type=time]{color-scheme:light}
 :root[data-theme="dark"] input[type=date],:root[data-theme="dark"] input[type=time]{color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) input[type=date],:root:not([data-theme="light"]) input[type=time]{color-scheme:dark}}
-@media print{:root:root:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--ok:#0a6640;--bad:#b00020}header,nav,.noprint,#sheet{display:none!important}body{max-width:none;padding:0}.rep{border:0}.rep table{font-size:11px}}
+@media print{:root:root:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--ok:#0a6640;--bad:#b00020;--hero1:#f4f9ff;--hero2:#dbeaff;--herob:#cfe2fb}header,nav,.noprint,#sheet{display:none!important}body{max-width:none;padding:0}.rep{border:0}.rep table{font-size:11px}}
 .ico{width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,var(--sky) 12%,var(--card));color:var(--sky);display:flex;align-items:center;justify-content:center}
 .act{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;background:none;border:0;color:var(--mute);font-size:12px;padding:0;text-decoration:none;cursor:pointer;font-weight:400;font-family:inherit}
 .av{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--sky) 14%,var(--card));color:var(--sky);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
@@ -60,10 +60,10 @@ button>*{pointer-events:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .warn{color:#ffcf6b}}:root[data-theme="dark"] .warn{color:#ffcf6b}
 header h1{font-size:21px}#cap{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;color:var(--ink)}
 .card{border-radius:16px;box-shadow:0 2px 10px rgba(36,120,232,.07)}nav{box-shadow:0 -4px 16px rgba(36,120,232,.1)}
-.hero{background:linear-gradient(135deg,#3a8cf7,#1b5fd1);color:#fff;border-radius:22px;padding:18px;box-shadow:0 12px 26px rgba(36,120,232,.3);margin-bottom:14px}
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:var(--ink);border:1px solid var(--herob);border-radius:22px;padding:18px;box-shadow:0 10px 22px rgba(36,120,232,.12);margin-bottom:14px}
 .hero-n{font-size:38px;font-weight:800;line-height:1.25;margin:4px 0 10px}
-.hbar{height:10px;border-radius:5px;background:rgba(255,255,255,.28);overflow:hidden;display:flex;margin-bottom:10px}.hbar i{display:block;height:100%;background:#fff}
-.eye{background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center}
+.hbar{height:10px;border-radius:5px;background:var(--herob);overflow:hidden;display:flex;margin-bottom:10px}.hbar i{display:block;height:100%;background:var(--sky)}
+.eye{background:var(--card);color:var(--sky);border:1px solid var(--herob);border-radius:50%;width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:right;color:var(--ink);font:inherit;font-weight:400;display:flex;flex-direction:column;gap:4px;box-shadow:0 2px 10px rgba(36,120,232,.07);cursor:pointer}.tile b{font-size:15px}
 .qa{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 6px;box-shadow:0 2px 10px rgba(36,120,232,.07)}
@@ -125,7 +125,8 @@ return '<div class="item"><div><b>'+OPN[o.k]+'</b><div class="sub">'+(c?esc(ph(c
 function shopN(){return S.shop||'سيتى كاش - محمد عرفه'}
 function applyShop(){$('#shop').textContent=shopN();document.title=shopN()}
 var pendingAnim=null;
-function render(){nav();applyShop();document.body.style.paddingBottom=pad?'0px':'';var hdr=document.querySelector('header');if(hdr)hdr.style.display=pad?'none':'';$('#nav').style.display=((pad)||(cur&&(tab=='cust'||tab=='lines'||tab=='profit'))||(tab=='lines'&&lineArch))?'none':'';var h='';
+function applyTheme(){document.documentElement.setAttribute('data-theme',S.theme==='dark'?'dark':'light')}
+function render(){applyTheme();nav();applyShop();document.body.style.paddingBottom=pad?'0px':'';var hdr=document.querySelector('header');if(hdr)hdr.style.display=pad?'none':'';$('#nav').style.display=((pad)||(cur&&(tab=='cust'||tab=='lines'||tab=='profit'))||(tab=='lines'&&lineArch))?'none':'';var h='';
 if(tab=='home'||tab=='cash')h=homeView();if(0){var L=lineSum(),debt=0,xs=S.exp.reduce(function(a,e){return a+e.a},0),cs=cashNow(),tot=S.capital-xs,pc=tot>0?Math.max(0,Math.min(100,Math.round(cs/tot*100))):0;
 h='<div class="card"><div class="k">رأس المال بعد المصاريف</div><div class="big">'+(showCap?f(tot):'••••••')+'</div>'+
 '<div class="bar"><i style="width:'+pc+'%;background:var(--ok)"></i><i style="width:'+(100-pc)+'%;background:var(--red)"></i></div>'+
@@ -140,7 +141,7 @@ if(tab=='exp')h='<div class="acts" style="grid-template-columns:1fr"><button dat
 if(pad)h=padView();
 h=String(h).replace(/undefined/g,'•••').replace(/NaN/g,'•••');$('#app').innerHTML=h;var ap=$('#app');ap.classList.remove('slide-fwd','slide-back');if(pendingAnim){void ap.offsetWidth;ap.classList.add(pendingAnim=='back'?'slide-back':'slide-fwd');pendingAnim=null}}
 function fld(k,l,t,v){return '<label for="'+k+'">'+l+'</label><input id="'+k+'" name="'+k+'" type="'+(t||'text')+'" '+(t=='number'?'min="0" inputmode="numeric" ':'')+'value="'+(v||'')+'">'}
-function pick(k,l,o){return '<label for="'+k+'">'+l+'</label><select id="'+k+'" name="'+k+'">'+o.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select>'}
+function pick(k,l,o,cur){return '<label for="'+k+'">'+l+'</label><select id="'+k+'" name="'+k+'">'+o.map(function(x){return '<option value="'+x[0]+'"'+(cur!=null&&String(x[0])===String(cur)?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'}
 function sheet(title,body,ok){$('#sheet').innerHTML='<div class="sheet"><form><h2 style="margin-top:0">'+title+'</h2>'+body+'<div class="err" id="err"></div><div class="grid" style="margin-top:8px"><button type="submit">'+okL+'</button><button type="button" class="ghost" id="x">إلغاء</button></div></form></div>';
 okL='حفظ';$('#x').onclick=function(){$('#sheet').innerHTML=''};
 $('#sheet form').onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),r=ok(Object.fromEntries(d));if(r){$('#err').textContent=r}else{save();$('#sheet').innerHTML='';render()}}}
@@ -508,7 +509,7 @@ async function exportList(){if(busy)return;await pdfFromBox(boxFor(listHtml()),'
 document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('[data-a]'):null;var v=a?a.dataset.a:'';if(v=='repshare')repShare()});
 var showCap=false;
 document.addEventListener('click',function(e){if(e.target.closest('[data-tg="cap"]')){showCap=!showCap;render()}});
-$('#cap').onclick=function(){sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number',''),function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;S.shop=(d.shop||'').trim()})};
+$('#cap').onclick=function(){sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light'),function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;S.shop=(d.shop||'').trim();S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 render();
 </script>
 </body>
