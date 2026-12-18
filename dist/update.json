@@ -1,8 +1,8 @@
 {
-  "versionCode": 34,
-  "versionName": "34",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v34.apk",
-  "sha256": "15bf25cc5015d5d5e1700e2822fe99758d72a5613cde37d3b679358001ff8a55",
-  "size": 2646260,
-  "note": "v34: زر إضافة عميل في شريط أسفل القائمة - مفيش تداخل مع الصفوف"
+  "versionCode": 35,
+  "versionName": "35",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v35.apk",
+  "sha256": "c5b0c8db9bcb306a4dc4a86b33519d73e212b43a1d1758be7629bc42fa4ce218",
+  "size": 2645982,
+  "note": "v35: القائمة بتتحرك طبيعي وزر إضافة العميل فوق الشريط السفلي من غير ما يغطي أي صف"
 }
