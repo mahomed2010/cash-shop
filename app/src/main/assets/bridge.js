@@ -77,6 +77,8 @@
       var sheet = document.getElementById('sheet');
       if (sheet && sheet.innerHTML.trim() !== '') { sheet.innerHTML = ''; return true; }
 
+      if (typeof pad !== 'undefined' && pad) { pad = null; window.pendingAnim = 'back'; render(); return true; }
+
       if (typeof lineArch !== 'undefined' && lineArch) { lineArch = false; window.pendingAnim = 'back'; render(); return true; }
 
       if (typeof menuOpen !== 'undefined' && menuOpen) { menuOpen = false; window.pendingAnim = 'back'; render(); return true; }
