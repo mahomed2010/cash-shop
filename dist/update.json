@@ -1,8 +1,8 @@
 {
-  "versionCode": 33,
-  "versionName": "33",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v33.apk",
-  "sha256": "15b468449fb0ff1853b152aa2ee4330d4830235bbdc7e4712b8ce9763f7c106d",
-  "size": 2645820,
-  "note": "v33: الكلام العربي بخط نسخ والأرقام والعنوان الرئيسي بخط Cairo"
+  "versionCode": 34,
+  "versionName": "34",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v34.apk",
+  "sha256": "15bf25cc5015d5d5e1700e2822fe99758d72a5613cde37d3b679358001ff8a55",
+  "size": 2646260,
+  "note": "v34: زر إضافة عميل في شريط أسفل القائمة - مفيش تداخل مع الصفوف"
 }
