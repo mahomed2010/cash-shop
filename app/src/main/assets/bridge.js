@@ -128,10 +128,12 @@
   // =====================================================================
 
   var MANIFEST_URL = 'https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/update.json';
+  // نفس الملف من GitHub API: مش بيعدي على كاش الـCDN، فبيرجّع آخر نسخة فورًا.
+  var API_MANIFEST_URL = 'https://api.github.com/repos/mahomed2010/cash-shop/contents/dist/update.json?ref=main';
   var CHECK_TIMEOUT = 15000;
   var DOWNLOAD_TIMEOUT = 180000;
 
-  var upd = { state: 'idle', manifest: null, apk: null, timer: 0, version: null };
+  var upd = { state: 'idle', manifest: null, apk: null, timer: 0, version: null, readCode: 0, source: '' };
 
   function installed() {
     if (upd.version) return upd.version;
@@ -179,11 +181,17 @@
       case 'checking':
         return '<div class="sub">بنتأكد من التحديث…</div>';
       case 'current':
-        return '<div class="sub">عندك آخر نسخة' + (v.name ? ' (' + versionLabel() + ')' : '') + '.</div>';
+        return '<div class="sub">عندك آخر نسخة' + (v.name ? ' (' + versionLabel() + ')' : '') + '.</div>' +
+          '<div class="sub" style="margin-top:6px">الملف اللي اتقرا: ' + readLabel() + ' · ' + sourceLabel() + '</div>';
+      case 'stale':
+        return '<div class="sub" style="margin-bottom:6px">السيرفر رجّع نسخة أقدم من اللي عندك: ' + readLabel() + ' وانت على ' + versionLabel() + '.</div>' +
+          '<div class="sub" style="margin-bottom:10px">يعني الكاش لسه قديم. ' + sourceLabel() + '. جرّب تاني بعد دقيقة.</div>' +
+          '<button type="button" class="ghost" id="updretry" style="width:100%">جرّب تاني</button>';
       case 'available':
         return '<div style="font-weight:700;margin-bottom:4px">في نسخة جديدة ' + (m.versionName || ('v' + m.versionCode)) + '</div>' +
           (m.note ? '<div class="sub" style="margin-bottom:4px">' + escapeHtml(m.note) + '</div>' : '') +
           '<div class="sub">' + [versionLabel() ? 'عندك ' + versionLabel() : '', mb(m.size)].filter(Boolean).join(' · ') + '</div>' +
+          '<div class="sub" style="margin-top:2px">' + readLabel() + ' · ' + sourceLabel() + '</div>' +
           '<button type="button" id="updgo" style="width:100%;margin-top:10px">تنزيل</button>';
       case 'downloading':
         return '<div class="sub">بننزّل التحديث… استنى شوية.</div>';
@@ -209,6 +217,16 @@
       default:
         return '<div class="sub">اضغط «تحديث التطبيق» للتأكد من النسخة.</div>';
     }
+  }
+
+  function readLabel() {
+    return upd.readCode ? ('نسخة ' + upd.readCode) : 'نسخة مش معروفة';
+  }
+
+  function sourceLabel() {
+    if (upd.source === 'api') return 'مقروء من GitHub API';
+    if (upd.source === 'raw') return 'مقروء من raw.githubusercontent';
+    return 'مصدر غير معروف';
   }
 
   function escapeHtml(s) {
@@ -272,6 +290,8 @@
     clearTimer();
     upd.manifest = null;
     upd.apk = null;
+    upd.readCode = 0;
+    upd.source = '';
     upd.state = 'checking';
     openSheet();
     paint();
@@ -298,15 +318,54 @@
 
     if (!window.fetch) { finish('neterr'); return; }
 
-    fetch(MANIFEST_URL + '?t=' + Date.now(), opts)
-      .then(function (r) {
-        if (!r.ok) throw new Error('http');
-        return r.json();
-      })
-      .then(function (m) {
-        if (!m || !m.versionCode || !m.url || !m.sha256) throw new Error('bad_manifest');
-        if (parseInt(m.versionCode, 10) > (v.code || 0)) finish('available', m);
-        else finish('current', m);
+    var valid = function (m) {
+      if (!m) return false;
+      var c = parseInt(m.versionCode, 10);
+      if (!(c > 0)) return false;
+      if (!/^https:\/\//.test(String(m.url || ''))) return false;
+      if (!/^[0-9a-f]{64}$/i.test(String(m.sha256 || ''))) return false;
+      return true;
+    };
+
+    var accept = function (m, src) {
+      upd.readCode = parseInt(m.versionCode, 10) || 0;
+      upd.source = src;
+      if (upd.readCode > (v.code || 0)) finish('available', m);
+      else if (upd.readCode < (v.code || 0)) finish('stale', m);
+      else finish('current', m);
+    };
+
+    // 1) GitHub API الأول: مفيش كاش وسيط، فمستحيل يقول «عندك آخر نسخة» وهو مش آخر نسخة.
+    var fromApi = function () {
+      return fetch(API_MANIFEST_URL, { cache: 'no-store', redirect: 'follow', headers: { 'Accept': 'application/vnd.github.raw' } })
+        .then(function (r) {
+          if (!r.ok) throw new Error('http');
+          return r.text();
+        })
+        .then(function (t) {
+          var m = JSON.parse(t);
+          if (!valid(m)) throw new Error('bad_manifest');
+          return m;
+        });
+    };
+
+    // 2) لو الـAPI فشل (شبكة أو حد المعدل): raw مع كسر كاش.
+    var fromRaw = function () {
+      return fetch(MANIFEST_URL + '?t=' + Date.now(), opts)
+        .then(function (r) {
+          if (!r.ok) throw new Error('http');
+          return r.json();
+        })
+        .then(function (m) {
+          if (!valid(m)) throw new Error('bad_manifest');
+          return m;
+        });
+    };
+
+    fromApi()
+      .then(function (m) { accept(m, 'api'); })
+      .catch(function () {
+        return fromRaw().then(function (m) { accept(m, 'raw'); });
       })
       .catch(function () {
         timerStop();
