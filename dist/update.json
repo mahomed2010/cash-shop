@@ -1,8 +1,8 @@
 {
-  "versionCode": 35,
-  "versionName": "35",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v35.apk",
-  "sha256": "c5b0c8db9bcb306a4dc4a86b33519d73e212b43a1d1758be7629bc42fa4ce218",
-  "size": 2645982,
-  "note": "v35: القائمة بتتحرك طبيعي وزر إضافة العميل فوق الشريط السفلي من غير ما يغطي أي صف"
+  "versionCode": 36,
+  "versionName": "36",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v36.apk",
+  "sha256": "b37c084e6245208d801746ef51d2375961fc8131ebe3e51250584a4b9871e992",
+  "size": 2650673,
+  "note": "v36: تبويب الأرباح والأرشيف، اختيار يوم، بنود المصاريف، بحث، وتحديث بيتأكد من النسخة من GitHub API"
 }
