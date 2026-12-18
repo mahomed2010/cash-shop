@@ -172,7 +172,7 @@ function cb(c){return (c.e||[]).filter(function(x){return !x.arch}).reduce(funct
 function balTxt(c){var b=cb(c);return b==0?'<span class="sub">متسوّي</span>':'<b class="'+(b>0?'neg':'pos')+'">'+f(Math.abs(b))+'</b><div class="sub">'+(b>0?'عليه':'له')+'</div>'}
 function setArch(c,y,fl){if(!!y.arch==fl)return;y.arch=fl;if(String(cur).charAt(0)=='L'){var d=(y.k=='took'?1:-1)*y.a;c.b+=fl?-d:d}}
 var okL='حفظ';
-function delE(c,y){if(String(cur).charAt(0)=='L'){if(!y.arch){c.b-=(y.k=='took'?1:-1)*y.a}var dd=new Date(y.t);if(y.k=='took'&&c.mk==mkey()&&(dd.getFullYear()+'-'+dd.getMonth())==mkey())c.mi=Math.max(0,(c.mi||0)-y.a)}c.e.splice(c.e.indexOf(y),1)}
+function delE(c,y){if(String(cur).charAt(0)=='L'){if(!y.arch){c.b-=(y.k=='took'?1:-1)*y.a}if(y.opId&&S.ops)S.ops=S.ops.filter(function(o){return !(o.t==y.opId&&o.l==c.id)});var dd=new Date(y.t);if(y.k=='took'&&c.mk==mkey()&&(dd.getFullYear()+'-'+dd.getMonth())==mkey())c.mi=Math.max(0,(c.mi||0)-y.a)}c.e.splice(c.e.indexOf(y),1)}
 document.addEventListener('click',function(e){var t=e.target,a=t.dataset.a;if(a!='del'&&a!='delsel')return;var c=getC();if(!c)return;
 var ids=a=='del'?[+t.dataset.id]:Object.keys(sel).map(Number),list=c.e.filter(function(y){return ids.indexOf(y.id)>-1}),isL=String(cur).charAt(0)=='L';if(!list.length)return;
 okL='حذف';sheet('حذف '+list.length+' معاملة','<p>هتتحذف نهائيًا وما تقدرش ترجعها.'+(isL?' وهيرجع رصيد الخط والحد الشهري زي ما كانوا قبلها.':'')+'</p>',function(){list.forEach(function(y){delE(c,y)});sel={}})});
@@ -263,9 +263,11 @@ if(a=='linedel'){var ld=S.lines.find(function(x){return x.id==+t.dataset.id});if
 var bodyD="<p>هيتحذف الخط <b>"+nmL+"</b> ("+numL+") من قائمة الخطوط نهائيًا: مش هيظهر في الخطوط، ولا في إجمالي أرصدة الخطوط، ولا في تنبيهات الحد الشهري.</p><p>العمليات القديمة بتاعته هتفضل محفوظة في العمليات والتقارير باسم رقمه، ومفيش أي مبلغ قديم هيتغير.</p>"+(balL?"<p style='color:var(--bad);font-weight:700'>رصيد الخط "+f(balL)+" هيتشال من إجمالي أرصدة الخطوط ومن النقدية المحسوبة.</p>":"");
 sheet('حذف الخط',bodyD,function(){var i=S.lines.findIndex(function(x){return x.id==ld.id});if(i<0)return 'الخط مش موجود.';S.delLines=S.delLines||[];var dl=S.lines[i];dl.delAt=Date.now();S.delLines.push(dl);S.lines.splice(i,1);if(cur=='L'+dl.id){cur=0;curE=0}toast('الخط اتحذف من القائمة.')})}}
 if((a=='linein'||a=='lineout')){var li=S.lines.find(function(x){return x.id==+t.dataset.id});if(li){var isIn=a=='linein';okL=isIn?'دخول':'خروج';
-sheet(isIn?'دخول على الخط':'خروج من الخط','<div class="sub" style="margin-bottom:8px">'+esc(li.nm||li.n)+' · الرصيد الحالي '+f(li.b)+'</div>'+fld('a','المبلغ','number'),function(d){var v=+d.a;if(!(v>0))return 'اكتب مبلغ أكبر من صفر.';
-if(isIn){if(monthInc(li)+v>limOf(li))return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(li)-monthInc(li)))+' فقط.';li.b+=v;addInc(li,v);S.ops.unshift({k:'recv',a:v,fee:0,l:li.id,ln:li.n,c:0,t:Date.now()})}
-else{if(v>li.b)return 'رصيد الخط '+f(li.b)+' أقل من المبلغ.';li.b-=v;S.ops.unshift({k:'send',a:v,fee:0,l:li.id,ln:li.n,c:0,t:Date.now()})}})}}if(a=='listpdf')exportList();
+sheet(isIn?'دخول على الخط':'خروج من الخط','<div class="sub" style="margin-bottom:8px">'+esc(li.nm||li.n)+' · الرصيد الحالي '+f(li.b)+'</div>'+fld('a','المبلغ','number')+fld('note','ملاحظة (اختياري)','text'),function(d){var v=+d.a;if(!(v>0))return 'اكتب مبلغ أكبر من صفر.';
+var ts=Date.now(),note=String(d.note||'').trim()||(isIn?'دخول على الخط':'خروج من الخط');
+if(isIn){if(monthInc(li)+v>limOf(li))return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(li)-monthInc(li)))+' فقط.';li.b+=v;addInc(li,v);S.ops.unshift({k:'recv',a:v,fee:0,l:li.id,ln:li.n,c:0,t:ts})}
+else{if(v>li.b)return 'رصيد الخط '+f(li.b)+' أقل من المبلغ.';li.b-=v;S.ops.unshift({k:'send',a:v,fee:0,l:li.id,ln:li.n,c:0,t:ts})}
+li.e=li.e||[];var nid=ts;while(li.e.some(function(y){return y.id==nid}))nid++;li.e.unshift({id:nid,k:isIn?'took':'gave',a:v,d:note,t:ts,opId:ts});li.e.sort(function(x,y){return y.t-x.t})})}}if(a=='listpdf')exportList();
 if(a=='txdup'&&x){if(String(cur).charAt(0)=='L'){toast('التكرار مش متاح لمعاملات الخطوط.')}else{var cp=JSON.parse(JSON.stringify(x));cp.id=Date.now();cp.t=Date.now();delete cp.arch;c.e.unshift(cp);curE=cp.id;render()}}
 if(a=='selmode'){selMode=!selMode;sel={};render()}if(a=='txback'){curE=0;pendingAnim='back';render()}if(a=='cdebt'){custF='gave';render()}if(a=='crep0'){rp.t='all';tab='rep';render()}
 if(a=='crep'&&c){rp.t=String(cur).charAt(0)=='L'?'line':'cust';rp.c=c.id;rp.p='all';tab='rep';cur=0;curE=0;render()}if(a=='cnophone')toast('مفيش رقم موبايل للعميل.');
