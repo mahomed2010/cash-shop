@@ -1,0 +1,82 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (with build cache)
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build debug APK
+        run: |
+          set -euo pipefail
+          # لو المشروع اترفع من واجهة GitHub على الموبايل، صلاحية التنفيذ على gradlew بتضيع.
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Upload APK as workflow artifact
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: cash-shop-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          apk="$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
+          cp "$apk" "cash-shop-${TAG}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "cash-shop-${TAG}.apk" --clobber
+          else
+            gh release create "$TAG" "cash-shop-${TAG}.apk" \
+              --title "سيتى كاش ${TAG}" \
+              --notes "نسخة جاهزة للتثبيت. نزّل ملف APK من قسم Assets تحت وثبّته على الموبايل."
+          fi
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## سيتى كاش — APK"
+            echo ""
+            echo "ملف الـAPK موجود في قسم **Artifacts** باسم \`cash-shop-debug-apk\`."
+            echo ""
+            if [ -d app/build/outputs/apk/debug ]; then
+              echo '```'
+              ls -lh app/build/outputs/apk/debug/ || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

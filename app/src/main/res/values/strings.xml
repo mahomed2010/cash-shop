@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سيتى كاش</string>
+    <string name="share_pdf">مشاركة كشف الحساب</string>
+    <string name="share_backup">مشاركة النسخة الاحتياطية</string>
+    <string name="file_saved">تم حفظ الملف في مجلد التنزيلات</string>
+    <string name="file_failed">تعذّر حفظ الملف</string>
+    <string name="backup_import_failed">تعذّر قراءة ملف النسخة الاحتياطية</string>
+    <string name="backup_import_invalid">الملف ده مش نسخة احتياطية للتطبيق</string>
+    <string name="no_app_for_link">مفيش تطبيق على الموبايل يفتح الرابط ده</string>
+</resources>
