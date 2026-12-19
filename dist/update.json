@@ -1,6 +1,6 @@
 {
-  "versionCode": 45,
-  "versionName": "45",
-  "apkUrl": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v45.apk",
-  "notes": "قائمة الخطوط بقت بتترتب لوحدها بالأرصدة: الخط اللي رصيده أكبر يظهر فوق، واللي بعده تحته، لحد آخر القائمة. الأرصدة الصفر أو السالبة في الآخر، والخطوط اللي رصيدها زي بعض بتيجي مرتبة بالاسم عشان مكانها ما يتغيرش."
+  "versionCode": 46,
+  "versionName": "46",
+  "apkUrl": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v46.apk",
+  "notes": "السرعة: الحفظ بقى مش بيوقف الشاشة، وحركة الانتقال بين الشاشات بقت أخف، وحساب رصيد العميل في شاشته بقى مرة واحدة بدل ما يتحسب مع كل سطر. تسجيل العملية وفتح العميل والخروج منه والأرشيف بقوا أسرع، والشكل زي ما هو."
 }
