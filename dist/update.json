@@ -1,1 +1,6 @@
-{"versionCode":42,"versionName":"42","url":"https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v42.apk","sha256":"bdfb44cd61b8638bd52e621b76d14f269220e74ff8ab2db2492bf454175014de","size":2656500,"note":"الحاسبة بتحسب لوحدها أول ما تكتب، والخطوط والعملاء أسرع"}
+{
+  "versionCode": 43,
+  "versionName": "43",
+  "apkUrl": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v43.apk",
+  "notes": "البحث بقى يلاقي العميل حتى لو برّه الفلتر المختار: النتائج اللي برّه الفلتر بتظهر تحت عنوان «برّه الفلتر»، والبحث بيفهم الهمزات والتاء المربوطة والمسافات وأرقام التليفون. لو مفيش عميل بالاسم بتظهر رسالة واضحة مع زرار «اعرض كل العملاء». زرار الفلتر بقى عليه اسمه."
+}
