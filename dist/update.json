@@ -1,8 +1,8 @@
 {
-  "versionCode": 49,
-  "versionName": "49",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v49.apk",
-  "sha256": "4354bbadccbf2924248077cf393ab1a6721f985dd238709da78ee4a1e3f2203b",
-  "size": 2659717,
-  "note": "تحديث داخلي للسرعة: تسجيل العملية بيعدّل الشاشة اللي تحتها بدل ما يعيد بناءها، مع مراجعة تلقائية بعد كل تسجيل بتقارن الشاشة بنسخة جديدة وتعيد البناء لو فيه أي فرق. الشكل زي ما هو."
+  "versionCode": 50,
+  "versionName": "50",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v50.apk",
+  "sha256": "88dccd9589c5cd4c9f9fdbdeb28b560efb6863b75472f2b88cbccecaa059a4b9",
+  "size": 2661209,
+  "note": "تحديث سرعة: البرنامج بيفتح أسرع لأن ملفات تصدير PDF بقت تتحمّل وقت التصدير بس، وظهرت شاشة «قياس السرعة» جوه الإعدادات بتوريك وقت الفتح ووقت آخر التنقلات. الشكل والحسابات زي ما هي."
 }
