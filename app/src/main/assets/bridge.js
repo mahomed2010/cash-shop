@@ -40,6 +40,9 @@
     } catch (e) { /* مش هنوقف التطبيق */ }
   }
 
+  // النسخة المحلية بعد كل حفظ: الصفحة بتناديها بعد ما تكتب في localStorage.
+  window.__mirrorNow = mirror;
+
   function blobToBase64(blob) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();

@@ -1,8 +1,8 @@
 {
-  "versionCode": 46,
-  "versionName": "46",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v46.apk",
-  "sha256": "3badaaf19fd5294403e1ff9c25e0cd8b2d999bb6c58d9472ff8a47f335b25937",
-  "size": 2657812,
-  "note": "السرعة: الحفظ بقى مش بيوقف الشاشة، وحركة الانتقال بين الشاشات بقت أخف، وحساب رصيد العميل في شاشته بقى مرة واحدة بدل ما يتحسب مع كل سطر. تسجيل العملية وفتح العميل والخروج منه والأرشيف بقوا أسرع، والشكل زي ما هو."
+  "versionCode": 47,
+  "versionName": "47",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v47.apk",
+  "sha256": "35b257d6bfbcfd46185de43f0c9fdf90dc9954a1ac85c54fa27c7d54d576f7ad",
+  "size": 2658192,
+  "note": "النسخة الاحتياطية المحلية بقت بتتكتب مع كل حفظ فورًا. والشاشات الطويلة بقت تعرض اللي على الشاشة الأول وبعدها تكمل الباقي، فالتنقل بقى أخف."
 }
