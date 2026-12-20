@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+/*
+ * Behavioural gate: drives every screen of the real page in headless Chromium,
+ * clicks every control, adds/edits/deletes, reloads, and fails if
+ *   - the console shows any uncaught error or console.error, or
+ *   - a computed number differs from the expected value.
+ *
+ * usage: node tools/gate-behaviour.js [path-to-index.html]
+ * exit 0 = clean, 1 = failure (build must not ship)
+ */
+const {spawn} = require('child_process');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const PORT = 9700 + Math.floor(Math.random() * 200);
+const FILE = process.argv[2] || path.join(__dirname, '..', 'app/src/main/assets/index.html');
+const SEED = process.argv[3] || path.join(__dirname, 'seed.json');
+
+function get(url) {
+  return new Promise((res, rej) => {
+    http.get(url, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)); }).on('error', rej);
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-'));
+  const chrome = spawn('google-chrome', [
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+    '--remote-debugging-port=' + PORT, '--window-size=390,900', '--user-data-dir=' + prof, 'about:blank'
+  ], {stdio: 'ignore'});
+
+  let target = null;
+  for (let i = 0; i < 100; i++) {
+    try {
+      const list = JSON.parse(await get('http://127.0.0.1:' + PORT + '/json'));
+      const p = list.find(x => x.type === 'page');
+      if (p) { target = p; break; }
+    } catch (e) {}
+    await sleep(200);
+  }
+  if (!target) { console.error('gate-behaviour: could not start the browser'); process.exit(1); }
+
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  let id = 0;
+  const pending = new Map();
+  const errors = [];
+  const send = (method, params) => new Promise((res, rej) => {
+    const i = ++id;
+    pending.set(i, {res, rej});
+    ws.send(JSON.stringify({id: i, method, params}));
+  });
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails;
+      errors.push(((d.exception && d.exception.description) || d.text || '').split('\n')[0].slice(0, 160));
+    }
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+      errors.push('console.error: ' + JSON.stringify(m.params.args.map(a => a.value || a.description)).slice(0, 160));
+    }
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id);
+      pending.delete(m.id);
+      m.error ? p.rej(new Error(JSON.stringify(m.error))) : p.res(m.result);
+    }
+  };
+  await new Promise(r => ws.onopen = r);
+  await send('Runtime.enable', {});
+  await send('Page.enable', {});
+  await send('Emulation.setDeviceMetricsOverride', {width: 390, height: 900, deviceScaleFactor: 2, mobile: true});
+
+  const ev = async expr => {
+    const r = await send('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) return {ERR: ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || '').slice(0, 200)};
+    return r.result.value;
+  };
+
+  const url = 'file://' + path.resolve(FILE);
+  await send('Page.navigate', {url});
+  for (let i = 0; i < 100; i++) {
+    if (await ev('typeof render==="function" && !!document.getElementById("app").children.length')) break;
+    await sleep(150);
+  }
+  const seedText = fs.readFileSync(SEED, 'utf8');
+  await ev('try{localStorage.setItem("vcshop1",' + JSON.stringify(seedText) + ')}catch(e){}');
+  await send('Page.navigate', {url});
+  for (let i = 0; i < 100; i++) {
+    if (await ev('typeof render==="function" && !!document.getElementById("app").children.length')) break;
+    await sleep(150);
+  }
+  await sleep(400);
+
+  const result = await ev(`(async function(){
+    function P(){return new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r)})})}
+    function click(sel){var e=document.querySelector(sel);if(!e)throw new Error('missing '+sel);e.click()}
+    var log=[], fails=[];
+    async function step(name,fn){try{await fn();log.push(name)}catch(e){fails.push(name+': '+e.message)}await P()}
+    function eq(name,got,want){if(got!==want)fails.push(name+': expected '+want+' got '+got)}
+
+    await step('home',async function(){tab='home';cur=0;render()});
+    await step('cust-list',async function(){tab='cust';cur=0;render()});
+    await step('cust-open',async function(){click('[data-c="3"]')});
+    await step('cust-check',async function(){
+      var c=S.cust.filter(function(x){return x.id==3})[0];
+      eq('customer 3 balance',cb(c),1241);
+      eq('customer 3 rows',(c.e||[]).filter(function(x){return !x.arch}).length,6);
+    });
+    await step('cust-back',async function(){click('[data-a=back]')});
+    await step('lines',async function(){tab='lines';cur=0;render()});
+    await step('ops',async function(){tab='ops';cur=0;render()});
+    await step('exp',async function(){tab='exp';cur=0;render()});
+    await step('rep',async function(){tab='rep';cur=0;render()});
+    await step('profit',async function(){cur='P';tab='cust';render()});
+    await step('profit-cal',async function(){click('[data-a=pcal]')});
+    await step('profit-cal-close',async function(){click('[data-a=pcal]')});
+    await step('day-open',async function(){click('[data-a=day]')});
+    await step('day-add1',async function(){document.getElementById('dname').value='ابراهيم';document.getElementById('damt').value='20';click('[data-a=dayadd]')});
+    await step('day-add2',async function(){document.getElementById('dname').value='مجدي';document.getElementById('damt').value='90';click('[data-a=dayadd]')});
+    await step('day-check',async function(){
+      var k=dkey(Date.now());
+      eq('day total',daySum(k),110);
+      eq('day items',dayGet(k).items.length,2);
+      eq('day ledger lines',S.profit.e.filter(function(x){return x.day===k}).length,1);
+      eq('day ledger amount',S.profit.e.filter(function(x){return x.day===k})[0].a,110);
+    });
+    await step('day-edit',async function(){click('[data-a=dayedit]');document.getElementById('damt').value='30';click('[data-a=dayadd]')});
+    await step('day-check2',async function(){eq('day total after edit',daySum(dkey(Date.now())),120)});
+    await step('day-del',async function(){click('[data-a=daydel]')});
+    await step('day-check3',async function(){eq('day total after delete',daySum(dkey(Date.now())),90)});
+    await step('day-close',async function(){click('[data-a=day]')});
+    await step('profit-took',async function(){click('[data-a=took]')});
+    await step('cats',async function(){
+      var s=document.getElementById('pcat');
+      var opts=s?[].map.call(s.options,function(o){return o.value}):[];
+      eq('band list',JSON.stringify(opts),JSON.stringify(['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر']));
+      document.getElementById('padhost').style.display='none';pad=null;render();
+    });
+    await step('profit-gave',async function(){click('[data-a=gave]');document.getElementById('padhost').style.display='none';pad=null;render()});
+    await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
+    await step('home-again',async function(){tab='home';cur=0;render()});
+    return {log:log,fails:fails,bar:!!document.getElementById('errbar')};
+  })()`);
+
+  // reload and confirm the data survived
+  await send('Page.navigate', {url});
+  for (let i = 0; i < 100; i++) {
+    if (await ev('typeof render==="function" && !!document.getElementById("app").children.length')) break;
+    await sleep(150);
+  }
+  await sleep(300);
+  const after = await ev('(function(){var k=dkey(Date.now());return {daySum:daySum(k),lines:S.profit.e.filter(function(x){return x.day===k}).length,cust:cb(S.cust.filter(function(x){return x.id==3})[0])}})()');
+
+  const fails = (result && result.fails) || ['sweep did not return'];
+  if (after.daySum !== 90) fails.push('after reload: day total expected 90 got ' + after.daySum);
+  if (after.lines !== 1) fails.push('after reload: ledger lines expected 1 got ' + after.lines);
+  if (after.cust !== 1241) fails.push('after reload: customer 3 expected 1241 got ' + after.cust);
+  if (result && result.bar) fails.push('the red error bar was shown during the sweep');
+  if (errors.length) fails.push('console errors: ' + errors.join(' | '));
+
+  if (fails.length) {
+    console.log('gate-behaviour: FAIL');
+    fails.forEach(f => console.log('   ' + f));
+    ws.close(); chrome.kill(); process.exit(1);
+  }
+  console.log('gate-behaviour: PASS — ' + result.log.length + ' screens and actions, console clean, numbers match');
+  ws.close(); chrome.kill(); process.exit(0);
+})().catch(e => { console.error('gate-behaviour: crashed', e); process.exit(1); });
