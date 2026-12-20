@@ -1,8 +1,8 @@
 {
-  "versionCode": 61,
-  "versionName": "61",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v61.apk",
-  "sha256": "d666b7ecfecb8964cadae9c0e9e16b6ba6441d98b5e7d8a0e2fa8082b4979765",
-  "size": 2669058,
-  "note": "شريط التنقل تحت رجع زي الأول (عملاء، الخطوط، المزيد) في كل الشاشات، وزرار ربح ومصاريف بقى فوقه في الرئيسية. الرئيسية البسيطة زي ما هي. مفيش أي حسابات اتغيرت."
+  "versionCode": 62,
+  "versionName": "62",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v62.apk",
+  "sha256": "4436dd620fc95046389ae7c903d5fda7fd7ed321831d9c84dd830062c5b09207",
+  "size": 2667903,
+  "note": "شاشة الرئيسية رجعت زي ما كانت بالظبط: النقدية، رأس المال وأرصدة الخطوط ورصيد العملاء، رأس المال بعد المصاريف، إجراءات سريعة، وشريط التنقل تحت. كارت «تمت المعاملة بنجاح» والأرشيف وتقرير الأرباح زي ما هم. مفيش أي حسابات اتغيرت."
 }

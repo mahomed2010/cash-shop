@@ -101,16 +101,32 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     function eq(name,got,want){if(got!==want)fails.push(name+': expected '+want+' got '+got)}
 
     await step('home',async function(){tab='home';cur=0;render()});
-    await step('home-shape',async function(){
-      tab='home';cur=0;curE=0;render();
+    await step('home-v59',async function(){
+      tab='home';cur=0;curE=0;menuOpen=false;render();
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('النقدية المتاحة')<0)throw new Error('the cash card is missing');
       ['op','exp','topup','repall'].forEach(function(a){if(!document.querySelector('[data-a='+a+']'))throw new Error('quick action missing: '+a)});
-      if(!document.querySelector('[data-a=hgave]')||!document.querySelector('[data-a=htook]'))throw new Error('the ربح/مصاريف bar is missing');
-      if(t.indexOf('معاملات اليوم')<0)throw new Error('the today list is missing');
-      if(t.indexOf('رأس المال')>-1)throw new Error('capital is still on the home screen');
-      if(t.indexOf('رصيد العملاء')>-1)throw new Error('the customer balance is still on the home screen');
-      if(t.indexOf('تنبيه')>-1)throw new Error('the warning banner is still on the home screen');
+      if(t.indexOf('إجراءات سريعة')<0)throw new Error('the quick actions heading is missing');
+      if(!document.querySelector('[data-tg=cap]'))throw new Error('the capital tile is missing');
+      if(!document.querySelector('[data-tg=lines]'))throw new Error('the line balances tile is missing');
+      if(!document.querySelector('[data-tg=cu]'))throw new Error('the customer balance tile is missing');
+      if(t.indexOf('رأس المال')<0)throw new Error('capital is not on the home screen');
+      if(t.indexOf('أرصدة الخطوط')<0)throw new Error('line balances are not on the home screen');
+      if(t.indexOf('رصيد العملاء')<0)throw new Error('the customer balance is not on the home screen');
+      if(t.indexOf('رأس المال بعد المصاريف')<0)throw new Error('capital after expenses is not on the home screen');
+      if(lineWarn()&&t.indexOf('تنبيه')<0)throw new Error('the lines warning banner is missing');
+      if(t.indexOf('معاملات اليوم')>-1)throw new Error('the today list is still on the home screen');
+      if(document.querySelector('[data-a=hgave]')||document.querySelector('[data-a=htook]'))throw new Error('the ربح/مصاريف bar is still on the home screen');
+      if(document.getElementById('hbb'))throw new Error('the home bar element is still there');
+    });
+    await step('home-values',async function(){
+      showC=showL=showCu=showCap=true;render();
+      var t=document.getElementById('app').textContent||'';
+      var xs=S.exp.reduce(function(a,e){return a+e.a},0);
+      var cb2=S.cust.reduce(function(a,c){return a+cb(c)},0);
+      [[f(cashNow()),'cash'],[f(S.capital),'capital'],[f(lineSum()),'lines'],[f(Math.abs(cb2)),'customers'],[f(S.capital-xs),'after expenses']].forEach(function(w){
+        if(t.indexOf(w[0])<0)throw new Error('wrong or missing on the home screen: '+w[1]+' = '+w[0]);
+      });
     });
     await step('home-nav',async function(){
       tab='home';cur=0;curE=0;menuOpen=false;render();
@@ -121,12 +137,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var t=nv.textContent||'';
       if(t.indexOf('عملاء')<0||t.indexOf('الخطوط')<0||t.indexOf('المزيد')<0)throw new Error('nav items missing: '+t);
       if(!nv.querySelector('[data-t=cust]')||!nv.querySelector('[data-t=lines]')||!nv.querySelector('[data-mn2]'))throw new Error('nav buttons missing');
-      var bar=document.getElementById('hbb');
-      if(!bar)throw new Error('the ربح/مصاريف bar is gone');
-      var br=bar.getBoundingClientRect(),nr=nv.getBoundingClientRect();
-      if(br.bottom>nr.top+1)throw new Error('the ربح/مصاريف bar covers the nav ('+Math.round(br.bottom)+' > '+Math.round(nr.top)+')');
-      if(br.top<0||br.height<40)throw new Error('the ربح/مصاريف bar is not on screen');
+      if(document.getElementById('hbb'))throw new Error('the v60 home bar is back on the screen');
+      var nr=nv.getBoundingClientRect();
       if(nr.bottom>window.innerHeight+1)throw new Error('the nav is off screen');
+      if(nr.top<window.innerHeight*0.6)throw new Error('the nav is not at the bottom of the screen');
     });
     await step('home-nav-cust',async function(){
       document.querySelector('[data-t=cust]').click();
@@ -140,46 +154,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('home-nav-more',async function(){
       document.querySelector('[data-mn2]').click();
       if(!menuOpen)throw new Error('المزيد did not open the menu');
-      if(!document.querySelector('[data-a=bal]'))throw new Error('the المزيد menu has no items');
+      if(!document.querySelector('[data-t=profit]')&&!document.querySelector('[data-a=set]'))throw new Error('the المزيد menu has no items');
       menuOpen=false;tab='home';cur=0;render();
-    });
-    await step('home-balances-open',async function(){
-      click('[data-mn2]');
-      var b=document.querySelector('[data-a=bal]');
-      if(!b)throw new Error('no الأرصدة entry in المزيد');
-      b.click();
-    });
-    await step('home-balances-check',async function(){
-      showC=showL=showCu=showCap=true;balSheet();
-      var el=document.getElementById('sheet');
-      var txt=(el&&el.textContent)||'';
-      if(txt.indexOf('الأرصدة')<0)throw new Error('the balances sheet did not open');
-      var xs=S.exp.reduce(function(a,e){return a+e.a},0);
-      var want=[['cash',f(cashNow())],['capital',f(S.capital)],['lines',f(lineSum())],['after expenses',f(S.capital-xs)]];
-      want.forEach(function(w){if(txt.indexOf(w[1])<0)throw new Error('missing from the sheet: '+w[0]+' = '+w[1])});
-      var cb2=S.cust.reduce(function(a,c){return a+cb(c)},0);
-      if(txt.indexOf(f(Math.abs(cb2)))<0)throw new Error('the customer balance is missing from the sheet');
-      if(lineWarn()&&txt.indexOf('تنبيه')<0)throw new Error('the line warning is missing from the sheet');
-      el.innerHTML='';menuOpen=false;render();
-    });
-    await step('home-entry',async function(){
-      tab='home';cur=0;menuOpen=false;render();
-      click('[data-a=hgave]');
-      if(!pad)throw new Error('the pad did not open from home');
-      if(cur!='P')throw new Error('the home entry does not go to the profits ledger');
-      window.__homeBefore=S.profit.e.length;
-      pad.cur='55';pad.toks=[];
-      click('[data-a=padsave]');
-    });
-    await step('home-entry-check',async function(){
-      var el=document.getElementById('okcard');
-      if(!el||getComputedStyle(el).display=='none')throw new Error('no success card after saving from home');
-      eq('home entry saved',S.profit.e.length,window.__homeBefore+1);
-      click('[data-a=okclose]');
-      if(tab!='home')throw new Error('did not come back to الرئيسية after saving');
-      if(cur!==0)throw new Error('the profits account stayed selected after saving from home');
-      var t=document.getElementById('app').textContent||'';
-      if(t.indexOf(f(55))<0)throw new Error('the new transaction is not in the today list');
     });
     await step('cust-list',async function(){tab='cust';cur=0;render()});
     await step('cust-open',async function(){click('[data-c="3"]')});
