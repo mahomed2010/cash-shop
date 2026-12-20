@@ -128,6 +128,38 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(t.indexOf(w[0])<0)throw new Error('wrong or missing on the home screen: '+w[1]+' = '+w[0]);
       });
     });
+    await step('home-quick-access',async function(){
+      tab='home';cur=0;curE=0;render();
+      var got=[].map.call(document.querySelectorAll('#app [data-go]'),function(b){return b.getAttribute('data-go')});
+      ['profit','lines','exp','rep'].forEach(function(w){if(got.indexOf(w)<0)throw new Error('missing quick-access circle: '+w)});
+      var t=document.getElementById('app').textContent||'';
+      ['أرباح','الخطوط','المصاريف','التقارير'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('missing quick-access label: '+l)});
+      var qa=document.querySelector('#app [data-a=repall]');
+      if(!qa)throw new Error('إجراءات سريعة went missing');
+      var qr=qa.getBoundingClientRect(),cr=document.querySelector('#app [data-go=profit]').getBoundingClientRect();
+      if(cr.top<qr.bottom-2)throw new Error('the quick-access row is not under إجراءات سريعة');
+    });
+    await step('home-quick-profit',async function(){
+      document.querySelector('#app [data-go=profit]').click();
+      if(tab!='profit')throw new Error('أرباح did not open the profits screen');
+      if(!document.querySelector('[data-a=prep]'))throw new Error('the profits screen is not the one shown');
+    });
+    await step('home-quick-lines',async function(){
+      tab='home';cur=0;render();
+      document.querySelector('#app [data-go=lines]').click();
+      if(tab!='lines')throw new Error('الخطوط did not open the lines screen');
+    });
+    await step('home-quick-exp',async function(){
+      tab='home';cur=0;render();
+      document.querySelector('#app [data-go=exp]').click();
+      if(tab!='exp')throw new Error('المصاريف did not open the expenses screen');
+    });
+    await step('home-quick-rep',async function(){
+      tab='home';cur=0;render();
+      document.querySelector('#app [data-go=rep]').click();
+      if(tab!='rep')throw new Error('التقارير did not open the reports screen');
+      tab='home';cur=0;render();
+    });
     await step('home-nav',async function(){
       tab='home';cur=0;curE=0;menuOpen=false;render();
       var nv=document.getElementById('nav');

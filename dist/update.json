@@ -1,8 +1,8 @@
 {
-  "versionCode": 62,
-  "versionName": "62",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v62.apk",
-  "sha256": "4436dd620fc95046389ae7c903d5fda7fd7ed321831d9c84dd830062c5b09207",
-  "size": 2667903,
-  "note": "شاشة الرئيسية رجعت زي ما كانت بالظبط: النقدية، رأس المال وأرصدة الخطوط ورصيد العملاء، رأس المال بعد المصاريف، إجراءات سريعة، وشريط التنقل تحت. كارت «تمت المعاملة بنجاح» والأرشيف وتقرير الأرباح زي ما هم. مفيش أي حسابات اتغيرت."
+  "versionCode": 63,
+  "versionName": "63",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v63.apk",
+  "sha256": "803502112599d42a53e40ab91ec49c078872e945fbfaeb3fd1bc860293fde3a5",
+  "size": 2668173,
+  "note": "تحت «إجراءات سريعة» في الرئيسية فيه دلوقتي أربع دواير للوصول السريع: أرباح، الخطوط، المصاريف، التقارير — ضغطة واحدة وانت في الشاشة. مفيش أي حاجة اتشالت أو اتغيرت."
 }
