@@ -138,6 +138,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('band list',JSON.stringify(opts),JSON.stringify(['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر']));
       document.getElementById('padhost').style.display='none';pad=null;render();
     });
+    await step('day-bian-open',async function(){
+      var k=dkey(Date.now());
+      var line=S.profit.e.filter(function(x){return x.day===k})[0];
+      if(!line)throw new Error('no day line in the ledger');
+      curE=line.id;render();
+    });
+    await step('day-bian-check',async function(){
+      var k=dkey(Date.now());
+      var items=dayGet(k).items;
+      var sum=items.reduce(function(a,x){return a+(+x.a||0)},0);
+      var line=S.profit.e.filter(function(x){return x.day===k})[0];
+      eq('day line amount is the day total',line.a,sum);
+      var txt=document.body.textContent||'';
+      items.forEach(function(it){ if(txt.indexOf(it.n)<0) throw new Error('name missing from the bayan: '+it.n) });
+    });
+    await step('day-bian-close',async function(){curE=0;render()});
     await step('profit-gave',async function(){click('[data-a=gave]');document.getElementById('padhost').style.display='none';pad=null;render()});
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});

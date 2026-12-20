@@ -1,8 +1,8 @@
 {
-  "versionCode": 55,
-  "versionName": "55",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v55.apk",
-  "sha256": "d87a74fde79462c8d7dec280de0bd46b67c723e0de26952b8d67afe1f5dd9d88",
-  "size": 2664353,
-  "note": "اصلاح الخطأ اللي كان بيوقف الشاشة (padRet). التطبيق بقى مايتوقفش لو حصل خطأ في زرار، وبيرجع يشتغل لوحده. وقبل كل بناء بقى فيه فحص تلقائي للكود وللشاشات."
+  "versionCode": 56,
+  "versionName": "56",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v56.apk",
+  "sha256": "9a22dd1f9ad3a51d003cf24fafebebb5d494d0b43f89abe27f33cc5721a1caee",
+  "size": 2670795,
+  "note": "في بيان معاملة «ربح يوم»، سطور اليوم بقت مكتوبة تحت بعضها زي ما كتبتها: الاسم والمبلغ في كل سطر، والإجمالي هو مبلغ المعاملة. الشاشات والحسابات زي ما هي."
 }
