@@ -640,7 +640,7 @@ c.e=c.e||[];var nid=Date.now();while(c.e.some(function(y){return y.id==nid}))nid
 var _ne={id:nid,k:k,a:v,d:(p.note||'').trim(),t:ts,opId:(isLn?ts:undefined),balAfter:(isLn?balAfter:undefined),cat:(k=='took'&&cur=='P')?(p.cat||'حر'):undefined};c.e.unshift(_ne);c.e.sort(function(x,y){return y.t-x.t});
 if(isLn){S.ops=S.ops||[];S.ops.unshift({k:(k=='gave'?'send':'recv'),a:v,fee:0,l:c.id,ln:c.n,c:0,t:ts})}
 save();pad=null;var _patched=false;if(!isLn&&cur!='P'){_patched=cvPatchEntry(_ne)&&cvVerify()}
-if(_patched){hidePadHost()}else{pendingAnim='back';render()}if(!isLn&&cur=='P'){showOk({kind:k,a:v,ts:ts,title:(k=='took'?'مصروف جديد':'ربح جديد'),cat:(k=='took'?(p.cat||'حر'):''),note:(p.note||'').trim()})}else{toast('اتسجلت.')}}catch(err){var kk=pad?pad.k:'gave';pad=null;render();entry(kk);toast('حصل خطأ، فتحت الإدخال البسيط.')}}
+if(_patched){hidePadHost()}else{pendingAnim='back';render()}if(!isLn&&cur=='P'){showOk({kind:k,a:v,ts:ts,title:(k=='took'?'مصروف جديد':'ربح جديد'),cat:(k=='took'?(p.cat||'حر'):''),note:(p.note||'').trim()})}else if(!isLn&&c&&c.n){showOk({kind:k,a:v,ts:ts,tone:(k=='gave'?'neg':'pos'),title:(k=='gave'?'أعطيت':'أخذت'),cat:ph(c.n),note:(p.note||'').trim()})}else{toast('اتسجلت.')}}catch(err){var kk=pad?pad.k:'gave';pad=null;render();entry(kk);toast('حصل خطأ، فتحت الإدخال البسيط.')}}
 var CAL=null;
 function r2(v){return Math.round((Number(v)||0)*100)/100}
 function calFmt(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})}
@@ -688,7 +688,7 @@ if(!(v>0)){CAL.msg='اكتب مبلغ أكبر من صفر.';calRender();return}
 var g=CALG[CALF];if(g){var m=g(v);if(m){CAL.msg=m;calRender();return}}
 var aEl=document.getElementById(CALF);if(aEl)aEl.value=String(v);
 calClose()}
-function entry(k){perfMark('pad');sheet(k=='gave'?(cur=='P'?'ربح':'أعطيت'):(cur=='P'?'مصاريف':'أخذت'),fld('a','المبلغ (تقدر تجمع وتطرح: 100+50-20)','text')+'<div class="sub" id="calc" style="min-height:22px"></div>'+fld('d','البيان')+(cur=='P'&&k=='took'?pick('cat','البند',catOpts(),'حر'):'')+dateRow(),function(d){var v=calc(d.a);if(!(v>0))return 'اكتب مبلغ صحيح، مثال: 100+50-20';var ts=d.w?new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime():Date.now();if(!(ts>0))ts=Date.now();var when=new Date(ts),c=getC();if(String(cur).charAt(0)=='L'){var inM=(when.getFullYear()+'-'+when.getMonth())==mkey();if(k=='gave'){c.b-=v}else{if(inM&&monthInc(c)+v>LIM)return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,LIM-monthInc(c)))+' فقط.';c.b+=v;if(inM)addInc(c,v)}}c.e=c.e||[];c.e.unshift({id:Date.now(),k:k,a:v,d:d.d,t:ts,cat:(cur=='P'&&k=='took')?(d.cat||'حر'):undefined});c.e.sort(function(p,q){return q.t-p.t})})}
+function entry(k){perfMark('pad');sheet(k=='gave'?(cur=='P'?'ربح':'أعطيت'):(cur=='P'?'مصاريف':'أخذت'),fld('a','المبلغ (تقدر تجمع وتطرح: 100+50-20)','text')+'<div class="sub" id="calc" style="min-height:22px"></div>'+fld('d','البيان')+(cur=='P'&&k=='took'?pick('cat','البند',catOpts(),'حر'):'')+dateRow(),function(d){var v=calc(d.a);if(!(v>0))return 'اكتب مبلغ صحيح، مثال: 100+50-20';var ts=d.w?new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime():Date.now();if(!(ts>0))ts=Date.now();var when=new Date(ts),c=getC();if(String(cur).charAt(0)=='L'){var inM=(when.getFullYear()+'-'+when.getMonth())==mkey();if(k=='gave'){c.b-=v}else{if(inM&&monthInc(c)+v>LIM)return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,LIM-monthInc(c)))+' فقط.';c.b+=v;if(inM)addInc(c,v)}}c.e=c.e||[];c.e.unshift({id:Date.now(),k:k,a:v,d:d.d,t:ts,cat:(cur=='P'&&k=='took')?(d.cat||'حر'):undefined});c.e.sort(function(p,q){return q.t-p.t});if(c&&c.n&&cur!='P'&&String(cur).charAt(0)!='L'){showOk({kind:k,a:v,ts:ts,tone:(k=='gave'?'neg':'pos'),title:(k=='gave'?'أعطيت':'أخذت'),cat:ph(c.n),note:(d.d||'').trim()})}})}
 document.addEventListener('input',function(e){if(e.target.id=='a'&&$('#calc')){var v=calc(e.target.value);$('#calc').textContent=isNaN(v)?'':'= '+f(v)}if(e.target.id=='w'){var l=document.getElementById('dlbl');if(l)l.textContent=dateLabel(e.target.value);if(typeof pad!=='undefined'&&pad)pad.d=e.target.value}if(e.target.id=='wt'&&typeof pad!=='undefined'&&pad)pad.tm=e.target.value});
 document.addEventListener('click',function(e){var tg=e.target;
 var cb2=tg.closest('.calbtn');if(cb2){e.preventDefault();calOpen(cb2.getAttribute('data-f'));return}
@@ -890,8 +890,9 @@ $('#sheet').innerHTML='<div class="sheet"><div class="card" style="width:100%;ma
 document.addEventListener('click',function(e){var t=e.target.closest?e.target.closest('[data-a]'):null;if(!t)return;var v=t.dataset.a;if(v=='prep'){profitReportSheet();return}if(v=='prepPdf'){$('#sheet').innerHTML='';shareProfitPDF();return}if(v=='prepCsv'){$('#sheet').innerHTML='';shareProfitCSV();return}});
 var OKLAST=null;
 function okReceiptHTML(o){
-var amt=(o.kind=='took'?'−':'')+f(o.a);
-var col=o.kind=='took'?'#b00020':'#0a6640';
+var neg=(o.tone?o.tone=='neg':(o.kind=='took'));
+var amt=(neg?'−':'')+f(o.a);
+var col=neg?'#b00020':'#0a6640';
 var sub=(o.cat?o.cat:'')+(o.note?(o.cat?' · ':'')+o.note:'');
 return '<div style="border:1px dashed #c3d2e2;border-radius:14px;padding:18px 16px 14px;background:#fff;text-align:center;width:100%;max-width:340px;margin:0 auto;box-sizing:border-box">'
 +'<div style="font-size:13px;color:#667">'+esc(shopN())+'</div>'
@@ -1012,7 +1013,7 @@ async function exportList(){if(busy)return;await pdfFromBox(boxFor(listHtml()),'
 document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('[data-a]'):null;var v=a?a.dataset.a:'';if(v=='repshare')repShare()});
 var showCap=false;
 document.addEventListener('click',function(e){if(e.target.closest('[data-tg="cap"]')){showCap=!showCap;render()}});
-$('#cap').onclick=function(){sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة 66</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;S.shop=(d.shop||'').trim();S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
+$('#cap').onclick=function(){sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة 67</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;S.shop=(d.shop||'').trim();S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 render();
 </script>
 </body>

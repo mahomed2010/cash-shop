@@ -1,8 +1,8 @@
 {
-  "versionCode": 66,
-  "versionName": "66",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v66.apk",
-  "sha256": "8e505dad83dc1296d6c08e21e462ca34736c845a8b6dcbcf4cd13044fb7ea98d",
-  "size": 2669006,
-  "note": "المصروف بقى يتسجل حتى لو النقدية المحسوبة بالسالب، وبس بيطلع سطر تحذير: «النقدية المحسوبة بالسالب — المصروف اتسجل». المنع فضل شغال في الحالة العادية (عندك 30 ج وعايز تسجل 80 → ممنوع). رقم النقدية نفسه زي ما هو."
+  "versionCode": 67,
+  "versionName": "67",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v67.apk",
+  "sha256": "35624e4164760f6f7232a8c2033e591067e3924d3a887d64165efc3600ca3cac",
+  "size": 2669136,
+  "note": "كارت «تمت المعاملة بنجاح» بقى يطلع بعد أي عملية في العملاء كمان، بنفس الشكل: اسم المحل، الوقت، أعطيت/أخذت، المبلغ، واسم العميل، وزرار مشاركة وانهاء."
 }
