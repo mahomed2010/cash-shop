@@ -1,8 +1,8 @@
 {
-  "versionCode": 65,
-  "versionName": "65",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v65.apk",
-  "sha256": "530df2d017a00c512fdc36dbbc006fe0b83b709730c83ac4b206a92ad543974d",
-  "size": 2668847,
-  "note": "شريط التنقل تحت بقى أربعة: الرئيسية (بيت) ثم عملاء ثم الخطوط ثم المزيد، وكل واحد بأيقونته. الرئيسية بتولّع وهي مفتوحة، والضغط عليها من أي شاشة يرجّعك للرئيسية. الشاشات كلها زي ما هي."
+  "versionCode": 66,
+  "versionName": "66",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v66.apk",
+  "sha256": "8e505dad83dc1296d6c08e21e462ca34736c845a8b6dcbcf4cd13044fb7ea98d",
+  "size": 2669006,
+  "note": "المصروف بقى يتسجل حتى لو النقدية المحسوبة بالسالب، وبس بيطلع سطر تحذير: «النقدية المحسوبة بالسالب — المصروف اتسجل». المنع فضل شغال في الحالة العادية (عندك 30 ج وعايز تسجل 80 → ممنوع). رقم النقدية نفسه زي ما هو."
 }

@@ -529,7 +529,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val APP_DOMAIN = "appassets.androidplatform.net"
-        const val ASSET_VERSION = 65
+        const val ASSET_VERSION = 66
         const val JS_BRIDGE = "Android"
         const val STATE_FILE = "webapp-state.json"
         const val REQ_IMPORT = 4711
