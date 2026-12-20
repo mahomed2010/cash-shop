@@ -1,8 +1,8 @@
 {
-  "versionCode": 53,
-  "versionName": "53",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v53.apk",
-  "sha256": "0982a4d997b4c0d56fae08ee8ed33223a33fbf5fae013b0e3ae3f59295a376d2",
-  "size": 2663882,
-  "note": "اصلاح: صفحة ربح اليوم بقت تفتح لما تدوس على الكارت. والتقويم في شاشة الأرباح بقى مقفول، والتاريخ ظاهر في سطر صغير تدوس عليه يفتحه. ولو حصل خطأ بيظهر على الشاشة."
+  "versionCode": 54,
+  "versionName": "54",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v54.apk",
+  "sha256": "c0942e132e2f7746536255da6d3f7377cab1fc99e588080907e1b1d0918bb4a6",
+  "size": 2664314,
+  "note": "ربح اليوم بقى يفتح جوه شاشة الأرباح نفسها. والتطبيق بقى بيحمّل صفحته من جديد بعد كل تحديث (مش من الكاش)، وبيوريك رقم النسخة في الإعدادات."
 }

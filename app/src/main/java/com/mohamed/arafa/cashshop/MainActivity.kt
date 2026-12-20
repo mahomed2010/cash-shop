@@ -72,7 +72,7 @@ class MainActivity : Activity() {
             setSupportZoom(false)
             setBuiltInZoomControls(false)
             textZoom = 100
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
         }
         webView.setBackgroundColor(getColor(R.color.window_bg))
         webView.addJavascriptInterface(Bridge(), JS_BRIDGE)
@@ -97,8 +97,15 @@ class MainActivity : Activity() {
             WebView.setWebContentsDebuggingEnabled(true)
         }
 
+        // A new build must never run the previous page from the WebView cache.
+        val prefs = getSharedPreferences("cashshop", MODE_PRIVATE)
+        if (prefs.getInt("assetVersion", 0) != ASSET_VERSION) {
+            webView.clearCache(true)
+            prefs.edit().putInt("assetVersion", ASSET_VERSION).apply()
+        }
+
         if (savedInstanceState == null) {
-            webView.loadUrl("https://$APP_DOMAIN/assets/index.html")
+            webView.loadUrl("https://$APP_DOMAIN/assets/index.html?v=$ASSET_VERSION")
         } else {
             webView.restoreState(savedInstanceState)
         }
@@ -522,6 +529,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val APP_DOMAIN = "appassets.androidplatform.net"
+        const val ASSET_VERSION = 54
         const val JS_BRIDGE = "Android"
         const val STATE_FILE = "webapp-state.json"
         const val REQ_IMPORT = 4711
