@@ -1,8 +1,8 @@
 {
-  "versionCode": 51,
-  "versionName": "51",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v51.apk",
-  "sha256": "2b9887a7c448f82df92bb21efffba4e58c33d273ca210e3d90538bf0701f49b7",
-  "size": 2667647,
-  "note": "قائمة البند في الأرباح ← مصاريف بقت سبع بنود ثابتة: تسييل، مصاريف شيبسي، مصاريف كارت أونلاين، شحن باقات، شراء خطوط، مصاريف خدمات فودافون كاش، وحر آخر واحدة. المعاملات القديمة زي ما هي."
+  "versionCode": 52,
+  "versionName": "52",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v52.apk",
+  "sha256": "766263b1d3a3e07df3b0793fc66280bf1ca1cd6f2efe8ef578a6c5afab47c094",
+  "size": 2663360,
+  "note": "صفحة «ربح اليوم»: تسجّل سطور اليوم (اسم ومبلغ) في صفحة واحدة، وتعدّل أو تحذف أي سطر، والإجمالي بيتحسب تحت. اليوم كله بيتسجل في الأرباح كسطر واحد بإجمالي اليوم."
 }
