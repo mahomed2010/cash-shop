@@ -1,8 +1,8 @@
 {
-  "versionCode": 54,
-  "versionName": "54",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v54.apk",
-  "sha256": "c0942e132e2f7746536255da6d3f7377cab1fc99e588080907e1b1d0918bb4a6",
-  "size": 2664314,
-  "note": "ربح اليوم بقى يفتح جوه شاشة الأرباح نفسها. والتطبيق بقى بيحمّل صفحته من جديد بعد كل تحديث (مش من الكاش)، وبيوريك رقم النسخة في الإعدادات."
+  "versionCode": 55,
+  "versionName": "55",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v55.apk",
+  "sha256": "d87a74fde79462c8d7dec280de0bd46b67c723e0de26952b8d67afe1f5dd9d88",
+  "size": 2664353,
+  "note": "اصلاح الخطأ اللي كان بيوقف الشاشة (padRet). التطبيق بقى مايتوقفش لو حصل خطأ في زرار، وبيرجع يشتغل لوحده. وقبل كل بناء بقى فيه فحص تلقائي للكود وللشاشات."
 }
