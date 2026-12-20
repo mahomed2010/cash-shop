@@ -1,8 +1,8 @@
 {
-  "versionCode": 50,
-  "versionName": "50",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v50.apk",
-  "sha256": "88dccd9589c5cd4c9f9fdbdeb28b560efb6863b75472f2b88cbccecaa059a4b9",
-  "size": 2661209,
-  "note": "تحديث سرعة: البرنامج بيفتح أسرع لأن ملفات تصدير PDF بقت تتحمّل وقت التصدير بس، وظهرت شاشة «قياس السرعة» جوه الإعدادات بتوريك وقت الفتح ووقت آخر التنقلات. الشكل والحسابات زي ما هي."
+  "versionCode": 51,
+  "versionName": "51",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v51.apk",
+  "sha256": "2b9887a7c448f82df92bb21efffba4e58c33d273ca210e3d90538bf0701f49b7",
+  "size": 2667647,
+  "note": "قائمة البند في الأرباح ← مصاريف بقت سبع بنود ثابتة: تسييل، مصاريف شيبسي، مصاريف كارت أونلاين، شحن باقات، شراء خطوط، مصاريف خدمات فودافون كاش، وحر آخر واحدة. المعاملات القديمة زي ما هي."
 }
