@@ -16,3 +16,13 @@ Snapshots: before starting a change, tag the current commit so a regression can 
 rolled back instead of patched forward.
 
     git tag -f snapshot-pre-vNN HEAD
+
+## Change guard
+
+    python3 tools/diff-summary.py --base snapshot-pre-vNN
+
+Lists the files and functions a change touches and marks shared code
+(«كود مشترك») with the screens that depend on it: the pad, the store/save layer,
+the router, the ledger maths, the shared styles. Shared code is never edited
+silently — it is reported to the requester before the build.
+`verify.sh` prints it first, then runs both gates.
