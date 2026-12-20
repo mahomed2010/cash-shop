@@ -1,8 +1,8 @@
 {
-  "versionCode": 60,
-  "versionName": "60",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v60.apk",
-  "sha256": "9c5ec3aa32cca03d69e36bce0657010e91a58e320411be1728dcf7b3f92067bc",
-  "size": 2668934,
-  "note": "شاشة الرئيسية بقت بسيطة زي كنّاش: النقدية فوق، أربع أيقونات (تقرير، شحن خط، مصروف، عملية عميل)، معاملات النهارده وصافي اليوم، وتحت زرارين ربح ومصاريف. رأس المال وأرصدة الخطوط ورصيد العملاء والتنبيه انتقلوا لـ«المزيد ← الأرصدة». مفيش حسابات اتغيرت."
+  "versionCode": 61,
+  "versionName": "61",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v61.apk",
+  "sha256": "d666b7ecfecb8964cadae9c0e9e16b6ba6441d98b5e7d8a0e2fa8082b4979765",
+  "size": 2669058,
+  "note": "شريط التنقل تحت رجع زي الأول (عملاء، الخطوط، المزيد) في كل الشاشات، وزرار ربح ومصاريف بقى فوقه في الرئيسية. الرئيسية البسيطة زي ما هي. مفيش أي حسابات اتغيرت."
 }

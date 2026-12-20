@@ -112,6 +112,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(t.indexOf('رصيد العملاء')>-1)throw new Error('the customer balance is still on the home screen');
       if(t.indexOf('تنبيه')>-1)throw new Error('the warning banner is still on the home screen');
     });
+    await step('home-nav',async function(){
+      tab='home';cur=0;curE=0;menuOpen=false;render();
+      var nv=document.getElementById('nav');
+      if(!nv)throw new Error('the nav bar is gone');
+      if(getComputedStyle(nv).display=='none')throw new Error('the nav bar is hidden on الرئيسية');
+      if(nv.offsetHeight<20)throw new Error('the nav bar has no height');
+      var t=nv.textContent||'';
+      if(t.indexOf('عملاء')<0||t.indexOf('الخطوط')<0||t.indexOf('المزيد')<0)throw new Error('nav items missing: '+t);
+      if(!nv.querySelector('[data-t=cust]')||!nv.querySelector('[data-t=lines]')||!nv.querySelector('[data-mn2]'))throw new Error('nav buttons missing');
+      var bar=document.getElementById('hbb');
+      if(!bar)throw new Error('the ربح/مصاريف bar is gone');
+      var br=bar.getBoundingClientRect(),nr=nv.getBoundingClientRect();
+      if(br.bottom>nr.top+1)throw new Error('the ربح/مصاريف bar covers the nav ('+Math.round(br.bottom)+' > '+Math.round(nr.top)+')');
+      if(br.top<0||br.height<40)throw new Error('the ربح/مصاريف bar is not on screen');
+      if(nr.bottom>window.innerHeight+1)throw new Error('the nav is off screen');
+    });
+    await step('home-nav-cust',async function(){
+      document.querySelector('[data-t=cust]').click();
+      if(tab!='cust')throw new Error('عملاء did not open the customers list');
+      if(!document.querySelector('[data-c]'))throw new Error('the customers list is empty');
+    });
+    await step('home-nav-lines',async function(){
+      document.querySelector('[data-t=lines]').click();
+      if(tab!='lines')throw new Error('الخطوط did not open the lines screen');
+    });
+    await step('home-nav-more',async function(){
+      document.querySelector('[data-mn2]').click();
+      if(!menuOpen)throw new Error('المزيد did not open the menu');
+      if(!document.querySelector('[data-a=bal]'))throw new Error('the المزيد menu has no items');
+      menuOpen=false;tab='home';cur=0;render();
+    });
     await step('home-balances-open',async function(){
       click('[data-mn2]');
       var b=document.querySelector('[data-a=bal]');
