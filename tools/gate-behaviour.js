@@ -223,9 +223,106 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(buf.length<8000)throw new Error('PDF too small: '+buf.length);
       window.__pdf=file.name+' ('+buf.length+' bytes)';
     });
+    await step('ok-card-save',async function(){
+      tab='cust';cur='P';view='act';pDay=null;pQ='';selMode=false;sel={};render();
+      click('[data-a=gave]');
+      if(!pad)throw new Error('pad did not open');
+      pad.cur='100';pad.toks=[];
+      window.__before=S.profit.e.length;
+      click('[data-a=padsave]');
+    });
+    await step('ok-card-check',async function(){
+      var el=document.getElementById('okcard');
+      if(!el||getComputedStyle(el).display=='none')throw new Error('success card did not appear');
+      var txt=el.textContent||'';
+      if(txt.indexOf('تمت المعاملة بنجاح')<0)throw new Error('title missing from the card');
+      if(txt.indexOf(shopN())<0)throw new Error('shop name missing from the card');
+      if(txt.indexOf(f(100))<0)throw new Error('amount missing from the card');
+      var e0=S.profit.e.filter(function(x){return !x.arch&&x.a==100})[0];
+      if(!e0)throw new Error('the saved entry is not in the ledger');
+      if(txt.indexOf(dt(e0.t))<0)throw new Error('date/time missing from the card: '+txt.slice(0,120));
+      if(!document.querySelector('[data-a=okshare]'))throw new Error('no share button on the card');
+      eq('entry saved before the card',S.profit.e.length,window.__before+1);
+    });
+    await step('ok-card-close',async function(){
+      click('[data-a=okclose]');
+      var el=document.getElementById('okcard');
+      if(el&&getComputedStyle(el).display!='none')throw new Error('card did not close');
+    });
+    await step('day-card',async function(){
+      tab='cust';cur='P';view='act';pDay=null;pQ='';render();
+      click('[data-a=day]');
+      document.getElementById('dname').value='سطر تجريبي';
+      document.getElementById('damt').value='40';
+      click('[data-a=dayadd]');
+      window.__dayTot=daySum(dkey(Date.now()));
+      click('[data-a=day]');
+    });
+    await step('day-card-check',async function(){
+      var el=document.getElementById('okcard');
+      if(!el||getComputedStyle(el).display=='none')throw new Error('no card after closing the day page');
+      var txt=el.textContent||'';
+      if(txt.indexOf('ربح اليوم')<0)throw new Error('day title missing from the card');
+      if(txt.indexOf(f(window.__dayTot))<0)throw new Error('day total missing from the card');
+      click('[data-a=okclose]');
+    });
+    await step('arch-card-top',async function(){
+      tab='cust';cur='P';view='act';pDay=null;pQ='';selMode=false;sel={};render();
+      var c=document.querySelector('[data-a=pv][data-v=arch]');
+      if(!c)throw new Error('no archive card at the top of the profits screen');
+      if(c.getBoundingClientRect().top>400)throw new Error('archive card is not at the top');
+      if(c.textContent.indexOf('الأرشيف')<0)throw new Error('archive card has no label');
+    });
+    await step('arch-select',async function(){
+      window.__act0=S.profit.e.filter(function(x){return !x.arch}).length;
+      window.__arc0=S.profit.e.filter(function(x){return !!x.arch}).length;
+      click('[data-a=selmode]');
+      var boxes=document.querySelectorAll('input.ck');
+      if(boxes.length<2)throw new Error('no checkboxes in selection mode');
+      document.querySelectorAll('input.ck')[0].click();
+      document.querySelectorAll('input.ck')[1].click();
+    });
+    await step('arch-do',async function(){
+      var b=document.querySelector('[data-a=archsel]');
+      if(!b)throw new Error('no archive action');
+      if(b.textContent.indexOf('أرشفة المعاملات')<0)throw new Error('label: '+b.textContent);
+      b.click();
+    });
+    await step('arch-check',async function(){
+      eq('archived count',S.profit.e.filter(function(x){return !!x.arch}).length,window.__arc0+2);
+      eq('active count',S.profit.e.filter(function(x){return !x.arch}).length,window.__act0-2);
+      var t=document.getElementById('toast');
+      if(!t||t.textContent.indexOf('تمت الأرشفة')<0)throw new Error('no archive confirmation');
+    });
+    await step('arch-open',async function(){
+      var c=document.querySelector('[data-a=pv][data-v=arch]');
+      if(!c)throw new Error('archive card disappeared');
+      c.click();
+    });
+    await step('arch-list',async function(){
+      if(view!='arch')throw new Error('archive view did not open');
+      if(!document.querySelectorAll('[data-e]').length)throw new Error('archive list is empty');
+    });
+    await step('arch-return',async function(){
+      click('[data-a=selmode]');
+      if(!document.querySelectorAll('input.ck').length)throw new Error('no checkboxes in the archive');
+      document.querySelectorAll('input.ck')[0].click();
+      var b=document.querySelector('[data-a=archsel]');
+      if(!b)throw new Error('no return action');
+      if(b.textContent.indexOf('إرجاع')<0)throw new Error('return label: '+b.textContent);
+      window.__arc1=S.profit.e.filter(function(x){return !!x.arch}).length;
+      b.click();
+    });
+    await step('arch-return-check',async function(){
+      eq('archived after return',S.profit.e.filter(function(x){return !!x.arch}).length,window.__arc1-1);
+      var t=document.getElementById('toast');
+      if(!t||t.textContent.indexOf('تم الإرجاع')<0)throw new Error('no return confirmation');
+      view='act';sel={};selMode=false;render();
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
-    return {log:log,fails:fails,bar:!!document.getElementById('errbar')};
+    var _k=dkey(Date.now());
+    return {log:log,fails:fails,bar:!!document.getElementById('errbar'),daySum:daySum(_k),ledger:S.profit.e.filter(function(x){return x.day===_k}).length,cust:cb(S.cust.filter(function(x){return x.id==3})[0])};
   })()`);
 
   // reload and confirm the data survived
@@ -238,8 +335,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const after = await ev('(function(){var k=dkey(Date.now());return {daySum:daySum(k),lines:S.profit.e.filter(function(x){return x.day===k}).length,cust:cb(S.cust.filter(function(x){return x.id==3})[0])}})()');
 
   const fails = (result && result.fails) || ['sweep did not return'];
-  if (after.daySum !== 90) fails.push('after reload: day total expected 90 got ' + after.daySum);
-  if (after.lines !== 1) fails.push('after reload: ledger lines expected 1 got ' + after.lines);
+  if (after.daySum !== result.daySum) fails.push('after reload: day total expected ' + result.daySum + ' got ' + after.daySum);
+  if (after.lines !== result.ledger) fails.push('after reload: ledger lines expected ' + result.ledger + ' got ' + after.lines);
   if (after.cust !== 1241) fails.push('after reload: customer 3 expected 1241 got ' + after.cust);
   if (result && result.bar) fails.push('the red error bar was shown during the sweep');
   if (errors.length) fails.push('console errors: ' + errors.join(' | '));
