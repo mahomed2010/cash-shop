@@ -174,6 +174,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(nr.bottom>window.innerHeight+1)throw new Error('the nav is off screen');
       if(nr.top<window.innerHeight*0.6)throw new Error('the nav is not at the bottom of the screen');
     });
+    await step('home-nav-four',async function(){
+      tab='home';cur=0;curE=0;menuOpen=false;render();
+      var btns=[].map.call(document.querySelectorAll('#nav button'),function(b){return b.getAttribute('data-t')||(b.hasAttribute('data-mn2')?'more':null)});
+      if(btns.join(',')!=='home,cust,lines,more')throw new Error('nav order is wrong: '+btns.join(','));
+      var t=document.getElementById('nav').textContent||'';
+      ['الرئيسية','عملاء','الخطوط','المزيد'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('nav label missing: '+l)});
+      var h=document.querySelector('#nav [data-t=home]');
+      if(!h)throw new Error('no الرئيسية button');
+      if(h.querySelectorAll('svg').length!==1)throw new Error('الرئيسية has no icon');
+      if(!h.className||h.className.indexOf('on')<0)throw new Error('الرئيسية is not marked active on the home screen');
+      if(document.querySelectorAll('#nav svg').length<3)throw new Error('the other nav items lost their icons');
+      var r=document.getElementById('nav').getBoundingClientRect();
+      if(r.bottom>window.innerHeight+1)throw new Error('the nav is off screen');
+    });
+    await step('home-nav-home-return',async function(){
+      tab='cust';cur=0;render();
+      if(document.querySelector('#nav [data-t=home]').className.indexOf('on')>-1)throw new Error('الرئيسية stayed active on another screen');
+      document.querySelector('#nav [data-t=home]').click();
+      if(tab!='home')throw new Error('tapping الرئيسية did not come home');
+      if(document.getElementById('app').textContent.indexOf('النقدية المتاحة')<0)throw new Error('the home screen is not the one shown');
+      if(document.querySelector('#nav [data-t=home]').className.indexOf('on')<0)throw new Error('الرئيسية is not active after coming home');
+    });
     await step('home-nav-cust',async function(){
       document.querySelector('[data-t=cust]').click();
       if(tab!='cust')throw new Error('عملاء did not open the customers list');

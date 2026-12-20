@@ -1,8 +1,8 @@
 {
-  "versionCode": 64,
-  "versionName": "64",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v64.apk",
-  "sha256": "ce9251c000b36d21dc1bf0721d296cea680fb5408b829eeddce89f80413fb145",
-  "size": 2668596,
-  "note": "أرشيف الخطوط بقى فيه خانتين: «تم استخدامها» للخطوط اللي اتستخدمت الشهر ده، و«عدم الاستخدام» للخطوط اللي لسه. العدد جنب كل خانة، وتقدر تقفل وتفتح كل واحدة. الكروت وزر الاسترجاع زي ما هم."
+  "versionCode": 65,
+  "versionName": "65",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v65.apk",
+  "sha256": "530df2d017a00c512fdc36dbbc006fe0b83b709730c83ac4b206a92ad543974d",
+  "size": 2668847,
+  "note": "شريط التنقل تحت بقى أربعة: الرئيسية (بيت) ثم عملاء ثم الخطوط ثم المزيد، وكل واحد بأيقونته. الرئيسية بتولّع وهي مفتوحة، والضغط عليها من أي شاشة يرجّعك للرئيسية. الشاشات كلها زي ما هي."
 }
