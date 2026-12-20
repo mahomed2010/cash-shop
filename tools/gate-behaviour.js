@@ -171,6 +171,58 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     await step('day-bian-close',async function(){curE=0;render()});
     await step('profit-gave',async function(){click('[data-a=gave]');document.getElementById('padhost').style.display='none';pad=null;render()});
+    await step('profit-report-control',async function(){
+      tab='cust';cur='P';view='act';pDay=null;pQ='';render();
+      var b=document.querySelector('[data-a=prep]');
+      if(!b)throw new Error('no report control on the profits screen');
+      if(b.getBoundingClientRect().width<20)throw new Error('report control is not visible');
+      window.__tot=(function(){var R=profitReportRows();return {gave:R.gave,took:R.took,net:R.net,n:R.list.length}})();
+      window.__expRows=(function(){var c=1;profitReportRows().list.forEach(function(x){c+=1+profitReportDayItems(x).length});return c})();
+      window.__html=profitReportHTML();
+      b.click();
+    });
+    await step('profit-report-sheet',async function(){
+      if(!document.querySelector('[data-a=prepPdf]'))throw new Error('report sheet did not open');
+      if(!document.querySelector('[data-a=prepCsv]'))throw new Error('no Excel option in the report sheet');
+    });
+    await step('profit-report-html-totals',async function(){
+      var h=window.__html,t=window.__tot;
+      if(h.indexOf(f(t.gave))<0)throw new Error('profit total missing from the report');
+      if(h.indexOf(f(t.took))<0)throw new Error('expense total missing from the report');
+      if(h.indexOf(f(t.net))<0)throw new Error('net total missing from the report');
+      if(h.indexOf(esc(shopN()))<0)throw new Error('shop name missing from the report');
+      if(h.indexOf('تقرير الأرباح')<0)throw new Error('report title missing');
+      var k=dkey(Date.now());
+      dayGet(k).items.forEach(function(it){if(h.indexOf(esc(it.n))<0)throw new Error('day line missing under its entry: '+it.n)});
+      if(h.indexOf(f(daySum(k)))<0)throw new Error('day total missing from the report');
+      var b=document.createElement('div');b.innerHTML=h;
+      eq('report table rows',b.querySelectorAll('tr').length,window.__expRows);
+    });
+    await step('profit-report-csv-totals',async function(){
+      var csv=profitReportCSV(),t=window.__tot;
+      var lines=csv.split(String.fromCharCode(13,10));
+      if(lines[0].indexOf('التاريخ')<0)throw new Error('csv header missing');
+      if(csv.indexOf(String(t.gave))<0)throw new Error('profit missing from csv');
+      if(csv.indexOf(String(t.net))<0)throw new Error('net missing from csv');
+      eq('csv rows',lines.length,window.__expRows+3);
+    });
+    await step('profit-report-pdf',async function(){
+      window.__share=null;
+      try{navigator.canShare=function(){return true}}catch(e){}
+      try{navigator.share=function(d){window.__share=d;return Promise.resolve()}}catch(e){Object.defineProperty(navigator,'share',{value:function(d){window.__share=d;return Promise.resolve()},configurable:true})}
+      document.querySelector('[data-a=prepPdf]').click();
+    });
+    await step('profit-report-pdf-check',async function(){
+      for(var i=0;i<160&&!window.__share;i++){await new Promise(function(r){setTimeout(r,150)})}
+      if(!window.__share)throw new Error('PDF was not produced');
+      var file=window.__share.files[0];
+      if(!file)throw new Error('no file in the share payload');
+      if(!/\.pdf$/.test(file.name))throw new Error('wrong file name: '+file.name);
+      var buf=new Uint8Array(await file.arrayBuffer());
+      if(String.fromCharCode(buf[0],buf[1],buf[2],buf[3])!=='%PDF')throw new Error('output is not a PDF');
+      if(buf.length<8000)throw new Error('PDF too small: '+buf.length);
+      window.__pdf=file.name+' ('+buf.length+' bytes)';
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     return {log:log,fails:fails,bar:!!document.getElementById('errbar')};

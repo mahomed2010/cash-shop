@@ -1,8 +1,8 @@
 {
-  "versionCode": 57,
-  "versionName": "57",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v57.apk",
-  "sha256": "c1b46a19ca4d11496b70e76387f29778bd5205ff98ab672c0b6724728b65b856",
-  "size": 2720992,
-  "note": "عنوان «الأرشيف» و«معاملات» في شاشة الأرباح بقى يتقفل ويتفتح بالضغط عليه، والعدد بيفضل ظاهر. الحسابات والإجماليات زي ما هي."
+  "versionCode": 58,
+  "versionName": "58",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v58.apk",
+  "sha256": "30881ee470a5491cefd78695024e881776210b5553b58ce5d6a871d50ac33e8d",
+  "size": 2666383,
+  "note": "شاشة الأرباح بقى فيها زرار «تقرير» فوق: بيطلع تقرير الأرباح PDF (اسم المحل، الفترة، الإجماليات، كل المعاملات، وسطور كل يوم تحت معاملته) وكمان ملف Excel (CSV). الحسابات زي ما هي."
 }

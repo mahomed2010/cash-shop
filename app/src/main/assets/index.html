@@ -779,7 +779,7 @@ var dayCard="<button data-a='day' style='width:100%;display:flex;align-items:cen
 var listOpen=(ar?pOpenArch:pOpenAct);
 var rows=(list.length&&listOpen)?list.map(function(x){var gv=x.k=='gave',r=rb(c,x);return "<div class='item' data-e='"+x.id+"' style='cursor:pointer;padding:12px 2px'><div style='display:flex;gap:12px;align-items:center'>"+(selMode?"<input type='checkbox' class='ck' data-id='"+x.id+"' aria-label='تحديد' "+(sel[x.id]?'checked':'')+" style='width:22px;height:22px;flex:none'>":"")+"<div class='av' style='border-radius:50%;width:48px;height:48px'>"+(gv?IC.up:IC.dn)+"</div><div><b>"+dtl(x.t)+"</b>"+(gv?"":"<div class='sub' style='margin-top:2px'><span class='tag'>"+esc(catOf(x))+"</span></div>")+(x.d?"<div class='sub'>"+esc(x.d)+"</div>":"")+(x.arch?"<div class='sub'>مؤرشف</div>":"")+(!x.arch&&!day?"<div class='sub "+rcls(true,r)+"'>الرصيد "+f(Math.abs(r))+"</div>":"")+"</div></div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px'>"+f(x.a)+"</b><div class='sub'>"+(gv?'ربح':'مصاريف')+"</div></div></div>"}).join(""):(listOpen?"<div class='empty'>"+(day?'مفيش معاملات في اليوم ده.':ar?'الأرشيف فاضي.':'مفيش معاملات. اضغط مصاريف أو ربح.')+"</div>":'');
 var archCard="<div class='card' style='padding:16px;border:1px solid var(--sky)'><div class='row'><b style='color:var(--sky)'>رصيد الأرشيف</b><span><b class='"+(ag-ak>0?'pos':ag-ak<0?'neg':'')+"' style='font-size:24px'>"+f(Math.abs(ag-ak))+"</b></span></div><div class='row sub' style='margin-top:6px'><span>ربح "+f(ag)+"</span><span>مصاريف "+f(ak)+"</span><span>"+arch.length+" معاملة</span></div></div>";
-return "<div style='display:flex;align-items:center;gap:6px;margin:8px 0 12px'><button class='ghost' data-a='back' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><div style='flex:1;text-align:center'><b style='color:var(--sky);font-size:18px'>الأرباح</b><div class='sub'>تسجيل يدوي</div></div><span style='width:34px'></span></div>"+
+return "<div style='display:flex;align-items:center;gap:6px;margin:8px 0 12px'><button class='ghost' data-a='back' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><div style='flex:1;text-align:center'><b style='color:var(--sky);font-size:18px'>الأرباح</b><div class='sub'>تسجيل يدوي</div></div>"+"<button class='ghost' data-a='prep' aria-label='تقرير' style='border:0;padding:6px;color:var(--sky);display:flex;align-items:center;gap:5px'><span class='ico' style='width:24px;height:24px;display:flex'>"+IC.rep+"</span><span style='font-size:13px;font-weight:800'>تقرير</span></button>"+"</div>"+
 dayCard+(dayInline?("<div id='dayinline'>"+dayInner()+"</div>"):'')+calBar+"<div class='seg'>"+seg('act','الأرباح')+seg('arch','الأرشيف')+"</div>"+cal+
 "<div style='display:flex;gap:8px;align-items:center;margin:0 0 10px'><input id='psr' placeholder='بحث بالبند أو البيان أو المبلغ' value='"+esc(pQ)+"' style='margin:0;flex:1'>"+(pQ?"<button data-a='pclear' aria-label='مسح البحث' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700'>مسح</button>":'')+"</div>"+
 topCard+
@@ -838,6 +838,50 @@ s+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'+M.kpi
 s+='<table style="width:100%;border-collapse:collapse;font-size:13px"><tr>'+M.cols.map(function(c){return '<th style="'+th+'">'+c+'</th>'}).join('')+'</tr>'+(M.rows.length?M.rows.map(function(r){return '<tr>'+r.map(function(c){return '<td style="'+td+'">'+c+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+M.cols.length+'" style="'+td+'">لا يوجد</td></tr>')+'</table>';
 if(M.odRows&&M.odRows.length){s+='<h3 style="margin:16px 0 6px">متأخرين (أكثر من 30 يوم)</h3><table style="width:100%;border-collapse:collapse;font-size:13px"><tr>'+M.odCols.map(function(c){return '<th style="'+th+'">'+c+'</th>'}).join('')+'</tr>'+M.odRows.map(function(r){return '<tr>'+r.map(function(c){return '<td style="'+td+'">'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
 return s}
+function profitReportRows(){var list=((S.profit&&S.profit.e)||[]).filter(function(x){return !x.arch}).slice().sort(function(a,b){return a.t-b.t});var g=0,k=0;list.forEach(function(x){if(x.k=='gave')g+=x.a;else k+=x.a});return {list:list,gave:g,took:k,net:g-k}}
+function profitReportDayItems(x){var d=(x&&x.day&&S.days)?S.days[x.day]:null;return (d&&d.items)?d.items:[]}
+function profitReportHTML(){
+var R=profitReportRows(),list=R.list;
+var from=list.length?dtD(list[0].t):dtD(Date.now()),to=list.length?dtD(list[list.length-1].t):dtD(Date.now());
+var td='padding:7px 6px;border-bottom:1px solid #ddd;text-align:right',th='padding:7px 6px;border-bottom:2px solid #d6001c;text-align:right;font-weight:800';
+function cell(v,st){return '<td style="'+td+(st||'')+'">'+v+'</td>'}
+function hcell(v){return '<th style="'+th+'">'+v+'</th>'}
+var rows=[];
+list.forEach(function(x){var gv=x.k=='gave';
+rows.push('<tr>'+cell(dt(x.t))+cell(gv?'ربح':'مصاريف')+cell(esc(x.cat||'—'))+cell(esc(x.d||'—'))+cell((gv?'':'−')+f(x.a),';color:'+(gv?'#0a6640':'#b00020')+';font-weight:700')+'</tr>');
+profitReportDayItems(x).forEach(function(it){rows.push('<tr>'+cell('')+cell('')+cell('')+cell('· '+esc(it.n||'—'),';color:#555')+cell(f(it.a),';color:#555')+'</tr>')});
+});
+var head='<div style="font-size:22px;font-weight:800">'+esc(shopN())+'</div><div style="color:#555">تقرير الأرباح · من '+from+' إلى '+to+'</div>';
+var sum='<div style="display:flex;gap:24px;margin:12px 0"><div><div style="color:#555;font-size:13px">ربح</div><div style="font-size:20px;font-weight:800;color:#0a6640">'+f(R.gave)+'</div></div><div><div style="color:#555;font-size:13px">مصاريف</div><div style="font-size:20px;font-weight:800;color:#b00020">'+f(R.took)+'</div></div><div><div style="color:#555;font-size:13px">الصافي</div><div style="font-size:20px;font-weight:800">'+f(R.net)+'</div></div></div>';
+var body=rows.length?rows.join(''):('<tr><td colspan="5" style="'+td+'">مفيش معاملات في الفترة دي.</td></tr>');
+var tbl='<table style="width:100%;border-collapse:collapse;font-size:13px"><tr>'+hcell('التاريخ')+hcell('النوع')+hcell('البند')+hcell('البيان')+hcell('المبلغ')+'</tr>'+body+'</table>';
+return head+'<hr style="border:0;border-top:2px solid #d6001c;margin:12px 0">'+sum+tbl+'<div style="margin-top:14px;color:#555;font-size:12px">عدد المعاملات: '+list.length+'</div>'}
+function profitReportCSV(){
+var R=profitReportRows();
+function q(v){v=String(v==null?'':v);return '"'+v.replace(/"/g,'""')+'"'}
+var out=['التاريخ,النوع,البند,البيان,المبلغ'];
+R.list.forEach(function(x){var gv=x.k=='gave';
+out.push([q(dt(x.t)),q(gv?'ربح':'مصاريف'),q(x.cat||''),q(x.d||''),q((gv?'':'-')+String(x.a))].join(','));
+profitReportDayItems(x).forEach(function(it){out.push([q(dt(x.t)),q('سطر'),q(''),q('· '+(it.n||'')),q(String(it.a))].join(','))});
+});
+out.push([q('الإجمالي'),q(''),q('ربح'),q(''),q(String(R.gave))].join(','));
+out.push([q('الإجمالي'),q(''),q('مصاريف'),q(''),q(String(R.took))].join(','));
+out.push([q('الإجمالي'),q(''),q('الصافي'),q(''),q(String(R.net))].join(','));
+return out.join('\r\n')}
+function profitReportStamp(){return new Date().toISOString().slice(0,10)}
+async function shareProfitPDF(){if(busy)return;await pdfFromBox(boxFor(profitReportHTML()),'تقرير-الأرباح-'+profitReportStamp()+'.pdf','تقرير الأرباح')}
+async function shareProfitCSV(){if(busy)return;
+var name='تقرير-الأرباح-'+profitReportStamp()+'.csv';
+var blob=new Blob([String.fromCharCode(65279)+profitReportCSV()],{type:'text/csv;charset=utf-8'});
+var file=new File([blob],name,{type:'text/csv'});
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'تقرير الأرباح'});toast('تمت المشاركة');return}catch(e){if(e&&e.name=='AbortError'){toast('تم الإلغاء');return}}}
+var d=window.claude?await claude.use('downloads'):null;if(!d){toast('الحفظ غير متاح هنا. افتح الصفحة في المتصفح.');return}
+await d.save({filename:name,data:blob});toast('تم حفظ ملف Excel')}
+function profitReportSheet(){
+var row="width:100%;padding:15px;font-weight:800;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--sky);display:flex;align-items:center;gap:10px";
+var body='<div style="display:flex;flex-direction:column;gap:8px"><button type="button" data-a="prepPdf" style="'+row+'"><span class="ico" style="width:26px;height:26px;display:flex">'+IC.rep+'</span>مشاركة PDF</button><button type="button" data-a="prepCsv" style="'+row+'"><span class="ico" style="width:26px;height:26px;display:flex">'+IC.rep+'</span>مشاركة Excel (CSV)</button></div><div class="sub" style="margin-top:10px;text-align:center">كل معاملات الأرباح غير المؤرشفة، وإجماليات الفترة</div>';
+$('#sheet').innerHTML='<div class="sheet"><div class="card" style="width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))"><div class="row" style="margin-bottom:12px"><b style="color:var(--sky);font-size:18px">تقرير الأرباح</b></div>'+body+'<button type="button" class="ghost" data-a="sheetclose" style="width:100%;margin-top:10px;padding:12px">إلغاء</button></div></div>'}
+document.addEventListener('click',function(e){var t=e.target.closest?e.target.closest('[data-a]'):null;if(!t)return;var v=t.dataset.a;if(v=='prep'){profitReportSheet();return}if(v=='prepPdf'){$('#sheet').innerHTML='';shareProfitPDF();return}if(v=='prepCsv'){$('#sheet').innerHTML='';shareProfitCSV();return}});
 function repView(){if(!rp.c&&S.cust[0])rp.c=S.cust[0].id;
 var A=repAcct();if(rp.t=='cust'&&A&&A.t=='line')rp.t='line';if(rp.t=='line'&&A&&A.t!='line')rp.t='cust';
 var acctOpts=function(){var g=[];if((S.cust||[]).length)g.push('<optgroup label="عملاء">'+S.cust.map(function(c){return opt(c.id,esc(ph(c.n)),rp.c)}).join('')+'</optgroup>');if((S.sup||[]).length)g.push('<optgroup label="موردين">'+S.sup.map(function(c){return opt(c.id,esc(ph(c.n)),rp.c)}).join('')+'</optgroup>');if((S.lines||[]).length)g.push('<optgroup label="خطوط">'+S.lines.map(function(l){return opt(l.id,esc(ph(l.nm||l.n)),rp.c)}).join('')+'</optgroup>');return g.join('')};
@@ -928,7 +972,7 @@ async function exportList(){if(busy)return;await pdfFromBox(boxFor(listHtml()),'
 document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('[data-a]'):null;var v=a?a.dataset.a:'';if(v=='repshare')repShare()});
 var showCap=false;
 document.addEventListener('click',function(e){if(e.target.closest('[data-tg="cap"]')){showCap=!showCap;render()}});
-$('#cap').onclick=function(){sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة 57</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;S.shop=(d.shop||'').trim();S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
+$('#cap').onclick=function(){sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة 58</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;S.shop=(d.shop||'').trim();S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 render();
 </script>
 </body>
