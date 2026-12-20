@@ -1,8 +1,8 @@
 {
-  "versionCode": 56,
-  "versionName": "56",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v56.apk",
-  "sha256": "9a22dd1f9ad3a51d003cf24fafebebb5d494d0b43f89abe27f33cc5721a1caee",
-  "size": 2670795,
-  "note": "في بيان معاملة «ربح يوم»، سطور اليوم بقت مكتوبة تحت بعضها زي ما كتبتها: الاسم والمبلغ في كل سطر، والإجمالي هو مبلغ المعاملة. الشاشات والحسابات زي ما هي."
+  "versionCode": 57,
+  "versionName": "57",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v57.apk",
+  "sha256": "c1b46a19ca4d11496b70e76387f29778bd5205ff98ab672c0b6724728b65b856",
+  "size": 2720992,
+  "note": "عنوان «الأرشيف» و«معاملات» في شاشة الأرباح بقى يتقفل ويتفتح بالضغط عليه، والعدد بيفضل ظاهر. الحسابات والإجماليات زي ما هي."
 }

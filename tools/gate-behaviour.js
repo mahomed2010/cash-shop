@@ -138,6 +138,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('band list',JSON.stringify(opts),JSON.stringify(['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر']));
       document.getElementById('padhost').style.display='none';pad=null;render();
     });
+    await step('archive-collapse',async function(){
+      var b=document.querySelector('[data-a=ptoggle]');
+      if(!b)throw new Error('no header toggle on the profits screen');
+      window.__before=document.querySelectorAll('[data-e]').length;
+      b.click();
+    });
+    await step('archive-collapsed-check',async function(){
+      eq('rows hidden when collapsed',document.querySelectorAll('[data-e]').length,0);
+      var h=document.querySelector('[data-a=ptoggle]');
+      if(!h)throw new Error('header disappeared when collapsed');
+      if(!/[0-9]/.test(h.textContent))throw new Error('count missing when collapsed');
+    });
+    await step('archive-expand',async function(){document.querySelector('[data-a=ptoggle]').click()});
+    await step('archive-expanded-check',async function(){
+      eq('rows return with the same count',document.querySelectorAll('[data-e]').length,window.__before);
+    });
     await step('day-bian-open',async function(){
       var k=dkey(Date.now());
       var line=S.profit.e.filter(function(x){return x.day===k})[0];
