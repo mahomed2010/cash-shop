@@ -198,6 +198,43 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     await step('cust-back',async function(){click('[data-a=back]')});
     await step('lines',async function(){tab='lines';cur=0;render()});
+    await step('lines-archive-sections',async function(){
+      // one archived line used this month, one not used this month
+      var live=S.lines.filter(function(l){return !l.arch});
+      if(live.length<2)throw new Error('the seed needs two live lines');
+      var a=live[0],b=live[1];
+      a.arch=true;a.archUsed=800;a.archBal=a.b;a.mk=mkey();a.mi=800;
+      b.arch=true;b.archUsed=0;b.archBal=b.b;b.mk=mkey();b.mi=0;
+      window.__usedName=(a.nm||a.n);window.__unusedName=(b.nm||b.n);
+      tab='lines';cur=0;lineArch=true;lineArcUsedOpen=true;lineArcUnusedOpen=true;render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('تم استخدامها (1)')<0)throw new Error('the used section header/count is wrong');
+      if(t.indexOf('عدم الاستخدام (1)')<0)throw new Error('the unused section header/count is wrong');
+      if(t.indexOf(window.__usedName)<0)throw new Error('the used line is not listed');
+      if(t.indexOf(window.__unusedName)<0)throw new Error('the unused line is not listed');
+      var heads=[].map.call(document.querySelectorAll('[data-a=larctog]'),function(h){return h.getAttribute('data-s')});
+      if(heads.join(',')!=='used,unused')throw new Error('sections out of order: '+heads.join(','));
+    });
+    await step('lines-archive-collapse',async function(){
+      var before=document.querySelectorAll('[data-l]').length;
+      document.querySelector('[data-a=larctog][data-s=unused]').click();
+      var after=document.querySelectorAll('[data-l]').length;
+      if(after>=before)throw new Error('collapsing عدم الاستخدام did not hide its cards');
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('عدم الاستخدام (1)')<0)throw new Error('the count disappeared when collapsed');
+      if(t.indexOf(window.__unusedName)>-1)throw new Error('the unused line is still visible when collapsed');
+      if(t.indexOf(window.__usedName)<0)throw new Error('the used line disappeared too');
+      document.querySelector('[data-a=larctog][data-s=unused]').click();
+      if(document.getElementById('app').textContent.indexOf(window.__unusedName)<0)throw new Error('expanding did not bring it back');
+    });
+    await step('lines-archive-restore',async function(){
+      var n=S.lines.filter(function(l){return l.arch}).length;
+      var b=document.querySelector('[data-l] [data-a=linetog]');
+      if(!b)throw new Error('the restore button is gone from the archived card');
+      b.click();
+      eq('archived lines after restore',S.lines.filter(function(l){return l.arch}).length,n-1);
+      lineArch=false;render();
+    });
     await step('ops',async function(){tab='ops';cur=0;render()});
     await step('exp',async function(){tab='exp';cur=0;render()});
     await step('rep',async function(){tab='rep';cur=0;render()});

@@ -1,8 +1,8 @@
 {
-  "versionCode": 63,
-  "versionName": "63",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v63.apk",
-  "sha256": "803502112599d42a53e40ab91ec49c078872e945fbfaeb3fd1bc860293fde3a5",
-  "size": 2668173,
-  "note": "تحت «إجراءات سريعة» في الرئيسية فيه دلوقتي أربع دواير للوصول السريع: أرباح، الخطوط، المصاريف، التقارير — ضغطة واحدة وانت في الشاشة. مفيش أي حاجة اتشالت أو اتغيرت."
+  "versionCode": 64,
+  "versionName": "64",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v64.apk",
+  "sha256": "ce9251c000b36d21dc1bf0721d296cea680fb5408b829eeddce89f80413fb145",
+  "size": 2668596,
+  "note": "أرشيف الخطوط بقى فيه خانتين: «تم استخدامها» للخطوط اللي اتستخدمت الشهر ده، و«عدم الاستخدام» للخطوط اللي لسه. العدد جنب كل خانة، وتقدر تقفل وتفتح كل واحدة. الكروت وزر الاسترجاع زي ما هم."
 }
