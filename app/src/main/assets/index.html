@@ -380,13 +380,14 @@ if(a=='pcal'){pcalOpen=!pcalOpen;render();return}
 if(a=='ptoggle'){if(view=='arch'){pOpenArch=!pOpenArch}else{pOpenAct=!pOpenAct}render();return}
 if(a=='mopen'){var _mk=t.dataset.v||'';if(!_mk)return;pRangeKind='month';pRangeKey=_mk;pRangeDay=null;pSub='mview';render();return}
 if(a=='wopen'){var _wk=t.dataset.v||'';if(!_wk)return;pRangeKind='week';pRangeKey=+_wk;pRangeDay=null;pSub='wview';render();return}
-if(a=='rday'){var _rk=t.dataset.v||'';if(!_rk)return;pRangeDay=_rk;render();return}
+if(a=='rday'){var _rk=t.dataset.v||'';if(!_rk)return;pRangeDay=_rk;pStat=_rk;pStatFrom='drill';render();return}
 if(a=='pbackr'){pRangeDay=null;render();return}
 if(a=='pbackm'){pSub='months';pRangeDay=null;render();return}
 if(a=='pbackw'){pSub='weeks';pRangeDay=null;render();return}
-if(a=='daysel'){var _sk=t.dataset.v||'';if(!_sk)return;dayK=_sk;dayInline=true;pFromDays=true;pSub='';view='act';pDay=null;pQ='';selMode=false;sel={};dayEdit=null;dayDraft={n:'',a:''};dayTouched=false;render();return}
+if(a=='daysel'){var _sk=t.dataset.v||'';if(!_sk)return;pStat=_sk;pStatFrom='days';pSub='days';pRangeDay=null;render();return}
 if(a=='daysback'){dayInline=false;pFromDays=false;pSub='days';dayEdit=null;dayDraft={n:'',a:''};dayTouched=false;render();return}
-if(a=='dayopen'){try{pFromDays=false;dayInline=true;dayK=dkey(Date.now());dayEdit=null;dayDraft={n:'',a:''};dayTouched=false;pSub='';view='act';pDay=null;pQ='';selMode=false;sel={};render();var _de=document.getElementById('dayinline');if(_de&&_de.scrollIntoView)try{_de.scrollIntoView({block:'start'})}catch(_x){}}catch(err){toast('تعذّر فتح ربح اليوم: '+((err&&err.message)||'خطأ'),8000)}return}
+if(a=='statback'){pStat=null;if(pStatFrom=='drill')pRangeDay=null;pStatFrom='';render();return}
+if(a=='dayopen'){pStat=dkey(Date.now());pStatFrom='home';pSub='';pRangeDay=null;view='act';pDay=null;pQ='';selMode=false;sel={};render();return}
 if(a=='day'){try{pFromDays=false;var _was=dayInline,_dk=dayK||dkey(Date.now());dayInline=!dayInline;dayK=dkey(Date.now());dayEdit=null;dayDraft={n:'',a:''};render();if(dayInline){dayTouched=false;var _e=document.getElementById('dayinline');if(_e&&_e.scrollIntoView)try{_e.scrollIntoView({block:'start'})}catch(_x){}}else if(_was&&dayTouched){dayTouched=false;var _tot=daySum(_dk);if(_tot>0)showOk({kind:'gave',a:_tot,ts:Date.now(),title:'ربح اليوم',cat:dkeyLabel(_dk)})}}catch(err){toast('تعذّر فتح ربح اليوم: '+((err&&err.message)||'خطأ'),8000)}return}
 if(a=='dayadd'){dayAdd();return}
 if(a=='daycancel'){dayEdit=null;dayDraft={n:'',a:''};render();return}
@@ -846,7 +847,7 @@ function pDays(){
   return "<button data-a='daysel' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+dayLabel(k)+"</b><div class='sub'>ربح "+f(o.g)+" · مصاريف "+f(o.k)+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='"+(net>0?'pos':net<0?'neg':'')+"'>"+f(net)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
  return pBackBar('أيام',keys.length?(keys.length+' يوم · ربح ومصاريف وصافي'):'مفيش أيام لسه')+(keys.length?"<div class='card'>"+list+"</div>":"<div class='card'><div class='sub' style='text-align:center;padding:10px'>مفيش بيانات.</div></div>")+"<div style='height:24px'></div>";
 }
-var pRangeKind='',pRangeKey=null,pRangeDay=null;
+var pRangeKind='',pRangeKey=null,pRangeDay=null,pStat=null,pStatFrom='';
 function pRangeBounds(){
  var from,to;
  if(pRangeKind=='month'){var q=String(pRangeKey).split('-'),y=+q[0],mo=+q[1]-1;from=new Date(y,mo,1).getTime();to=new Date(y,mo+1,1).getTime()}
@@ -854,11 +855,8 @@ function pRangeBounds(){
  return [from,to];
 }
 function pRangeOps(){var b=pRangeBounds();return (S.profit.e||[]).filter(function(x){return !x.arch&&x.t>=b[0]&&x.t<b[1]}).sort(function(a,b){return b.t-a.t})}
-function pRangeDayOps(){return pRangeOps().filter(function(x){return dkey(x.t)==pRangeDay})}
 function pSum(ops){var g=0,k=0;ops.forEach(function(x){if(x.k=='gave')g+=x.a;else k+=x.a});return {g:g,k:k,net:g-k,n:ops.length}}
 function pTotalCard(o,label){return "<div class='card' style='padding:18px'><div class='k'>"+(label||'الصافي')+"</div><div class='"+(o.net>0?'pos':o.net<0?'neg':'')+"' style='font-size:36px;font-weight:800;line-height:1.3'>"+f(o.net)+"</div><div class='row' style='margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><span class='sub'>ربح <b class='pos' style='font-size:16px'>"+f(o.g)+"</b></span><span class='sub'>مصاريف <b class='neg' style='font-size:16px'>"+f(o.k)+"</b></span><span class='sub'>"+o.n+" حركة</span></div></div>"}
-function pOpRow(x){var gv=x.k=='gave',nm=esc(x.d||catOf(x)),tg=catOf(x);
- return "<div class='item' style='padding:12px 2px'><div style='min-width:0'><b>"+nm+"</b><div class='sub'>"+dayLabel(dkey(x.t))+" · "+pTime(x.t)+"</div>"+((!gv&&tg!=String(x.d||'').trim())?"<div class='sub' style='margin-top:2px'><span class='tag'>"+esc(tg)+"</span></div>":"")+"</div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px;white-space:nowrap'>"+f(gv?x.a:-x.a)+"</b><div class='sub'>"+(gv?'ربح':'مصاريف')+"</div></div></div>"}
 function pDayRow(k,o){var net=o.g-o.k;
  return "<button data-a='rday' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+dayLabel(k)+"</b><div class='sub'>ربح "+f(o.g)+" · مصاريف "+f(o.k)+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='"+(net>0?'pos':net<0?'neg':'')+"'>"+f(net)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}
 function pRangeDays(){
@@ -870,10 +868,22 @@ function pRangeDays(){
  var list=keys.length?"<div class='card'>"+keys.map(function(k){return pDayRow(k,m[k])}).join('')+"</div>":"<div class='card'><div class='sub' style='text-align:center;padding:10px'>مفيش حركات في الفترة دي.</div></div>";
  return pBackBar(title,sub,(pRangeKind=='month'?'pbackm':'pbackw'))+pTotalCard(o)+list+"<div style='height:24px'></div>";
 }
-function pRangeDayView(){
- var ops=pRangeDayOps(),o=pSum(ops);
- var list=ops.length?"<div class='card'>"+ops.map(pOpRow).join('')+"</div>":"<div class='card'><div class='sub' style='text-align:center;padding:10px'>مفيش حركات في اليوم ده.</div></div>";
- return pBackBar(dayLabel(pRangeDay),o.n+' '+(o.n==1?'حركة':'حركات'),'pbackr')+pTotalCard(o,'صافي اليوم')+list+"<div style='height:24px'></div>";
+function pStatementView(){
+ var k=pStat,items=dayGet(k).items.slice(),tot=daySum(k);
+ var ops=(S.profit.e||[]).filter(function(x){return dkey(x.t)==k});
+ var dayOp=ops.filter(function(x){return x.k=='gave'&&x.day})[0]||null;
+ var took=ops.filter(function(x){return x.k=='took'}).sort(function(a,b){return b.t-a.t});
+ var tookSum=0;took.forEach(function(x){tookSum+=x.a});
+ var stamp=dayOp?dayOp.t:(items.length?items[0].t:dayStamp(k));
+ var hdr="<div class='row' style='align-items:flex-start;gap:10px'><div style='min-width:0'><b style='font-size:19px;font-weight:800;color:var(--ink)'>"+dayLabel(k)+" ساعة "+pTime(stamp)+"</b><div class='sub' style='margin-top:2px'>ربح اليوم</div></div><div style='text-align:left;flex:none'><b class='pos' style='font-size:26px;font-weight:800;white-space:nowrap'>"+pNum(tot)+"</b><div class='sub'>إجمالي</div></div></div>";
+ var lines=items.length?items.map(function(x){return "<div class='row' style='padding:9px 2px'><div style='min-width:0'><b style='font-size:18px;font-weight:600;color:var(--ink)'>"+esc(x.n||'—')+"</b>"+(x.t?"<div class='sub' style='margin-top:1px'>"+pTime(x.t)+"</div>":"")+"</div><b style='font-size:18px;font-weight:700;color:var(--sky);white-space:nowrap'>"+f(x.a)+"</b></div>"}).join(''):"<div class='sub' style='padding:10px 2px'>مفيش سطور في اليوم ده.</div>";
+ var expCard="";
+ if(took.length){
+  var er=took.map(function(x){return "<div class='row' style='padding:9px 2px'><div style='min-width:0'><b style='font-size:18px;font-weight:600;color:var(--ink)'>"+esc(x.d||catOf(x))+"</b>"+(x.t?"<div class='sub' style='margin-top:1px'>"+pTime(x.t)+"</div>":"")+"</div><b class='neg' style='font-size:18px;font-weight:700;white-space:nowrap'>"+pNum(-x.a)+"</b></div>"}).join('');
+  var net=tot-tookSum;
+  expCard="<div class='card' style='padding:18px;margin-top:12px'><div class='row' style='align-items:flex-start;gap:10px'><div style='min-width:0'><b style='font-size:18px;font-weight:800;color:var(--ink)'>مصاريف اليوم</b><div class='sub' style='margin-top:2px'>"+took.length+" "+(took.length==1?'حركة':'حركات')+"</div></div><div style='text-align:left;flex:none'><b class='neg' style='font-size:22px;font-weight:800;white-space:nowrap'>"+pNum(-tookSum)+"</b></div></div><div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+er+"<div class='row' style='margin-top:10px;padding-top:10px;border-top:1px solid var(--line)'><b style='font-size:17px;color:var(--ink)'>صافي اليوم</b><b class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:20px;font-weight:800;white-space:nowrap'>"+pNum(net)+"</b></div></div>";
+ }
+ return pBackBar('ربح اليوم',dayLabel(k)+(k===dkey(Date.now())?' · النهارده':''),'statback')+"<div class='card' style='padding:18px'>"+hdr+"<div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+lines+"</div>"+expCard+"<div style='height:24px'></div>";
 }
 function pTotals(){
  var g=0,k=0,ag=0,ak=0,n=0;
@@ -884,9 +894,9 @@ function pTotals(){
   +"<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>رصيد الأرشيف</b><span><b class='"+(ag-ak>0?'pos':ag-ak<0?'neg':'')+"' style='font-size:24px'>"+f(Math.abs(ag-ak))+"</b></span></div><div class='row sub' style='margin-top:6px'><span>ربح "+f(ag)+"</span><span>مصاريف "+f(ak)+"</span><span>"+((S.profit.e||[]).filter(function(x){return !!x.arch}).length)+" معاملة</span></div></div>"
   +"<div style='height:24px'></div>";
 }
-function pView(){var c=S.profit,ar=view=='arch',day=!!pDay,all=(c.e||[]).slice().sort(function(a,b){return b.t-a.t});
+function pView(){if(pStat)return pStatementView();var c=S.profit,ar=view=='arch',day=!!pDay,all=(c.e||[]).slice().sort(function(a,b){return b.t-a.t});
 if(pSub==='more')return pMoreView();
-if(pSub==='mview'||pSub==='wview')return pRangeDay?pRangeDayView():pRangeDays();
+if(pSub==='mview'||pSub==='wview')return pRangeDays();
 if(pSub==='days')return pDays();
 if(pSub==='months')return pMonths();
 if(pSub==='weeks')return pWeeks();

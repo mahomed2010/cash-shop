@@ -89,6 +89,15 @@
       if (typeof menuOpen !== 'undefined' && menuOpen) { menuOpen = false; window.pendingAnim = 'back'; render(); return true; }
 
       // شاشات الأرباح: الرجوع خطوة خطوة لحد الأرباح نفسها، مش للرئيسية
+      if (typeof pStat !== 'undefined' && pStat) {
+        pStat = null;
+        if (typeof pStatFrom !== 'undefined' && pStatFrom === 'drill' && typeof pRangeDay !== 'undefined') { pRangeDay = null; }
+        if (typeof pStatFrom !== 'undefined') { pStatFrom = ''; }
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+
       if (typeof dayInline !== 'undefined' && dayInline) {
         var _fromDays = (typeof pFromDays !== 'undefined' && pFromDays);
         var _dk = (typeof dayK !== 'undefined' && dayK) ? dayK : dkey(Date.now());

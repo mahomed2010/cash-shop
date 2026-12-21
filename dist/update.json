@@ -1,8 +1,8 @@
 {
-  "versionCode": 73,
-  "versionName": "73",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v73.apk",
-  "sha256": "377782b2aa72fca3c08828417b3f2e7b4b7d7dac9f8e60ce16a6948613eaa157",
-  "size": 2675864,
-  "note": "زرار الرجوع في الموبايل بقى يرجعك للأرباح مش للرئيسية: من ربح اليوم أو الشهور أو الأسابيع أو أيام أو الأرشيف، خطوة خطوة لحد الأرباح."
+  "versionCode": 74,
+  "versionName": "74",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v74.apk",
+  "sha256": "7c412da36a53e77da8984bbb7cf87351e9819140ec32b8200bffcb1a9f916b10",
+  "size": 2676434,
+  "note": "ربح اليوم بقى كشف زي الكناش: التاريخ والوقت والإجمالي فوق، والأسماء والمبالغ تحتها كل واحد بوقته، ومصاريف اليوم وصافي اليوم تحتها. للقراية بس — الإضافة والتعديل من زرار + ربح زي ما هي."
 }
