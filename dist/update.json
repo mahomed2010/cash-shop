@@ -1,8 +1,8 @@
 {
-  "versionCode": 76,
-  "versionName": "76",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v76.apk",
-  "sha256": "468538bedfaf6118fa72bcf0bcd70c9bb2baaf5be10dd846afce37be74e11b28",
-  "size": 2681320,
-  "note": "قسم المصروفات: جوه الأرباح ← المزيد بقى فيه «المصروفات» جانب الأرشيف، وفيه بنودك السبعة، وكل بند بيفتح حركاته بإجمالي الفترة (اليوم / الأسبوع / الشهر / السنة / فترة تحددها) وكل حركة بتاريخها ووقتها. للقراية بس، والتسجيل زي ما هو من + مصروف."
+  "versionCode": 77,
+  "versionName": "77",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v77.apk",
+  "sha256": "f156efba59dda4b1de741f2617162d50d7ae864dc2dff6b1ad9bfcd035e57a08",
+  "size": 2685029,
+  "note": "مشاركة في كل قايمة: المصروفات، كل بند بالفترة اللي مختارها، الأرشيف، الشهور، الأسابيع، الأيام، والإجماليات. كل واحدة بتطلع PDF بنفس شكل كشف العميل وبتفتح شير الموبايل."
 }

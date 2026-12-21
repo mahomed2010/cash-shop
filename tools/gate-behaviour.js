@@ -543,6 +543,68 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!atSummary())throw new Error('phone back from المصروفات did not land on الأرباح');
       pSub='';xPer='month';xPick='';XCM=null;render();
     });
+    await step('list-pdfs',async function(){
+      var cap=null,orig=window.pdfFromPages;
+      window.pdfFromPages=async function(pages,name,title){cap={pages:pages,name:name,title:title}};
+      function grab(){var c=cap;cap=null;return c}
+      function txt(c){return c&&c.pages?c.pages.join(' '):''}
+      try{
+        // المصروفات: البنود السبعة + الإجمالي
+        home0();pSub='expcats';render();
+        if(!document.querySelector('[data-a=pdfcats]'))throw new Error('no share button on المصروفات');
+        await shareExpCatsPDF();
+        var c1=grab();
+        if(!c1)throw new Error('المصروفات share produced nothing');
+        if(!c1.name||c1.name.indexOf('المصروفات')<0)throw new Error('bad file name for المصروفات: '+c1.name);
+        var t1=txt(c1);
+        ['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'].forEach(function(nm){
+          if(t1.indexOf(nm)<0)throw new Error('المصروفات pdf is missing '+nm)});
+        var allE=xAll(),gt=allE.reduce(function(a,x){return a+x.a},0);
+        if(t1.indexOf(f(gt))<0)throw new Error('المصروفات pdf is missing the grand total '+f(gt));
+        if(t1.indexOf('تم إنشاء التقرير في')<0)throw new Error('المصروفات pdf has no header stamp');
+        // بند واحد مع فترة اليوم
+        var cats={};allE.forEach(function(x){cats[x.c]=(cats[x.c]||0)+1});
+        var pickC='';Object.keys(cats).forEach(function(k){if(!pickC||cats[k]>cats[pickC])pickC=k});
+        if(!pickC)throw new Error('the seed has no expenses to share');
+        pSub='expcat';xCat=pickC;xPer='year';xPick='';XCM=null;render();
+        if(!document.querySelector('[data-a=pdfcat]'))throw new Error('no share button on the category screen');
+        await shareExpCatPDF();
+        var c2=grab();
+        if(!c2)throw new Error('category share produced nothing');
+        if(c2.name.indexOf(pickC)<0)throw new Error('bad file name for the category: '+c2.name);
+        var t2=txt(c2);
+        var n0=new Date(),y0=new Date(n0.getFullYear(),0,1).getTime(),y1=new Date(n0.getFullYear()+1,0,1).getTime();
+        var w2=f(allE.filter(function(x){return x.c==pickC&&x.t>=y0&&x.t<y1}).reduce(function(a,x){return a+x.a},0));
+        if(t2.indexOf(w2)<0)throw new Error('the category pdf is missing the السنة total '+w2);
+        if(t2.indexOf('السنة')<0)throw new Error('the category pdf is missing the chosen period label');
+        // الأرشيف
+        var one=(S.profit.e||[])[0],was=one.arch;one.arch=true;
+        try{
+          await shareArchPDF();
+          var c3=grab();
+          if(!c3)throw new Error('archive share produced nothing');
+          if(c3.name.indexOf('الأرشيف')<0)throw new Error('bad file name for الأرشيف: '+c3.name);
+          if(txt(c3).indexOf('الأرشيف')<0)throw new Error('the archive pdf has no title');
+        }finally{one.arch=was}
+        // شهور / أسابيع / أيام / إجماليات
+        var sets=[['months','pdfmonths','shareMonthsPDF','الشهور'],['weeks','pdfweeks','shareWeeksPDF','الأسابيع'],['days','pdfdays','shareDaysPDF','الأيام'],['totals','pdftotals','shareTotalsPDF','الإجماليات']];
+        for(var i=0;i<sets.length;i++){
+          var st=sets[i];
+          pSub=st[0];render();
+          if(!document.querySelector('[data-a='+st[1]+']'))throw new Error('no share button on '+st[3]);
+          await window[st[2]]();
+          var c4=grab();
+          if(!c4)throw new Error(st[3]+' share produced nothing');
+          if(!c4.pages.length)throw new Error(st[3]+' share produced no page');
+          if(txt(c4).indexOf('تم إنشاء التقرير في')<0)throw new Error(st[3]+' pdf has no header stamp');
+          if(txt(c4).indexOf('ج')<0)throw new Error(st[3]+' pdf has no amounts');
+        }
+        // الأرشيف: الزرار على الشاشة نفسها
+        home0();view='arch';pSub='';render();
+        if(!document.querySelector('[data-a=pdfarch]'))throw new Error('no share button on الأرشيف');
+        pSub='';view='act';xPer='month';xPick='';XCM=null;render();
+      }finally{window.pdfFromPages=orig}
+    });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
       window.__androidBack();
