@@ -1,8 +1,8 @@
 {
-  "versionCode": 69,
-  "versionName": "69",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v69.apk",
-  "sha256": "de939a06b6ab387476c98ed4cf55a653ef1a9ffe2629551c000f50b33a228bb4",
-  "size": 2671082,
-  "note": "أرقام التليفون وأرقام الخطوط بقت تظهر بترتيبها الصح جوه الكلام العربي (كانت بتتقلب في كشف الحساب وفي شاشة الخطوط)."
+  "versionCode": 70,
+  "versionName": "70",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v70.apk",
+  "sha256": "390ba6afb3de4ca6b9f066e49f981f8c4c0b3fd32fd8c5ed16043c146794aec8",
+  "size": 2673536,
+  "note": "الأرباح بقت صفحة واحدة بسيطة: ربح اليوم ومصاريف اليوم وصافي اليوم، وزرارين للإضافة، والباقي (الأرشيف والشهور والأسابيع والإجماليات والتقرير) جوه زرار واحد. وكمان كل سطر في ربح اليوم بقى بيبان بوقته."
 }

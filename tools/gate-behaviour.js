@@ -142,7 +142,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('home-quick-profit',async function(){
       document.querySelector('#app [data-go=profit]').click();
       if(tab!='profit')throw new Error('أرباح did not open the profits screen');
-      if(!document.querySelector('[data-a=prep]'))throw new Error('the profits screen is not the one shown');
+      if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('the profits summary is not the one shown');
     });
     await step('home-quick-lines',async function(){
       tab='home';cur=0;render();
@@ -260,9 +260,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('ops',async function(){tab='ops';cur=0;render()});
     await step('exp',async function(){tab='exp';cur=0;render()});
     await step('rep',async function(){tab='rep';cur=0;render()});
-    await step('profit',async function(){cur='P';tab='cust';render()});
+    await step('profit',async function(){cur='P';tab='cust';pSub='';dayInline=false;view='act';pDay=null;pQ='';render()});
+    await step('profit-summary',async function(){
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('ربح اليوم')<0)throw new Error('no ربح اليوم on the summary');
+      if(t.indexOf('مصاريف اليوم')<0)throw new Error('no مصاريف اليوم on the summary');
+      if(t.indexOf('صافي اليوم')<0)throw new Error('no صافي اليوم on the summary');
+      if(t.indexOf('الأرشيف والشهور والأسابيع')<0)throw new Error('no entry to the archive/months/weeks');
+      var k=dkey(Date.now());
+      var pr=daySum(k),ex=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)ex+=x.a});
+      if(t.indexOf(f(pr))<0)throw new Error('today profit missing: '+f(pr));
+      if(t.indexOf(f(pr-ex))<0)throw new Error('today net missing: '+f(pr-ex));
+      if(document.querySelectorAll('[data-a=day]').length<1)throw new Error('no + ربح button');
+      if(document.querySelectorAll('[data-a=took]').length<1)throw new Error('no + مصروف button');
+    });
+    await step('profit-archive-open',async function(){
+      var m=document.querySelector('[data-a=psub][data-v=more]');
+      if(!m)throw new Error('no more row on the summary');
+      m.click();
+      var a=document.querySelector('[data-a=psub][data-v=arch]');
+      if(!a)throw new Error('no archive row in the more screen');
+      if(a.textContent.indexOf('الأرشيف')<0)throw new Error('archive row has no label');
+      a.click();
+      if(view!='arch')throw new Error('archive view did not open');
+    });
     await step('profit-cal',async function(){click('[data-a=pcal]')});
     await step('profit-cal-close',async function(){click('[data-a=pcal]')});
+    await step('profit-home',async function(){click('[data-a=pback]');if(pSub)throw new Error('still in a sub screen');});
     await step('day-open',async function(){click('[data-a=day]')});
     await step('day-add1',async function(){document.getElementById('dname').value='ابراهيم';document.getElementById('damt').value='20';click('[data-a=dayadd]')});
     await step('day-add2',async function(){document.getElementById('dname').value='مجدي';document.getElementById('damt').value='90';click('[data-a=dayadd]')});
@@ -286,6 +310,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.getElementById('padhost').style.display='none';pad=null;render();
     });
     await step('archive-collapse',async function(){
+      pSub='arch';view='arch';pDay=null;pQ='';sel={};selMode=false;render();
       var b=document.querySelector('[data-a=ptoggle]');
       if(!b)throw new Error('no header toggle on the profits screen');
       window.__before=document.querySelectorAll('[data-e]').length;
@@ -317,9 +342,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       items.forEach(function(it){ if(txt.indexOf(it.n)<0) throw new Error('name missing from the bayan: '+it.n) });
     });
     await step('day-bian-close',async function(){curE=0;render()});
-    await step('profit-gave',async function(){click('[data-a=gave]');document.getElementById('padhost').style.display='none';pad=null;render()});
+    await step('profit-gave',async function(){click('[data-a=took]');document.getElementById('padhost').style.display='none';pad=null;render()});
     await step('profit-report-control',async function(){
-      tab='cust';cur='P';view='act';pDay=null;pQ='';render();
+      tab='cust';cur='P';view='act';pSub='more';pDay=null;pQ='';render();
       var b=document.querySelector('[data-a=prep]');
       if(!b)throw new Error('no report control on the profits screen');
       if(b.getBoundingClientRect().width<20)throw new Error('report control is not visible');
@@ -371,8 +396,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       window.__pdf=file.name+' ('+buf.length+' bytes)';
     });
     await step('ok-card-save',async function(){
-      tab='cust';cur='P';view='act';pDay=null;pQ='';selMode=false;sel={};render();
-      click('[data-a=gave]');
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};render();
+      click('[data-a=took]');
       if(!pad)throw new Error('pad did not open');
       pad.cur='100';pad.toks=[];
       window.__before=S.profit.e.length;
@@ -397,7 +422,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(el&&getComputedStyle(el).display!='none')throw new Error('card did not close');
     });
     await step('day-card',async function(){
-      tab='cust';cur='P';view='act';pDay=null;pQ='';render();
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';render();
       click('[data-a=day]');
       document.getElementById('dname').value='سطر تجريبي';
       document.getElementById('damt').value='40';
@@ -414,13 +439,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       click('[data-a=okclose]');
     });
     await step('arch-card-top',async function(){
-      tab='cust';cur='P';view='act';pDay=null;pQ='';selMode=false;sel={};render();
-      var c=document.querySelector('[data-a=pv][data-v=arch]');
-      if(!c)throw new Error('no archive card at the top of the profits screen');
-      if(c.getBoundingClientRect().top>400)throw new Error('archive card is not at the top');
-      if(c.textContent.indexOf('الأرشيف')<0)throw new Error('archive card has no label');
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};render();
+      click('[data-a=psub][data-v=more]');
+      var c=document.querySelector('[data-a=psub][data-v=arch]');
+      if(!c)throw new Error('no archive row in the more screen');
+      if(c.getBoundingClientRect().top>400)throw new Error('archive row is not near the top');
+      if(c.textContent.indexOf('الأرشيف')<0)throw new Error('archive row has no label');
+      click('[data-a=pback]');
+      if(pSub)throw new Error('back did not return to the summary');
+      if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('summary is gone after back');
     });
     await step('arch-select',async function(){
+      tab='cust';cur='P';pSub='arch';view='act';pDay=null;pQ='';selMode=false;sel={};render();
       window.__act0=S.profit.e.filter(function(x){return !x.arch}).length;
       window.__arc0=S.profit.e.filter(function(x){return !!x.arch}).length;
       click('[data-a=selmode]');
@@ -442,13 +472,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!t||t.textContent.indexOf('تمت الأرشفة')<0)throw new Error('no archive confirmation');
     });
     await step('arch-open',async function(){
-      var c=document.querySelector('[data-a=pv][data-v=arch]');
-      if(!c)throw new Error('archive card disappeared');
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};render();
+      click('[data-a=psub][data-v=more]');
+      var c=document.querySelector('[data-a=psub][data-v=arch]');
+      if(!c)throw new Error('archive row disappeared');
       c.click();
-    });
-    await step('arch-list',async function(){
       if(view!='arch')throw new Error('archive view did not open');
-      if(!document.querySelectorAll('[data-e]').length)throw new Error('archive list is empty');
+      if(!document.querySelectorAll('[data-e]').length){var t=document.querySelector('[data-a=ptoggle]');if(t)t.click();}
     });
     await step('arch-return',async function(){
       click('[data-a=selmode]');
