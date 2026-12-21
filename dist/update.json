@@ -1,8 +1,8 @@
 {
-  "versionCode": 78,
-  "versionName": "78",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v78.apk",
-  "sha256": "2b648a70cbfa7ed1dbc6472741832190a597e4c36f90c23061aca7d6ab59a0cc",
-  "size": 2685933,
-  "note": "تعديل المصروف: اضغط على أي مصروف جوه بنده يفتح شيت تعديل — المبلغ والبند والبيان والتاريخ والوقت — وفيه حذف. الإجماليات كلها بتتعدل لوحدها، والمصروف لو اتغيّر بنده بيتنقل لبنده الجديد."
+  "versionCode": 79,
+  "versionName": "79",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v79.apk",
+  "sha256": "a8aa280cd49a819f6170b24632bcc39dcfc0d45f7a3d18fc0fbc14fd437b513d",
+  "size": 2686015,
+  "note": "المصاريف بقت رقم واحد: مصروف اليوم وصافي اليوم في ملخص الأرباح، وكشف اليوم، والأيام والأسابيع والشهور، والإجماليات، وكل الـPDF بيحسبوا المصاريف اللي من + مصروف واللي من شاشة المصاريف مع بعض."
 }

@@ -635,10 +635,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var note=(src=='p')?obj.d:obj.n;
       if(note!=='مصروف معدل')throw new Error('the note did not save: '+note);
       if(dkey(obj.t)!==dkey(Date.now()))throw new Error('the date did not save');
-      function refDay(){var k=pToday(),s=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
+      function refDay(){var k=pToday(),s=0;xLedger().forEach(function(x){if(x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
       var afterDay=pTookOn(pToday());
       if(afterDay!==refDay())throw new Error('مصروف اليوم does not match the data after the edit');
-      if(src=='p'&&afterDay!==beforeDay-(oldDay?oldA:0)+newA)throw new Error('مصروف اليوم did not recalc: expected '+(beforeDay-(oldDay?oldA:0)+newA)+' got '+afterDay);
+      if(afterDay!==beforeDay-(oldDay?oldA:0)+newA)throw new Error('مصروف اليوم did not recalc: expected '+(beforeDay-(oldDay?oldA:0)+newA)+' got '+afterDay);
       pSub='expcat';xCat=newC;xPer='year';render();
       var el=document.getElementById('xtot'),want=f(sumC(newC));
       if(!el||el.textContent.trim()!==want)throw new Error('the '+newC+' total did not recalc: expected '+want+' got '+(el?el.textContent.trim():'none'));
@@ -657,7 +657,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var el2=document.getElementById('xtot'),want2=f(sumC(newC));
       if(!el2||el2.textContent.trim()!==want2)throw new Error('the total did not drop after the delete: expected '+want2+' got '+(el2?el2.textContent.trim():'none'));
       if(pTookOn(pToday())!==refDay())throw new Error('مصروف اليوم does not match the data after the delete');
-      if(src=='p'&&pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
+      if(pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
       pSub='';xPer='month';render();
     });
     await step('back-from-archive',async function(){
@@ -924,7 +924,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(pStat!=k)throw new Error('the figure did not open the day statement');
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('مصاريف اليوم')<0)throw new Error('no مصاريف اليوم block on the statement');
-      var took=(S.profit.e||[]).filter(function(x){return !x.arch&&x.k=='took'&&dkey(x.t)==k});
+      var took=xLedger().filter(function(x){return x.k=='took'&&dkey(x.t)==k});
       if(!took.length)throw new Error('the day has no expenses to show');
       var ts=0;took.forEach(function(x){ts+=x.a});
       if(t.indexOf(f(-ts))<0)throw new Error('the expenses total is missing: '+f(-ts));
