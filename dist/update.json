@@ -1,8 +1,8 @@
 {
-  "versionCode": 68,
-  "versionName": "68",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v68.apk",
-  "sha256": "1c4d6825d1a9f972cd2ac303033620ce3ec31ff391d1ee693a93518c18c6c0ec",
-  "size": 2670977,
-  "note": "كشف حساب العميل بقى بشكل احترافي: هيدر باسم المحل واسم العميل والفترة، وجدول بالتاريخ والبيان وأعطيت وأخذت والرصيد التراكمي، وصف إجمالي في الآخر، ورقم صفحة ووقت الإنشاء على كل صفحة."
+  "versionCode": 69,
+  "versionName": "69",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v69.apk",
+  "sha256": "de939a06b6ab387476c98ed4cf55a653ef1a9ffe2629551c000f50b33a228bb4",
+  "size": 2671082,
+  "note": "أرقام التليفون وأرقام الخطوط بقت تظهر بترتيبها الصح جوه الكلام العربي (كانت بتتقلب في كشف الحساب وفي شاشة الخطوط)."
 }
