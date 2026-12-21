@@ -425,6 +425,7 @@ if(a=='xday'){var _xd=+t.dataset.v;if(!_xd||!XCM)return;var _dk2=XCM.y+'-'+pad2(
  render();return}
 if(a=='dayopen'){pStat=dkey(Date.now());pStatFrom='home';pSub='';pRangeDay=null;view='act';pDay=null;pQ='';selMode=false;sel={};render();return}
 if(a=='day'){try{pFromDays=false;var _was=dayInline,_dk=dayK||dkey(Date.now());dayInline=!dayInline;dayK=dkey(Date.now());dayEdit=null;dayDraft={n:'',a:''};render();if(dayInline){dayTouched=false;var _e=document.getElementById('dayinline');if(_e&&_e.scrollIntoView)try{_e.scrollIntoView({block:'start'})}catch(_x){}}else if(_was&&dayTouched){dayTouched=false;var _tot=daySum(_dk);if(_tot>0)showOk({kind:'gave',a:_tot,ts:Date.now(),title:'ربح اليوم',cat:dkeyLabel(_dk)})}}catch(err){toast('تعذّر فتح ربح اليوم: '+((err&&err.message)||'خطأ'),8000)}return}
+if(a=='dayrow'){pDayItemEdit(t.dataset.id);return}
 if(a=='dayadd'){dayAdd();return}
 if(a=='daycancel'){dayEdit=null;dayDraft={n:'',a:''};render();return}
 if(a=='dayprev'){dayShift(-1);return}
@@ -777,6 +778,40 @@ if(ix>=0){arr[ix].a=tot;arr[ix].d=lbl;arr[ix].t=dayStamp(k)}
 else arr.push({id:Date.now(),k:'gave',a:tot,d:lbl,cat:'ربح اليوم',t:dayStamp(k),day:k});
 arr.sort(function(x,y){return y.t-x.t});save()}
 function dayShift(n){var p=dayK.split('-'),d=new Date(+p[0],(+p[1])-1,+p[2]);d.setDate(d.getDate()+n);dayK=dkey(d.getTime());dayEdit=null;render()}
+function pDayItemEdit(id){
+var k=dayK,it=dayGet(k).items.filter(function(x){return x.id==+id})[0];
+if(!it){toast('السطر مش موجود.');return}
+var baseT=it.t||dayStamp(k);
+okL='حفظ';
+sheet('تعديل ربح اليوم',fld('n','الاسم','text',esc(it.n||''))+fld('a','المبلغ','number',it.a)+dateRow(dtParts(baseT)[0],dtParts(baseT)[1])+"<button type='button' id='didel' class='ghost' style='width:100%;margin-top:8px;color:var(--bad);border:1px solid var(--bad);background:transparent'>حذف السطر</button>",function(d){
+var a=+d.a,nm=String(d.n||'').trim();
+if(!nm)return 'اكتب الاسم.';
+if(!(a>0))return 'اكتب مبلغ أكبر من صفر.';
+var ts=baseT;
+if(d.w){var nt=new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime();if(!isNaN(nt))ts=nt}
+var nd=dkey(ts);
+if(nd!==k){
+var arr=dayGet(k).items,i=arr.indexOf(it);
+if(i>=0)arr.splice(i,1);
+it.n=nm;it.a=a;it.t=ts;
+dayGet(nd).items.push(it);
+daySync(k);daySync(nd);
+toast('السطر اتنقل لـ '+dayLabel(nd));
+}else{
+it.n=nm;it.a=a;it.t=ts;
+daySync(k);
+toast('السطر اتعدل');
+}
+});
+var dl=$('#didel');if(dl)dl.onclick=function(){
+okL='حذف';
+sheet('حذف سطر ربح اليوم','<p>السطر هيتحذف من اليوم، وإجمالي اليوم وسطر «ربح يوم» هيتعدلوا معاه.</p>',function(){
+var arr=dayGet(k).items,i=arr.indexOf(it);
+if(i>=0)arr.splice(i,1);
+daySync(k);
+toast('السطر اتحذف');
+})};
+}
 function dayAdd(){var nEl=document.getElementById('dname'),aEl=document.getElementById('damt');var n=((nEl&&nEl.value)||'').trim();var a=calc(((aEl&&aEl.value)||'').trim());
 if(!n){toast('اكتب الاسم');return}if(!(a>0)){toast('اكتب مبلغ صحيح');return}
 var r=dayGet(dayK);
@@ -801,7 +836,7 @@ return "<div class='card' style='padding:14px;margin:0 0 10px'><div class='row' 
 function pmstripHTML(){var ms=pMonthStats(),pm=pMonth();
 return "<div class='card' style='padding:14px 16px;margin:0 0 10px'><div class='row' style='margin-bottom:8px'><b style='color:var(--sky)'>الشهر ده · "+MN[pm.m]+" "+pm.y+"</b><span class='sub'>"+ms.n+" معاملة</span></div><div style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center'><div><div class='k'>إجمالي الربح</div><b class='pos' style='font-size:17px'>"+f(ms.g)+"</b></div><div><div class='k'>خصم من الربح</div><b class='neg' style='font-size:17px'>"+f(ms.k)+"</b></div><div><div class='k'>الصافي</div><b class='"+(ms.net>0?'pos':ms.net<0?'neg':'')+"' style='font-size:17px'>"+f(ms.net)+"</b></div></div></div>"}
 function dayInner(){if(!dayK)dayK=dkey(Date.now());var r=dayGet(dayK),items=r.items.slice(),tot=daySum(dayK),_back=(pFromDays?'daysback':'day');
-var rows=items.length?items.map(function(x,i){return "<div class='item' style='padding:12px 2px'><div style='display:flex;align-items:center;gap:10px;flex:1;min-width:0'><div class='av' style='width:34px;height:34px;border-radius:50%;font-size:14px'>"+(i+1)+"</div><div style='min-width:0'><b style='font-size:16px;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(x.n||'—')+"</b>"+(x.t?"<div class='sub'>"+dayLabel(dkey(x.t))+" · "+pTime(x.t)+"</div>":"")+"</div></div><div style='display:flex;align-items:center;gap:4px;flex:none'><b class='pos' style='font-size:18px;white-space:nowrap'>"+f(x.a)+"</b><button class='ghost' data-a='dayedit' data-id='"+x.id+"' aria-label='تعديل' style='border:0;padding:6px;color:var(--sky)'>"+IC.pen+"</button><button class='ghost' data-a='daydel' data-id='"+x.id+"' aria-label='حذف' style='border:0;padding:6px;color:var(--bad);font-size:22px;line-height:1'>×</button></div></div>"}).join(''):"<div class='empty'>لسه مفيش سطور. اكتب الاسم والمبلغ واضغط إضافة.</div>";
+var rows=items.length?items.map(function(x,i){return "<div class='item' data-a='dayrow' data-id='"+x.id+"' style='padding:12px 2px;cursor:pointer'><div style='display:flex;align-items:center;gap:10px;flex:1;min-width:0'><div class='av' style='width:34px;height:34px;border-radius:50%;font-size:14px'>"+(i+1)+"</div><div style='min-width:0'><b style='font-size:16px;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(x.n||'—')+"</b>"+(x.t?"<div class='sub'>"+dayLabel(dkey(x.t))+" · "+pTime(x.t)+"</div>":"")+"</div></div><div style='display:flex;align-items:center;gap:4px;flex:none'><b class='pos' style='font-size:18px;white-space:nowrap'>"+f(x.a)+"</b><button class='ghost' data-a='dayedit' data-id='"+x.id+"' aria-label='تعديل' style='border:0;padding:6px;color:var(--sky)'>"+IC.pen+"</button><button class='ghost' data-a='daydel' data-id='"+x.id+"' aria-label='حذف' style='border:0;padding:6px;color:var(--bad);font-size:22px;line-height:1'>×</button></div></div>"}).join(''):"<div class='empty'>لسه مفيش سطور. اكتب الاسم والمبلغ واضغط إضافة.</div>";
 var isToday=dayK===dkey(Date.now());
 return "<div style='display:flex;align-items:center;gap:6px;margin:8px 0 12px'><button class='ghost' data-a='"+_back+"' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><div style='flex:1;text-align:center'><b style='color:var(--sky);font-size:18px'>ربح اليوم</b><div class='sub'>"+dayLabel(dayK)+(isToday?' · النهارده':'')+"</div></div><span style='width:34px'></span></div>"
 +"<div class='row' style='gap:8px;margin-bottom:12px'><button class='ghost' data-a='dayprev' style='flex:1'>اليوم السابق</button><button class='ghost' data-a='daytoday' style='flex:1;"+(isToday?'opacity:.5':'')+"'>النهارده</button><button class='ghost' data-a='daynext' style='flex:1'>اليوم التالي</button></div>"

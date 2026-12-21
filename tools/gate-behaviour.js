@@ -1244,6 +1244,69 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('total after delete drops the deleted row',grand,window.__days.grand-window.__tk.a);
       pStat=null;pStatFrom='';render();
     });
+    /* ===== v89: سطور ربح اليوم تتفتح بنفس شيت التعديل + تغيير التاريخ ===== */
+    await step('dayrow-setup',async function(){
+      var p2=function(n){return (n<10?'0':'')+n};
+      var mk=function(back){var d=new Date();d.setDate(d.getDate()-back);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+      window.__d1=mk(40);window.__d2=mk(45);
+      dayGet(window.__d1).items=[{id:990101,n:'مصطفى',a:100,t:dayStamp(window.__d1)}];
+      dayGet(window.__d2).items=[];
+      daySync(window.__d1);daySync(window.__d2);
+      dayK=window.__d1;dayEdit=null;dayDraft={n:'',a:''};tab='cust';cur='P';view='act';pSub='';pStat=null;pStatFrom='';pDay=null;pQ='';selMode=false;sel={};dayInline=true;render();
+      var rows=document.querySelectorAll('[data-a=dayrow]');
+      if(rows.length!==1)throw new Error('day rows not rendered: '+rows.length);
+      if(rows[0].textContent.indexOf('مصطفى')<0)throw new Error('the line name is missing');
+      rows[0].click();
+      if(!document.querySelector('#sheet form'))throw new Error('tapping the day line opened no edit sheet');
+      if(!document.querySelector('#sheet input[name=a]'))throw new Error('no amount field in the day line sheet');
+      if(!document.querySelector('#sheet input[name=w]'))throw new Error('no date field in the day line sheet');
+      if(!document.querySelector('#sheet input[name=wt]'))throw new Error('no time field in the day line sheet');
+      if(!document.querySelector('#sheet #didel'))throw new Error('no delete button in the day line sheet');
+    });
+    await step('dayrow-move-day',async function(){
+      if(!dayGet(window.__d1).items[0])throw new Error('the day line vanished before the edit');
+      document.querySelector('#sheet input[name=a]').value='150';
+      document.querySelector('#sheet input[name=w]').value=window.__d2;
+      document.querySelector('#sheet input[name=wt]').value='12:00';
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+    });
+    await step('dayrow-move-check',async function(){
+      eq('old day lines after the move',dayGet(window.__d1).items.length,0);
+      eq('old day total after the move',daySum(window.__d1),0);
+      eq('new day lines after the move',dayGet(window.__d2).items.length,1);
+      eq('new day total after the move',daySum(window.__d2),150);
+      eq('the line landed on the new day',dkey(dayGet(window.__d2).items[0].t),window.__d2);
+      if(S.profit.e.filter(function(x){return x.day===window.__d1}).length)throw new Error('the old day kept its ربح اليوم line');
+      var agg=S.profit.e.filter(function(x){return x.day===window.__d2});
+      eq('one ledger line for the new day',agg.length,1);
+      eq('ledger line follows the new day total',agg[0].a,150);
+      if(agg[0].cat!=='ربح اليوم')throw new Error('the ledger line lost its ربح اليوم category');
+      var t=document.getElementById('toast');
+      if(!t||t.textContent.indexOf('اتنقل')<0)throw new Error('no move confirmation');
+    });
+    await step('dayrow-profit-tab',async function(){
+      pStat=window.__d2;pStatFrom='days';dayInline=false;pSub='';view='act';render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf(f(150))<0)throw new Error('the profit statement does not show the new total');
+      var lines=S.profit.e.filter(function(x){return !x.arch&&dkey(x.t)==window.__d2});
+      var agg=lines.filter(function(x){return x.day===window.__d2});
+      eq('one aggregate line on the profit tab',agg.length,1);
+      eq('no duplicate row for the day lines',lines.length,1);
+      pStat=null;pStatFrom='';dayInline=true;dayK=window.__d2;cur='P';render();
+    });
+    await step('dayrow-delete',async function(){
+      var row=document.querySelector('[data-a=dayrow]');
+      if(!row)throw new Error('the moved line is not in its new day');
+      row.click();
+      document.querySelector('#sheet #didel').click();
+      if(!document.querySelector('#sheet form'))throw new Error('no delete confirmation for the day line');
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+      eq('new day lines after delete',dayGet(window.__d2).items.length,0);
+      if(S.profit.e.filter(function(x){return x.day===window.__d2}).length)throw new Error('the ربح اليوم line survived the delete');
+      var t=document.getElementById('toast');
+      if(!t||t.textContent.indexOf('اتحذف')<0)throw new Error('no delete confirmation toast');
+      dayInline=false;dayK=null;pStat=null;pStatFrom='';view='act';pSub='';tab='cust';cur=0;render();
+    });
     await step('exp-add-with-date',async function(){
       window.__cap0=S.capital;
       S.capital=S.capital+200000;
