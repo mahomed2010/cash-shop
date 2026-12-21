@@ -527,6 +527,9 @@
   }
 
   function onReady() {
+    // (3ب) رقم النسخة الحقيقي للصفحة: شاشة الإعدادات بتقراه بدل أي نص ثابت.
+    try { window.__appVersionName = String((installed() || {}).name || ''); } catch (e) { /* ignore */ }
+
     // (1ب) بعد ما الصفحة تجهز: نلفّ دالة الحفظ الأصلية عشان تعمل نسخة محلية كل مرة.
     try {
       if (typeof window.save === 'function' && !window.save.__mirrored) {
