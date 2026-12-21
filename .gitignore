@@ -1,0 +1,9 @@
+# build output and machine-specific files
+build/
+app/build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.iml
+.idea/

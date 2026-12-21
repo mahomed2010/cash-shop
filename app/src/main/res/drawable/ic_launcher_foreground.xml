@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- محفظة كاش: ورقة فلوس طالعة من محفظة بيضاء على أخضر -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- the money inside the wallet -->
+    <path
+        android:fillColor="#F5C542"
+        android:pathData="M32,26 h44 a5,5 0 0 1 5,5 v13 h-54 v-13 a5,5 0 0 1 5,-5 z" />
+    <!-- a lighter line on the note -->
+    <path
+        android:strokeColor="#E0AE2A"
+        android:strokeWidth="2"
+        android:pathData="M34,32 h40" />
+    <!-- the wallet body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,42 h54 a9,9 0 0 1 9,9 v20 a9,9 0 0 1 -9,9 h-54 a9,9 0 0 1 -9,-9 v-20 a9,9 0 0 1 9,-9 z" />
+    <!-- the fold -->
+    <path
+        android:strokeColor="#D6E5DC"
+        android:strokeWidth="2"
+        android:pathData="M18,53 h72" />
+    <!-- the clasp -->
+    <path
+        android:fillColor="#0A6640"
+        android:pathData="M73,63 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+</vector>
