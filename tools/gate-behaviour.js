@@ -1189,6 +1189,57 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       view='act';sel={};selMode=false;render();
     });
     /* ===== v85: أرشيف المصروفات — تنظيم بس، الحساب ما يتغيرش ===== */
+    /* ===== v87: البحث ما يتمسحش لما الفلتر يتغير ===== */
+    await step('search-survives-filter',async function(){
+      tab='cust';cur=0;book='cust';custF='all';csQ='';render();
+      var inp=document.getElementById('csr');
+      if(!inp)throw new Error('no search box on العملاء');
+      var nm0=(S.cust&&S.cust[0])?String(S.cust[0].n).trim():'';
+      if(!nm0)throw new Error('no customers in the seed');
+      var part=nm0.slice(0,3);
+      inp.value=part;inp.dispatchEvent(new Event('input',{bubbles:true}));
+      if(csQ!==part)throw new Error('typing did not set the query');
+      click('[data-a=flt]');
+      var r=document.querySelector('#sheet input[name=f][value=took]');
+      if(!r)throw new Error('no filter radios in the sheet');
+      r.checked=true;
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+      if(csQ!==part)throw new Error('the filter sheet cleared the query');
+      if(custF!=='took')throw new Error('the filter was not applied');
+      var box=document.getElementById('csr');
+      if(!box)throw new Error('the search box disappeared after the filter');
+      if(box.value!==part)throw new Error('the search box lost the text: '+box.value);
+      var expected=S.cust.filter(cf).filter(function(c){return cmatch(c,part)}).length;
+      eq('customers intersection rows',document.querySelectorAll('#clist [data-c]').length,expected);
+      var w=document.querySelector('[data-a=cfclear]');
+      if(w){w.click();if(csQ!==part)throw new Error('widening cleared the query');if(custF!=='all')throw new Error('widening did not clear the filter');
+        var box2=document.getElementById('csr');if(!box2||box2.value!==part)throw new Error('the search box lost the text after widening');}
+      var expected2=S.cust.filter(function(c){return cmatch(c,part)}).length;
+      eq('customers rows after widening',document.querySelectorAll('#clist [data-c]').length,expected2);
+      custF='all';csQ='';render();
+    });
+    await step('search-survives-view-switch',async function(){
+      tab='cust';cur='P';pSub='';view='act';pDay=null;pQ='';sel={};selMode=false;pOpenAct=true;pOpenArch=true;render();
+      var some=((S.profit&&S.profit.e)||[]).filter(function(x){return !x.arch})[0];
+      var q=some?String(some.d||some.cat||'').trim().slice(0,3):'ا';
+      pQ=q;render();
+      var inp=document.getElementById('psr');
+      if(!inp)throw new Error('no search box on الأرباح');
+      if(inp.value!==q)throw new Error('the search box does not show the query');
+      click('[data-a=pv][data-v=arch]');
+      if(pQ!==q)throw new Error('switching to الأرشيف cleared the query');
+      var box=document.getElementById('psr');
+      if(!box||box.value!==q)throw new Error('the search box lost the text after switching view');
+      var expected=((S.profit.e)||[]).filter(function(x){return !!x.arch}).filter(function(x){return pMatch(x,q)}).length;
+      eq('archive intersection rows',document.querySelectorAll('[data-e]').length,expected);
+      click('[data-a=pv][data-v=act]');
+      if(pQ!==q)throw new Error('switching back cleared the query');
+      var box2=document.getElementById('psr');
+      if(!box2||box2.value!==q)throw new Error('the search box lost the text after switching back');
+      var expectedA=((S.profit.e)||[]).filter(function(x){return !x.arch}).filter(function(x){return pMatch(x,q)}).length;
+      eq('active intersection rows',document.querySelectorAll('[data-e]').length,expectedA);
+      pQ='';render();
+    });
     await step('exp-archive-row',async function(){
       tab='cust';cur='P';view='act';pSub='expcats';render();
       var r=document.querySelector('[data-a=xarch]');

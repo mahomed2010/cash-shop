@@ -1,8 +1,8 @@
 {
-  "versionCode": 86,
-  "versionName": "86",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v86.apk",
-  "sha256": "90148df4eac82b8b196c5cf7a7bfbaa1e06b3d7ef61b737309a653d51b74d979",
-  "size": 2689223,
-  "note": "المصروفات في التقارير بقت رقم واحد (الإجمالي الكلي اللي بيتخصم من رأس المال) وتحته سطر صغير بيوضح تقسيمه: الإجمالي كذا · منه كذا مؤرشف · الحالي كذا. الأرقام نفسها ما اتغيرتش، والأرشيف لسه مش بيأثر على الحساب."
+  "versionCode": 87,
+  "versionName": "87",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v87.apk",
+  "sha256": "bf6a0316a0c3f3a3ed4f99aa70010a1db6146ff7e506fbcb32a98320313536f2",
+  "size": 2689258,
+  "note": "البحث ما بيتمسحش لما تغيّر الفلتر أو الترتيب: النص بيفضل في الخانة والنتايج بتبقى تقاطع البحث مع الفلتر، ولو فيه نتايج برّه الفلتر بيقولك عددهم وتشيل الفلتر بضغطة من غير ما تخسر البحث. نفس الحاجة في الأرباح والأرشيف."
 }
