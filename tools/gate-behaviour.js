@@ -1261,6 +1261,35 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(repAllHTML.indexOf('مصروف أرشيف تجريبي')<0)throw new Error('the comprehensive report dropped an archived expense from the capital side');
       }finally{window.pdfFromPages=oP}
     });
+    await step('exp-split-label',async function(){
+      var grand=xSumL(xAll()),wantAll=expSplitAll();
+      var soft=' مؤرشف · الحالي ';
+      tab='rep';rp.t='exp';render();
+      var app=document.getElementById('app').textContent;
+      if(app.indexOf(soft)<0)throw new Error('تقرير المصاريف screen has no split line');
+      var cap=null,oB=window.pdfFromBox,oP=window.pdfFromPages;
+      window.pdfFromBox=async function(box,name,title){cap={h:(box&&box.innerHTML)||'',t:(box&&box.textContent)||'',name:name}};
+      window.pdfFromPages=async function(pages,name,title){cap={h:(pages||[]).join(' '),t:'',name:name}};
+      try{
+        cap=null;await repShare();
+        if(!cap)throw new Error('no expenses report pdf');
+        if(((cap.t||'')+(cap.h||'')).indexOf(soft)<0)throw new Error('تقرير المصاريف pdf has no split line');
+        cap=null;await shareExpCatsPDF();
+        if(!cap||cap.h.indexOf(wantAll)<0)throw new Error('PDF المصروفات has no split line: '+(cap?cap.h.slice(0,120):'none'));
+        if(cap.h.indexOf(f(grand))<0)throw new Error('PDF المصروفات lost the grand total');
+        xCat='حر';xPer='year';
+        cap=null;await shareExpCatPDF();
+        if(!cap||cap.h.indexOf(soft)<0)throw new Error('PDF بند المصروفات has no split line');
+        cap=null;await shareExpArchPDF();
+        if(!cap||cap.h.indexOf(wantAll)<0)throw new Error('archive pdf has no split line');
+        rp.t='all';rp.p='month';repView();
+        if(repAllHTML.indexOf(wantAll)<0)throw new Error('التقرير الشامل has no split line');
+        if(repAllHTML.indexOf(f(grand))<0)throw new Error('التقرير الشامل lost the grand total');
+      }finally{window.pdfFromBox=oB;window.pdfFromPages=oP}
+      eq('deducted expenses unchanged',xSumL(xAll()),window.__xa.grand0);
+      eq('cash unchanged',Math.round(cashNow()),Math.round(window.__xa.cash0));
+      tab='cust';cur='P';view='act';pSub='expcats';xPer='month';render();
+    });
     await step('exp-archive-restore',async function(){
       tab='cust';cur='P';view='act';pSub='exparch';render();
       var b=document.querySelector('[data-a=xrestore]');
