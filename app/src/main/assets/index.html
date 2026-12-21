@@ -386,6 +386,8 @@ if(a=='pbackm'){pSub='months';pRangeDay=null;render();return}
 if(a=='pbackw'){pSub='weeks';pRangeDay=null;render();return}
 if(a=='daysel'){var _sk=t.dataset.v||'';if(!_sk)return;pStat=_sk;pStatFrom='days';pSub='days';pRangeDay=null;render();return}
 if(a=='daysback'){dayInline=false;pFromDays=false;pSub='days';dayEdit=null;dayDraft={n:'',a:''};dayTouched=false;render();return}
+if(a=='statpdf'){shareDayPDF(pStat);return}
+if(a=='rangepdf'){shareRangePDF();return}
 if(a=='statback'){pStat=null;if(pStatFrom=='drill')pRangeDay=null;pStatFrom='';render();return}
 if(a=='dayopen'){pStat=dkey(Date.now());pStatFrom='home';pSub='';pRangeDay=null;view='act';pDay=null;pQ='';selMode=false;sel={};render();return}
 if(a=='day'){try{pFromDays=false;var _was=dayInline,_dk=dayK||dkey(Date.now());dayInline=!dayInline;dayK=dkey(Date.now());dayEdit=null;dayDraft={n:'',a:''};render();if(dayInline){dayTouched=false;var _e=document.getElementById('dayinline');if(_e&&_e.scrollIntoView)try{_e.scrollIntoView({block:'start'})}catch(_x){}}else if(_was&&dayTouched){dayTouched=false;var _tot=daySum(_dk);if(_tot>0)showOk({kind:'gave',a:_tot,ts:Date.now(),title:'ربح اليوم',cat:dkeyLabel(_dk)})}}catch(err){toast('تعذّر فتح ربح اليوم: '+((err&&err.message)||'خطأ'),8000)}return}
@@ -866,7 +868,8 @@ function pRangeDays(){
  if(pRangeKind=='month'){var q=String(pRangeKey).split('-');title=MN[(+q[1])-1]+' '+q[0];sub=keys.length+' '+(keys.length==1?'يوم':'أيام')+' · '+o.n+' حركة'}
  else {title='أسبوع';sub=dayLabel(dkey(+pRangeKey))+' — '+dayLabel(dkey(+pRangeKey+6*86400000))+' · '+keys.length+' '+(keys.length==1?'يوم':'أيام')}
  var list=keys.length?"<div class='card'>"+keys.map(function(k){return pDayRow(k,m[k])}).join('')+"</div>":"<div class='card'><div class='sub' style='text-align:center;padding:10px'>مفيش حركات في الفترة دي.</div></div>";
- return pBackBar(title,sub,(pRangeKind=='month'?'pbackm':'pbackw'))+pTotalCard(o)+list+"<div style='height:24px'></div>";
+ var shareRow="<button data-a='rangepdf' style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0 0;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+IC.shr+"</span><span style='flex:1;min-width:0'><b>مشاركة تقرير "+(pRangeKind=='month'?'الشهر':'الأسبوع')+"</b><div class='sub'>PDF بنفس شكل كشف العميل</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>";
+ return pBackBar(title,sub,(pRangeKind=='month'?'pbackm':'pbackw'))+pTotalCard(o)+list+shareRow+"<div style='height:24px'></div>";
 }
 function pStatementView(){
  var k=pStat,items=dayGet(k).items.slice(),tot=daySum(k);
@@ -883,7 +886,8 @@ function pStatementView(){
   var net=tot-tookSum;
   expCard="<div class='card' style='padding:18px;margin-top:12px'><div class='row' style='align-items:flex-start;gap:10px'><div style='min-width:0'><b style='font-size:18px;font-weight:800;color:var(--ink)'>مصاريف اليوم</b><div class='sub' style='margin-top:2px'>"+took.length+" "+(took.length==1?'حركة':'حركات')+"</div></div><div style='text-align:left;flex:none'><b class='neg' style='font-size:22px;font-weight:800;white-space:nowrap'>"+pNum(-tookSum)+"</b></div></div><div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+er+"<div class='row' style='margin-top:10px;padding-top:10px;border-top:1px solid var(--line)'><b style='font-size:17px;color:var(--ink)'>صافي اليوم</b><b class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:20px;font-weight:800;white-space:nowrap'>"+pNum(net)+"</b></div></div>";
  }
- return pBackBar('ربح اليوم',dayLabel(k)+(k===dkey(Date.now())?' · النهارده':''),'statback')+"<div class='card' style='padding:18px'>"+hdr+"<div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+lines+"</div>"+expCard+"<div style='height:24px'></div>";
+ var shareRow="<button data-a='statpdf' style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0 0;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+IC.shr+"</span><span style='flex:1;min-width:0'><b>مشاركة كشف اليوم</b><div class='sub'>PDF بنفس شكل كشف العميل</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>";
+ return pBackBar('ربح اليوم',dayLabel(k)+(k===dkey(Date.now())?' · النهارده':''),'statback')+"<div class='card' style='padding:18px'>"+hdr+"<div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+lines+"</div>"+expCard+shareRow+"<div style='height:24px'></div>";
 }
 function pTotals(){
  var g=0,k=0,ag=0,ak=0,n=0;
@@ -1139,6 +1143,92 @@ return '<div style="direction:rtl">'+head
 +'<span style="color:#777;font-size:10.5px">الكشف يشمل المعاملات النشطة فقط، والمؤرشفة غير محسوبة.</span>'
 +'<span style="color:#0f2742;font-size:11px;font-weight:700;white-space:nowrap">'+(last?('الحساب الحالي: '+(tt.bal>0?'عليه ':tt.bal<0?'له ':'متسوّي ')+(tt.bal?f(Math.abs(tt.bal)):'')):'')+'</span></div>'
 +'</div>'}
+
+/* ===== تقارير الأرباح PDF (يوم / أسبوع / شهر) — نفس شكل كشف العميل ===== */
+function pProfitEntries(from,to){return (S.profit.e||[]).filter(function(x){return !x.arch&&x.t>=from&&x.t<to}).sort(function(a,b){return a.t-b.t})}
+function profitRows(es){
+var run=0,g=0,k=0,out=[];
+es.forEach(function(x,i){var gv=x.k=='gave';run+=gv?x.a:-x.a;if(gv)g+=x.a;else k+=x.a;
+var td='padding:7px 8px;border-bottom:1px solid #e3e9f2;text-align:right;font-size:12.5px';
+var num='font-variant-numeric:tabular-nums';
+out.push('<tr style="background:'+(i%2?'#fafcff':'#ffffff')+'">'
++'<td style="'+td+';white-space:nowrap">'+dtD(x.t)+'<div style="font-size:10.5px;color:#5d7391;'+num+'">'+pTime(x.t)+'</div></td>'
++'<td style="'+td+'">'+esc(x.d||catOf(x))+'</td>'
++'<td style="'+td+';color:#0a6640;'+num+';white-space:nowrap">'+(gv?f(x.a):'—')+'</td>'
++'<td style="'+td+';color:#b00020;'+num+';white-space:nowrap">'+(gv?'—':f(x.a))+'</td>'
++'<td style="'+td+';'+num+';font-weight:700;white-space:nowrap;color:'+(run>0?'#0a6640':run<0?'#b00020':'#0f2742')+'">'+f(Math.abs(run))+'</td>'
++'<td style="'+td+';text-align:center;color:#5d7391;'+num+'">'+(i+1)+'</td></tr>')});
+return {rows:out,g:g,k:k,net:g-k,count:es.length}}
+function profitLinesBlock(lines,tot){
+if(!lines||!lines.length)return '';
+var td='padding:7px 8px;border-bottom:1px solid #e3e9f2;text-align:right;font-size:12.5px';
+var num='font-variant-numeric:tabular-nums';
+var th='padding:8px;background:#eaf3fd;text-align:right;font-weight:700;font-size:12px;color:#0f2742;border-bottom:1.5px solid #cfe0f6';
+var rows=lines.map(function(x,i){return '<tr style="background:'+(i%2?'#fafcff':'#ffffff')+'"><td style="'+td+'">'+esc(x.n||'—')+'</td><td style="'+td+';white-space:nowrap;color:#5d7391;'+num+'">'+(x.t?pTime(x.t):'—')+'</td><td style="'+td+';color:#0a6640;'+num+';white-space:nowrap">'+f(x.a)+'</td><td style="'+td+';text-align:center;color:#5d7391;'+num+'">'+(i+1)+'</td></tr>'}).join('');
+return '<div style="margin-top:14px"><div style="font-size:13px;font-weight:800;color:#0f2742;margin-bottom:6px">سطور ربح اليوم ('+lines.length+')</div>'
++'<table style="width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e3e9f2"><thead><tr><th style="'+th+'">الاسم</th><th style="'+th+'">الوقت</th><th style="'+th+'">المبلغ</th><th style="'+th+';text-align:center;width:34px">#</th></tr></thead><tbody>'+rows+'</tbody>'
++'<tfoot><tr><td colspan="2" style="padding:9px 8px;background:#eaf3fd;font-weight:800;font-size:12.5px;color:#0f2742;border-top:1.5px solid #cfe0f6">إجمالي السطور</td><td style="padding:9px 8px;background:#eaf3fd;font-weight:800;color:#0a6640;'+num+';border-top:1.5px solid #cfe0f6">'+f(tot)+'</td><td style="background:#eaf3fd;border-top:1.5px solid #cfe0f6"></td></tr></tfoot></table></div>'}
+function profitHead(opt,tt){
+var gen=dt(Date.now());
+var kv=function(l,v,col){return '<div style="display:flex;gap:6px;align-items:baseline;margin:2px 0;white-space:nowrap"><span style="color:#5d7391;font-size:12px;white-space:nowrap">'+l+'</span><b style="font-size:13px;font-variant-numeric:tabular-nums;color:'+(col||'#0f2742')+'">'+v+'</b></div>'};
+return '<div style="display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2.5px solid #1d6fe0;padding-bottom:10px;margin-bottom:14px">'
++'<div><div style="font-size:23px;font-weight:800;color:#0f2742;line-height:1.35">'+esc(shopN())+'</div>'
++'<div style="font-size:11.5px;color:#5d7391">سيتى كاش · تقارير الأرباح</div></div>'
++'<div style="text-align:left;font-size:11.5px;color:#5d7391;line-height:1.8">'+gen+'<br>تقرير الأرباح</div></div>'
++'<div style="text-align:center;font-size:19px;font-weight:800;color:#1d6fe0">تقرير الأرباح · '+esc(opt.title)+'</div>'
++'<div style="text-align:center;font-size:11.5px;color:#5d7391;margin:3px 0 14px">'+esc(opt.sub||'')+' · تم إنشاء التقرير في: '+gen+'</div>'
++'<div style="display:flex;justify-content:space-between;gap:18px;margin-bottom:12px;background:#f7fafe;border:1px solid #e3e9f2;border-radius:8px;padding:12px 14px">'
++'<div>'+kv('الفترة:',esc(opt.period||''))+kv('عدد الحركات:',String(tt.count))+'</div>'
++'<div>'+kv('ربح:',f(tt.g),'#0a6640')+kv('مصاريف:',f(tt.k),'#b00020')+'</div>'
++'<div>'+kv('الصافي:',f(tt.net),(tt.net>0?'#0a6640':tt.net<0?'#b00020':'#0f2742'))+'</div></div>'}
+function profitPage(opt,chunk,first,last,tt){
+var th='padding:9px 8px;background:#eaf3fd;text-align:right;font-weight:700;font-size:12.5px;color:#0f2742;border-bottom:1.5px solid #cfe0f6';
+var head=first?profitHead(opt,tt):'<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1d6fe0;padding-bottom:8px;margin-bottom:10px"><b style="font-size:15px;color:#0f2742">'+esc(shopN())+' · تقرير الأرباح · '+esc(opt.title)+'</b><span style="font-size:11px;color:#5d7391">تابع</span></div>';
+var tot='';
+if(last){tot='<tr><td colspan="2" style="padding:10px 8px;background:#eaf3fd;font-weight:800;font-size:13px;color:#0f2742;border-top:1.5px solid #cfe0f6">إجمالي الفترة</td>'
++'<td style="padding:10px 8px;background:#eaf3fd;font-weight:800;color:#0a6640;font-variant-numeric:tabular-nums;border-top:1.5px solid #cfe0f6">'+f(tt.g)+'</td>'
++'<td style="padding:10px 8px;background:#eaf3fd;font-weight:800;color:#b00020;font-variant-numeric:tabular-nums;border-top:1.5px solid #cfe0f6">'+f(tt.k)+'</td>'
++'<td style="padding:10px 8px;background:#eaf3fd;font-weight:800;font-variant-numeric:tabular-nums;color:'+(tt.net>0?'#0a6640':tt.net<0?'#b00020':'#0f2742')+';border-top:1.5px solid #cfe0f6">'+f(tt.net)+'</td>'
++'<td style="background:#eaf3fd;border-top:1.5px solid #cfe0f6"></td></tr>'}
+var body=chunk.length?chunk.join(''):'<tr><td colspan="6" style="padding:14px 8px;text-align:center;color:#5d7391;font-size:12.5px">لا توجد حركات في الفترة.</td></tr>';
+var lines=(first&&opt.lines&&opt.lines.length<=5&&tt.count<=4)?profitLinesBlock(opt.lines,opt.linesTot):'';
+return '<div style="direction:rtl">'+head
++'<table style="width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e3e9f2">'
++'<thead><tr><th style="'+th+'">التاريخ</th><th style="'+th+'">البيان</th><th style="'+th+'">ربح</th><th style="'+th+'">مصاريف</th><th style="'+th+'">الصافي التراكمي</th><th style="'+th+';text-align:center;width:34px">#</th></tr></thead>'
++'<tbody>'+body+'</tbody><tfoot>'+tot+'</tfoot></table>'+lines
++'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
++'<span style="color:#777;font-size:10.5px">التقرير يشمل الحركات غير المؤرشفة فقط.</span>'
++'<span style="color:#0f2742;font-size:11px;font-weight:700;white-space:nowrap">'+(last?('صافي الفترة: '+f(tt.net)):'')+'</span></div>'
++'</div>'}
+function profitLinesPage(opt,chunk){
+var head='<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1d6fe0;padding-bottom:8px;margin-bottom:12px"><b style="font-size:15px;color:#0f2742">'+esc(shopN())+' · تقرير الأرباح · '+esc(opt.title)+'</b><span style="font-size:11px;color:#5d7391">سطور ربح اليوم</span></div>';
+return '<div style="direction:rtl">'+head+profitLinesBlock(chunk,opt.linesTot)+'</div>'}
+function profitParts(opt,es){
+var tt=profitRows(es),pages=[],i=0,first=true;
+var lc=opt.lines?opt.lines.length:0,together=(lc>0&&lc<=5&&tt.count<=4);
+var per1=together?4:9,perN=13;
+if(!tt.rows.length){pages.push(profitPage(opt,[],true,true,tt))}
+else{while(i<tt.rows.length){var take=first?per1:perN,chunk=tt.rows.slice(i,i+take);i+=chunk.length;
+pages.push(profitPage(opt,chunk,first,i>=tt.rows.length,tt));first=false}}
+if(lc>0&&!together){for(var j=0;j<lc;j+=18){pages.push(profitLinesPage(opt,opt.lines.slice(j,j+18)))}}
+return pages}
+function dayBounds(k){var q=String(k).split('-');var d=new Date(+q[0],(+q[1])-1,+q[2],0,0,0,0);return [d.getTime(),d.getTime()+86400000]}
+async function shareDayPDF(k){
+if(!k)return;
+var b=dayBounds(k),es=pProfitEntries(b[0],b[1]),lines=dayGet(k).items.slice();
+if(!es.length&&!lines.length){toast('مفيش حركات في اليوم ده.');return}
+var tot=0;lines.forEach(function(x){tot+=(+x.a||0)});
+var took=0;es.forEach(function(x){if(x.k=='took')took+=x.a});
+var opt={title:dayLabel(k),period:dayLabel(k),sub:'ربح '+f(tot)+' · مصاريف '+f(took)+' · صافي '+f(tot-took),lines:lines,linesTot:tot};
+await pdfFromPages(profitParts(opt,es),'كشف-اليوم-'+String(k).split('-').reverse().join('-')+'.pdf','كشف يوم '+dayLabel(k))}
+async function shareRangePDF(){
+if(!pRangeKey)return;
+var b=pRangeBounds(),es=pProfitEntries(b[0],b[1]);
+if(!es.length){toast('مفيش حركات في الفترة دي.');return}
+var o=pSum(es),title,period,name;
+if(pRangeKind=='month'){var q=String(pRangeKey).split('-');period=MN[(+q[1])-1]+' '+q[0];title='شهر '+period;name='تقرير-الشهر-'+period.replace(/ /g,'-')+'.pdf'}
+else {period=dayLabel(dkey(+pRangeKey))+' — '+dayLabel(dkey(+pRangeKey+6*86400000));title='أسبوع '+period;name='تقرير-الأسبوع-'+dkey(+pRangeKey)+'.pdf'}
+await pdfFromPages(profitParts({title:title,period:period,sub:'ربح '+f(o.g)+' · مصاريف '+f(o.k)+' · صافي '+f(o.net)},es),name,'تقرير '+title)}
 
 function stmtParts(c,kind){
 var tt=stmtRows(c,kind),rows=tt.rows,per1=17,perN=24,pages=[],i=0,first=true;

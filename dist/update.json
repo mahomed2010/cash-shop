@@ -1,8 +1,8 @@
 {
-  "versionCode": 74,
-  "versionName": "74",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v74.apk",
-  "sha256": "7c412da36a53e77da8984bbb7cf87351e9819140ec32b8200bffcb1a9f916b10",
-  "size": 2676434,
-  "note": "ربح اليوم بقى كشف زي الكناش: التاريخ والوقت والإجمالي فوق، والأسماء والمبالغ تحتها كل واحد بوقته، ومصاريف اليوم وصافي اليوم تحتها. للقراية بس — الإضافة والتعديل من زرار + ربح زي ما هي."
+  "versionCode": 75,
+  "versionName": "75",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v75.apk",
+  "sha256": "583c48cd5df7e36192c8a4ceff648c8a58a6d09dd3956304f42b0ece40ddef26",
+  "size": 2678693,
+  "note": "مشاركة التقارير: زرار مشاركة على كشف اليوم، وعلى تقرير الأسبوع والشهر، بيطلع PDF بنفس شكل كشف العميل (ترويسة، بيانات، أعمدة التاريخ والبيان وربح ومصاريف والصافي، إجماليات، ورقم صفحة) وبيفتح قائمة المشاركة في الموبايل. للقراية بس، والحسابات زي ما هي."
 }
