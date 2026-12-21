@@ -771,6 +771,72 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         tab='cust';cur='P';rp.t='all';render();
       }
     });
+    await step('report-share-all',async function(){
+      tab='rep';rp.t='all';rp.p='month';render();
+      var btn=document.querySelector('[data-a=repshareall]');
+      if(!btn)throw new Error('no share row on التقرير الشامل');
+      if(btn.textContent.indexOf('مشاركة التقرير الشامل')<0)throw new Error('the share row has no label');
+      var cap=null,orig=window.pdfFromBox;
+      window.pdfFromBox=async function(box,name,title){cap={html:box.innerHTML,name:name,title:title};box.remove&&box.remove()};
+      try{
+        await shareAllReportPDF();
+        if(!cap)throw new Error('the share produced nothing');
+        if(!cap.name||cap.name.indexOf('التقرير-الشامل')<0)throw new Error('bad file name: '+cap.name);
+        if(cap.html.indexOf('مصاريف شاشة المصروفات حسب البند')<0)throw new Error('the pdf is missing the expenses table');
+        if(cap.html.indexOf('خصم من الربح حسب البند')<0)throw new Error('the pdf is missing the deduction table');
+        if(cap.html.indexOf('حسب البند (الأرباح + المصاريف)')>=0)throw new Error('the pdf still has the combined table');
+        if(cap.html.indexOf('مشاركة التقرير الشامل')>=0)throw new Error('the share row is printing inside the pdf');
+        var xsA=(S.exp||[]).filter(function(e){return inP(e.t)}).reduce(function(a,e){return a+e.a},0);
+        var ctA=(S.profit.e||[]).filter(function(x){return inP(x.t)&&!x.arch&&x.k=='took'}).reduce(function(a,x){return a+x.a},0);
+        if(xsA&&ctA&&cap.html.indexOf(f(xsA+ctA))>=0)throw new Error('the comprehensive pdf shows a combined figure');
+      }finally{window.pdfFromBox=orig}
+      tab='cust';cur='P';rp.t='all';render();
+    });
+    await step('share-buckets-audit',async function(){
+      var PA=4371,XA=8131;
+      var pE={id:900004,k:'took',a:PA,d:'خصم تدقيق',cat:'حر',t:Date.now()};
+      var xE={n:'مصروف تدقيق',a:XA,t:Date.now(),cat:'حر'};
+      S.profit.e.push(pE);S.exp.push(xE);
+      var cap=null,oP=window.pdfFromPages,oB=window.pdfFromBox;
+      window.pdfFromPages=async function(pages,name,title){cap={h:(pages||[]).join(' '),name:name}};
+      window.pdfFromBox=async function(box,name,title){cap={h:box.innerHTML,name:name}};
+      var leakP=f(XA),leakX=f(PA);
+      var TG=0,TK=0;(S.profit.e||[]).forEach(function(x){if(x.arch)return;if(x.k=='gave')TG+=x.a;else TK+=x.a});
+      async function chk(label,fn,forbid,own){
+        cap=null;await fn();
+        if(!cap)throw new Error(label+' produced nothing');
+        if(!cap.h)throw new Error(label+' produced an empty document');
+        if(cap.h.indexOf(forbid)>=0)throw new Error(label+' is carrying the other bucket ('+forbid+')');
+        if(own&&cap.h.indexOf(own)<0)throw new Error(label+' is missing its own bucket ('+own+')');
+      }
+      try{
+        var K=dkey(Date.now());
+        await chk('كشف اليوم',function(){return shareDayPDF(K)},leakP,f(PA));
+        pRangeKind='month';var d=new Date();pRangeKey=d.getFullYear()+'-'+pad2(d.getMonth()+1);
+        await chk('تقرير الشهر',function(){return shareRangePDF()},leakP,f(PA));
+        pRangeKind='week';pRangeKey=pWeekStart(Date.now());
+        await chk('تقرير الأسبوع',function(){return shareRangePDF()},leakP,f(PA));
+        await chk('PDF الشهور',function(){return shareMonthsPDF()},leakP,f(TG));
+        await chk('PDF الأسابيع',function(){return shareWeeksPDF()},leakP,f(TG));
+        await chk('PDF الأيام',function(){return shareDaysPDF()},leakP,f(TG));
+        await chk('PDF الإجماليات',function(){return shareTotalsPDF()},leakP,f(TK));
+        await chk('PDF تقرير الأرباح',function(){return shareProfitPDF()},leakP,f(PA));
+        var XT=0;xAll().forEach(function(x){XT+=x.a});
+        await chk('PDF المصروفات',function(){return shareExpCatsPDF()},leakX,f(XT));
+        xCat='حر';xPer='today';xPick='';XCM=null;
+        await chk('PDF بند المصروفات',function(){return shareExpCatPDF()},leakX,f(XA));
+        rp.t='exp';rp.p='month';
+        await chk('تقرير المصاريف',function(){return repShare()},leakX,f(XA));
+        // الأرشيف: حركة مؤرشفة من دفتر الأرباح بس
+        var wasArch=pE.arch;pE.arch=true;
+        try{await chk('PDF الأرشيف',function(){return shareArchPDF()},leakP,f(PA))}finally{pE.arch=wasArch}
+      }finally{
+        window.pdfFromPages=oP;window.pdfFromBox=oB;
+        var i1=S.profit.e.indexOf(pE);if(i1>=0)S.profit.e.splice(i1,1);
+        var i2=S.exp.indexOf(xE);if(i2>=0)S.exp.splice(i2,1);
+        pSub='';xPer='month';xPick='';XCM=null;rp.t='all';tab='cust';cur='P';view='act';render();
+      }
+    });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
       window.__androidBack();

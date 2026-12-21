@@ -1,8 +1,8 @@
 {
-  "versionCode": 83,
-  "versionName": "83",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v83.apk",
-  "sha256": "9bd55b72fd771a22f09bd81c1521e3eaffba88529a491c42aad60ec78c278a67",
-  "size": 2685865,
-  "note": "التقرير الشامل بقى فيه جدولين منفصلين: «مصاريف شاشة المصروفات حسب البند» و«خصم من الربح حسب البند»، كل واحد بإجماليه، ومفيش رقم جامع للاتنين في التقرير."
+  "versionCode": 84,
+  "versionName": "84",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v84.apk",
+  "sha256": "66b678ae67224e5f29dc59b0174eeb7728c8f3de7d00e935fe06c30226d2a440",
+  "size": 2686180,
+  "note": "زر «مشاركة التقرير الشامل» اتضاف تحت عنوان التقرير، بيطلع PDF كامل للتقرير زي ما هو على الشاشة. وكمان كل زر مشاركة/PDF اتظبط: كل واحد بياخد بكتّه بس، ومفيش تقرير بيجمع بين المصروفات وخصم الربح."
 }
