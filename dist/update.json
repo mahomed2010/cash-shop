@@ -1,8 +1,8 @@
 {
-  "versionCode": 67,
-  "versionName": "67",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v67.apk",
-  "sha256": "35624e4164760f6f7232a8c2033e591067e3924d3a887d64165efc3600ca3cac",
-  "size": 2669136,
-  "note": "كارت «تمت المعاملة بنجاح» بقى يطلع بعد أي عملية في العملاء كمان، بنفس الشكل: اسم المحل، الوقت، أعطيت/أخذت، المبلغ، واسم العميل، وزرار مشاركة وانهاء."
+  "versionCode": 68,
+  "versionName": "68",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v68.apk",
+  "sha256": "1c4d6825d1a9f972cd2ac303033620ce3ec31ff391d1ee693a93518c18c6c0ec",
+  "size": 2670977,
+  "note": "كشف حساب العميل بقى بشكل احترافي: هيدر باسم المحل واسم العميل والفترة، وجدول بالتاريخ والبيان وأعطيت وأخذت والرصيد التراكمي، وصف إجمالي في الآخر، ورقم صفحة ووقت الإنشاء على كل صفحة."
 }

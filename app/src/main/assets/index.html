@@ -954,9 +954,64 @@ function errbar(err){try{var b=document.getElementById('errbar');if(!b){b=docume
 window.addEventListener('error',function(ev){errbar(ev&&(ev.error||ev.message))});
 window.addEventListener('unhandledrejection',function(ev){errbar(ev&&ev.reason)});
 function toast(m,ms){var t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;inset-inline:16px;top:calc(env(safe-area-inset-top,0px) + 62px);max-width:488px;margin-inline:auto;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;z-index:30;text-align:center;pointer-events:none;opacity:0;transition:opacity .14s ease;font-size:14px';document.body.appendChild(t);document.addEventListener('click',function(){if(t._on){t._on=false;clearTimeout(t._h);clearTimeout(t._h2);t.style.opacity='0';t._h2=setTimeout(function(){if(!t._on)t.style.display='none'},150)}},true)}t.textContent=m;t.style.display='block';t._on=true;t.style.opacity='1';clearTimeout(t._h);clearTimeout(t._h2);t._h=setTimeout(function(){t._on=false;t.style.opacity='0';t._h2=setTimeout(function(){if(!t._on)t.style.display='none'},150)},ms||1400)}
-function stmt(c,kind){var es=(c.e||[]).filter(function(x){return !x.arch}).slice().sort(function(a,b){return a.t-b.t}),run=0,g=0,k=0,td='padding:7px 6px;border-bottom:1px solid #ddd;text-align:right';
-var rows=es.map(function(x){var gv=x.k=='gave';run+=gv?x.a:-x.a;if(gv)g+=x.a;else k+=x.a;return '<tr><td style="'+td+'">'+dt(x.t)+'</td><td style="'+td+'">'+esc(x.d||'—')+'</td><td style="'+td+';color:#b00020">'+(gv?f(x.a):'')+'</td><td style="'+td+';color:#0a6640">'+(gv?'':f(x.a))+'</td><td style="'+td+'">'+(run>0?'عليه ':run<0?'له ':'')+f(Math.abs(run))+'</td></tr>'}).join(''),bal=cb(c),th='padding:7px 6px;background:#f1f3f5;text-align:right;font-weight:600';
-return '<div style="font-size:22px;font-weight:800">'+esc(shopN())+'</div><div style="color:#555">كشف حساب '+(kind||'العميل')+' · '+dt(Date.now())+'</div><hr style="border:0;border-top:2px solid #d6001c;margin:12px 0"><div style="font-size:18px;font-weight:800">'+esc(c.n)+'</div><div style="color:#555;margin-bottom:12px">'+esc(c.p)+'</div><div style="display:flex;gap:12px;margin-bottom:14px"><div style="flex:1;border:1px solid #ccc;border-radius:8px;padding:8px"><div style="color:#555;font-size:12px">إجمالي ما أعطيت</div><b>'+f(g)+'</b></div><div style="flex:1;border:1px solid #ccc;border-radius:8px;padding:8px"><div style="color:#555;font-size:12px">إجمالي ما أخذت</div><b>'+f(k)+'</b></div><div style="flex:1;border:1px solid #ccc;border-radius:8px;padding:8px"><div style="color:#555;font-size:12px">الحساب الحالي</div><b>'+(bal>0?'عليه ':bal<0?'له ':'متسوّي ')+(bal?f(Math.abs(bal)):'')+'</b></div></div><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="'+th+'">التاريخ والوقت</th><th style="'+th+'">البيان</th><th style="'+th+'">أعطيت</th><th style="'+th+'">أخذت</th><th style="'+th+'">الرصيد</th></tr>'+(rows||'<tr><td colspan="5" style="'+td+'">لا توجد معاملات نشطة.</td></tr>')+'</table><div style="color:#777;font-size:11px;margin-top:10px">الكشف يشمل المعاملات النشطة فقط، والمؤرشفة غير محسوبة.</div>'}
+function stmtRows(c,kind){
+var es=(c.e||[]).filter(function(x){return !x.arch}).slice().sort(function(a,b){return a.t-b.t}),run=0,g=0,k=0,out=[];
+es.forEach(function(x,i){var gv=x.k=='gave';run+=gv?x.a:-x.a;if(gv)g+=x.a;else k+=x.a;
+var td='padding:7px 8px;border-bottom:1px solid #e3e9f2;text-align:right;font-size:12.5px';
+var num='font-variant-numeric:tabular-nums';
+out.push('<tr style="background:'+(i%2?'#fafcff':'#ffffff')+'">'
++'<td style="'+td+';white-space:nowrap">'+dtD(x.t)+'</td>'
++'<td style="'+td+'">'+esc(x.d||'—')+'</td>'
++'<td style="'+td+';color:#b00020;'+num+';white-space:nowrap">'+(gv?f(x.a):'—')+'</td>'
++'<td style="'+td+';color:#0a6640;'+num+';white-space:nowrap">'+(gv?'—':f(x.a))+'</td>'
++'<td style="'+td+';'+num+';font-weight:700;white-space:nowrap;color:'+(run>0?'#b00020':run<0?'#0a6640':'#0f2742')+'">'+f(Math.abs(run))+'</td>'
++'<td style="'+td+';text-align:center;color:#5d7391;'+num+'">'+(i+1)+'</td></tr>')});
+var first=es.length?es[0].t:0,last=es.length?es[es.length-1].t:0;
+return {rows:out,g:g,k:k,bal:cb(c),count:es.length,
+period:es.length?(dtD(first)+' — '+dtD(last)):'لا توجد معاملات'}}
+
+function stmtHead(c,kind){
+var gen=dt(Date.now()),tt=stmtRows(c,kind);
+var kv=function(l,v,col){return '<div style="display:flex;gap:6px;align-items:baseline;margin:2px 0;white-space:nowrap"><span style="color:#5d7391;font-size:12px;white-space:nowrap">'+l+'</span><b style="font-size:13px;font-variant-numeric:tabular-nums;color:'+(col||'#0f2742')+'">'+v+'</b></div>'};
+return '<div style="display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2.5px solid #1d6fe0;padding-bottom:10px;margin-bottom:14px">'
++'<div><div style="font-size:23px;font-weight:800;color:#0f2742;line-height:1.35">'+esc(shopN())+'</div>'
++'<div style="font-size:11.5px;color:#5d7391">سيتى كاش · كشوف الحسابات</div></div>'
++'<div style="text-align:left;font-size:11.5px;color:#5d7391;line-height:1.8">'+gen+'<br>'+esc(kind||'العميل')+'</div></div>'
++'<div style="text-align:center;font-size:19px;font-weight:800;color:#1d6fe0">سجل معاملات العميل</div>'
++'<div style="text-align:center;font-size:11.5px;color:#5d7391;margin:3px 0 14px">تم إنشاء التقرير في: '+gen+'</div>'
++'<div style="display:flex;justify-content:space-between;gap:18px;margin-bottom:12px;background:#f7fafe;border:1px solid #e3e9f2;border-radius:8px;padding:12px 14px">'
++'<div>'+kv('عميل:',esc(c.n))+(c.p?kv('الموبايل:',esc(c.p)):'')+kv('عدد المعاملات:',String(tt.count))+'</div>'
++'<div>'+kv('الفترة:',tt.period)+'</div>'
++'<div>'+kv('أعطيت:',f(tt.g),'#b00020')+kv('أخذت:',f(tt.k),'#0a6640')+'</div></div>'}
+
+function stmtPage(c,kind,chunk,first,last,startIdx,tt){
+var th='padding:9px 8px;background:#eaf3fd;text-align:right;font-weight:700;font-size:12.5px;color:#0f2742;border-bottom:1.5px solid #cfe0f6';
+var head=first?stmtHead(c,kind):'<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1d6fe0;padding-bottom:8px;margin-bottom:10px"><b style="font-size:15px;color:#0f2742">'+esc(shopN())+' · سجل معاملات العميل</b><span style="font-size:11px;color:#5d7391">'+esc(c.n)+' · تابع</span></div>';
+var tot='';
+if(last){var bal=tt.bal;
+tot='<tr><td colspan="2" style="padding:10px 8px;background:#eaf3fd;font-weight:800;font-size:13px;color:#0f2742;border-top:1.5px solid #cfe0f6">إجمالي الدفع</td>'
++'<td style="padding:10px 8px;background:#eaf3fd;font-weight:800;color:#b00020;font-variant-numeric:tabular-nums;border-top:1.5px solid #cfe0f6">'+f(tt.g)+'</td>'
++'<td style="padding:10px 8px;background:#eaf3fd;font-weight:800;color:#0a6640;font-variant-numeric:tabular-nums;border-top:1.5px solid #cfe0f6">'+f(tt.k)+'</td>'
++'<td style="padding:10px 8px;background:#eaf3fd;font-weight:800;font-variant-numeric:tabular-nums;color:#0f2742;border-top:1.5px solid #cfe0f6">'+f(Math.abs(bal))+'</td>'
++'<td style="background:#eaf3fd;border-top:1.5px solid #cfe0f6"></td></tr>'}
+var body=chunk.length?chunk.join(''):'<tr><td colspan="6" style="padding:14px 8px;text-align:center;color:#5d7391;font-size:12.5px">لا توجد معاملات نشطة.</td></tr>';
+return '<div style="direction:rtl">'+head
++'<table style="width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e3e9f2">'
++'<thead><tr><th style="'+th+'">التاريخ</th><th style="'+th+'">البيان</th><th style="'+th+'">أعطيت</th><th style="'+th+'">أخذت</th><th style="'+th+'">الرصيد التراكمي</th><th style="'+th+';text-align:center;width:34px">#</th></tr></thead>'
++'<tbody>'+body+'</tbody><tfoot>'+tot+'</tfoot></table>'
++'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
++'<span style="color:#777;font-size:10.5px">الكشف يشمل المعاملات النشطة فقط، والمؤرشفة غير محسوبة.</span>'
++'<span style="color:#0f2742;font-size:11px;font-weight:700;white-space:nowrap">'+(last?('الحساب الحالي: '+(tt.bal>0?'عليه ':tt.bal<0?'له ':'متسوّي ')+(tt.bal?f(Math.abs(tt.bal)):'')):'')+'</span></div>'
++'</div>'}
+
+function stmtParts(c,kind){
+var tt=stmtRows(c,kind),rows=tt.rows,per1=17,perN=24,pages=[],i=0,first=true;
+if(!rows.length)return [stmtPage(c,kind,[],true,true,0,tt)];
+while(i<rows.length){var take=first?per1:perN,chunk=rows.slice(i,i+take);i+=chunk.length;
+pages.push(stmtPage(c,kind,chunk,first,i>=rows.length,i,tt));first=false}
+return pages}
+
+function stmt(c,kind){var tt=stmtRows(c,kind);return stmtPage(c,kind,tt.rows,true,true,0,tt)}
 var _pdfLibs=null;
 function ensurePdfLibs(){
   if(window.html2canvas&&window.jspdf) return Promise.resolve(true);
@@ -972,19 +1027,44 @@ function ensurePdfLibs(){
   });
   return _pdfLibs;
 }
+async function pdfDeliver(blob,name,shareTitle){
+var file=new File([blob],name,{type:'application/pdf'});
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:shareTitle});toast('تمت المشاركة');return}catch(e){if(e&&e.name=='AbortError'){toast('تم الإلغاء');return}}}
+var d=window.claude?await claude.use('downloads'):null;if(!d){toast('الحفظ غير متاح هنا. افتح الصفحة في المتصفح.');return}
+await d.save({filename:name,data:blob});toast('تم حفظ ملف PDF')}
+
+/* One PDF page per HTML page: a repeated table header on every page, the totals only on the
+   last, and a footer with the page number and the generation time on each. */
+async function pdfFromPages(pages,name,shareTitle){
+if(!window.html2canvas||!window.jspdf){toast('بيتجهز…',20000);try{await ensurePdfLibs()}catch(e){toast('مكتبة PDF مش اتحمّلت. جرّب تاني.');return}}
+if(!window.html2canvas||!window.jspdf){toast('مكتبة PDF مش اتحمّلت. جرّب تاني.');return}
+busy=true;toast('جارٍ تجهيز ملف PDF…',20000);
+try{
+var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=190;
+for(var i=0;i<pages.length;i++){
+var box=boxFor(pages[i]);document.body.appendChild(box);
+var cv;try{if(document.fonts)await document.fonts.ready;cv=await html2canvas(box,{scale:2,backgroundColor:'#fff'})}finally{box.remove()}
+if(i>0)pdf.addPage();
+pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',10,10,pw,cv.height*pw/cv.width)}
+var total=pdf.getNumberOfPages();
+for(var p=1;p<=total;p++){pdf.setPage(p);pdf.setFontSize(8.5);pdf.setTextColor(120);
+pdf.text(String(p)+' / '+String(total),105,291,{align:'center'});
+pdf.text(genStamp(),196,291,{align:'right'})}
+await pdfDeliver(pdf.output('blob'),name,shareTitle)}
+catch(e){var m=e&&e.code=='declined'?'تم الإلغاء':e&&e.code=='host_unavailable'?'افتح الصفحة من المتصفح لحفظ الملف.':'تعذّر إنشاء الملف. حاول مرة أخرى.';toast(m)}
+finally{busy=false}}
+
 async function pdfFromBox(box,name,shareTitle){
 if(!window.html2canvas||!window.jspdf){toast('بيتجهز…',20000);try{await ensurePdfLibs()}catch(e){toast('مكتبة PDF مش اتحمّلت. جرّب تاني.');return}}
 if(!window.html2canvas||!window.jspdf){toast('مكتبة PDF مش اتحمّلت. جرّب تاني.');return}
 busy=true;toast('جارٍ تجهيز ملف PDF…',20000);
 try{document.body.appendChild(box);
 var cv,cuts;try{if(document.fonts)await document.fonts.ready;var top=box.getBoundingClientRect().top;cuts=[].map.call(box.querySelectorAll('tr'),function(r){return (r.getBoundingClientRect().bottom-top)*2});cv=await html2canvas(box,{scale:2,backgroundColor:'#fff'})}finally{box.remove()}
-var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=190,per=cv.width/pw,max=Math.floor(277*per),y=0;
+var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=190,per=cv.width/pw,max=Math.floor(263*per),y=0;
 while(y<cv.height){var end=Math.min(y+max,cv.height);if(end<cv.height){var ok=cuts.filter(function(b){return b>y+40&&b<=end});if(ok.length)end=Math.floor(ok[ok.length-1])}
 var h=end-y,sc=document.createElement('canvas');sc.width=cv.width;sc.height=h;sc.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);if(y>0)pdf.addPage();pdf.addImage(sc.toDataURL('image/jpeg',.92),'JPEG',10,10,pw,h/per);y=end}
-var blob=pdf.output('blob'),file=new File([blob],name,{type:'application/pdf'});
-if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:shareTitle});toast('تمت المشاركة');return}catch(e){if(e&&e.name=='AbortError'){toast('تم الإلغاء');return}}}
-var d=window.claude?await claude.use('downloads'):null;if(!d){toast('الحفظ غير متاح هنا. افتح الصفحة في المتصفح.');return}
-await d.save({filename:name,data:blob});toast('تم حفظ ملف PDF')}
+var total=pdf.getNumberOfPages();for(var p=1;p<=total;p++){pdf.setPage(p);pdf.setFontSize(8.5);pdf.setTextColor(120);pdf.text(String(p)+' / '+String(total),105,291,{align:'center'});pdf.text(genStamp(),196,291,{align:'right'});}
+await pdfDeliver(pdf.output('blob'),name,shareTitle)}
 catch(e){var m=e&&e.code=='declined'?'تم الإلغاء':e&&e.code=='host_unavailable'?'افتح الصفحة من المتصفح لحفظ الملف.':'تعذّر إنشاء الملف. حاول مرة أخرى.';toast(m)}
 finally{busy=false}}
 var PERFL={pad:'فتح لوحة الإدخال',save:'تسجيل العملية',cust:'فتح العميل',back:'الرجوع',arch:'فتح الأرشيف',varch:'عرض المؤرشف',gave:'فتح لوحة الإدخال',took:'فتح لوحة الإدخال',exp:'فتح لوحة الإدخال',padsave:'تسجيل العملية','cust:id':'فتح العميل',topup:'تعبئة',share:'مشاركة',listpdf:'تصدير PDF',repcust:'كشف عميل'};
@@ -998,13 +1078,14 @@ $('#sheet').innerHTML='<div class="sheet"><form onsubmit="return false"><h2 styl
 +'<div class="grid" style="margin-top:10px"><button type="button" data-a="sheetclose">تمام</button></div></form></div>'
 }
 function uiFont(){return (getComputedStyle(document.documentElement).getPropertyValue('--ui-font')||'Cairo,Tahoma,sans-serif').trim()}
+function genStamp(){var d=new Date();var p=function(n){return (n<10?'0':'')+n};return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())}
 function boxFor(html){var box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#111;padding:28px;direction:rtl;font:400 14px/1.85 '+uiFont()+';';box.innerHTML=html;return box}
 function slug(t){return String(t||'').replace(/[^\u0600-\u06FFA-Za-z0-9 ]/g,'').trim().replace(/ +/g,'-')}
 async function repShare(){if(busy)return;
 if(rp.t=='custs'||rp.t=='lines'||rp.t=='exp'){var M=repNew();await pdfFromBox(boxFor(repPrint(M)),'تقرير-'+slug(M.title)+'-'+new Date().toISOString().slice(0,10)+'.pdf',M.title);return}
 var A=repAcct();if(!A){toast('اختار حساب من القائمة الأول.');return}
 var o=A.o,kind=A.t=='line'?'الخط':A.t=='sup'?'المورد':'العميل',nm=ph(o.nm||o.n||'');
-await pdfFromBox(boxFor(stmt({n:nm,p:o.p||'',e:o.e||[]},kind)),'كشف-'+kind+'-'+slug(nm)+'.pdf','كشف '+kind+' '+nm)}
+await pdfFromPages(stmtParts({n:nm,p:o.p||'',e:o.e||[]},kind),'كشف-'+kind+'-'+slug(nm)+'.pdf','كشف '+kind+' '+nm)}
 async function sharePdf(){return repShare()}
 function listHtml(){var arr=bookArr(),isS=book=='sup',g=0,k=0,td='padding:7px 6px;border-bottom:1px solid #ddd;text-align:right',th='padding:7px 6px;background:#f1f3f5;text-align:right;font-weight:600';arr.forEach(function(c){var b=cb(c);if(b>0)g+=b;else k-=b});
 var rows=arr.filter(cf).map(function(c){var b=cb(c);return '<tr><td style="'+td+'">'+esc(c.n)+'</td><td style="'+td+'">'+esc(c.p||'—')+'</td><td style="'+td+';color:'+(b>0?'#b00020':b<0?'#0a6640':'#555')+'">'+(b?f(Math.abs(b)):'—')+'</td><td style="'+td+'">'+(b>0?'أعطيت':b<0?'أخذت':'خالص')+'</td></tr>'}).join('');
