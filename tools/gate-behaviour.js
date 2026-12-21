@@ -440,6 +440,102 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(pSub!='weeks')throw new Error('back did not return to أسابيع');
       pSub='';render();
     });
+    // ---- الرجوع من أي شاشة جوه الأرباح لازم يرجع للأرباح، مش للرئيسية ----
+    const atSummary=function(){return tab=='cust'&&cur=='P'&&!pSub&&!dayInline&&!pRangeDay&&!!document.querySelector('[data-a=psub][data-v=more]')};
+    const home0=function(){tab='cust';cur='P';pSub='';view='act';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pRangeDay=null;pFromDays=false;render()};
+    await step('back-from-day',async function(){
+      home0();var b=document.getElementById('prday');if(!b)throw new Error('no day door');
+      b.click();if(!dayInline)throw new Error('the day page did not open');
+      if(window.__androidBack()!==true)throw new Error('the phone back was not handled');
+      if(!atSummary())throw new Error('phone back from the day page did not land on الأرباح');
+    });
+    await step('back-from-archive',async function(){
+      home0();pSub='arch';view='arch';render();
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from الأرشيف did not land on الأرباح');
+    });
+    await step('back-from-months',async function(){
+      home0();pSub='months';render();
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from شهور did not land on الأرباح');
+    });
+    await step('back-from-weeks',async function(){
+      home0();pSub='weeks';render();
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from أسابيع did not land on الأرباح');
+    });
+    await step('back-from-days',async function(){
+      home0();pSub='days';render();
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from أيام did not land on الأرباح');
+    });
+    await step('back-from-totals',async function(){
+      home0();pSub='totals';render();
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from الإجماليات did not land on الأرباح');
+    });
+    await step('back-from-more',async function(){
+      home0();pSub='more';render();
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from المزيد did not land on الأرباح');
+    });
+    await step('back-from-report',async function(){
+      home0();pSub='more';render();
+      var r=document.querySelector('[data-a=prep]');if(!r)throw new Error('no report row');
+      r.click();
+      var sh=document.getElementById('sheet');
+      if(!sh||!sh.innerHTML.trim())throw new Error('the report sheet did not open');
+      window.__androidBack();
+      if(document.getElementById('sheet').innerHTML.trim())throw new Error('phone back did not close the report sheet');
+      if(pSub!='more')throw new Error('phone back from the report left the المزيد screen');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from المزيد did not land on الأرباح');
+    });
+    await step('back-from-month-days',async function(){
+      home0();pSub='months';render();
+      var r=document.querySelector('[data-a=mopen]');if(!r)throw new Error('no month row');
+      r.click();if(pSub!='mview')throw new Error('the month did not open');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from a month did not land on الأرباح');
+    });
+    await step('back-from-month-ops',async function(){
+      home0();pSub='months';render();
+      document.querySelector('[data-a=mopen]').click();
+      var d=document.querySelector('[data-a=rday]');if(!d)throw new Error('no day row inside the month');
+      d.click();if(!pRangeDay)throw new Error('the day inside the month did not open');
+      window.__androidBack();
+      if(pSub!='mview'||pRangeDay)throw new Error('phone back from a day inside a month did not land on the month days');
+      if(!document.querySelector('[data-a=rday]'))throw new Error('the month days are gone');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from the month days did not land on الأرباح');
+    });
+    await step('back-from-week-days',async function(){
+      home0();pSub='weeks';render();
+      var r=document.querySelector('[data-a=wopen]');if(!r)throw new Error('no week row');
+      r.click();if(pSub!='wview')throw new Error('the week did not open');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from a week did not land on الأرباح');
+    });
+    await step('back-from-week-ops',async function(){
+      home0();pSub='weeks';render();
+      document.querySelector('[data-a=wopen]').click();
+      var d=document.querySelector('[data-a=rday]');if(!d)throw new Error('no day row inside the week');
+      d.click();if(!pRangeDay)throw new Error('the day inside the week did not open');
+      window.__androidBack();
+      if(pSub!='wview'||pRangeDay)throw new Error('phone back from a day inside a week did not land on the week days');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from the week days did not land on الأرباح');
+    });
+    await step('back-from-days-list-day',async function(){
+      home0();pSub='days';render();
+      var d=document.querySelector('[data-a=daysel]');if(!d)throw new Error('no day row in أيام');
+      d.click();if(!dayInline)throw new Error('the day in أيام did not open');
+      window.__androidBack();
+      if(pSub!='days'||dayInline)throw new Error('phone back from a day opened from أيام did not land on the أيام list');
+      if(!document.querySelector('[data-a=daysel]'))throw new Error('the أيام list is gone');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from the أيام list did not land on الأرباح');
+    });
     await step('days-open',async function(){
       tab='cust';cur='P';pSub='';dayInline=false;view='act';pDay=null;pQ='';selMode=false;sel={};render();
       click('[data-a=psub][data-v=more]');

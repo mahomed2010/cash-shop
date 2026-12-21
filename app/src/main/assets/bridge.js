@@ -88,6 +88,54 @@
 
       if (typeof menuOpen !== 'undefined' && menuOpen) { menuOpen = false; window.pendingAnim = 'back'; render(); return true; }
 
+      // شاشات الأرباح: الرجوع خطوة خطوة لحد الأرباح نفسها، مش للرئيسية
+      if (typeof dayInline !== 'undefined' && dayInline) {
+        var _fromDays = (typeof pFromDays !== 'undefined' && pFromDays);
+        var _dk = (typeof dayK !== 'undefined' && dayK) ? dayK : dkey(Date.now());
+        var _touched = (typeof dayTouched !== 'undefined' && dayTouched);
+        dayInline = false;
+        if (typeof pFromDays !== 'undefined') pFromDays = false;
+        if (typeof dayTouched !== 'undefined') dayTouched = false;
+        if (typeof dayEdit !== 'undefined') dayEdit = null;
+        if (_fromDays && typeof pSub !== 'undefined') pSub = 'days';
+        window.pendingAnim = 'back';
+        render();
+        if (_touched) {
+          try { var _tot = daySum(_dk); if (_tot > 0) showOk({kind: 'gave', a: _tot, ts: Date.now(), title: 'ربح اليوم', cat: dkeyLabel(_dk)}); } catch (e2) {}
+        }
+        return true;
+      }
+
+      if (typeof pRangeDay !== 'undefined' && pRangeDay) {
+        pRangeDay = null;
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+
+      if (typeof pSub !== 'undefined' && pSub) {
+        pSub = '';
+        if (typeof view !== 'undefined') view = 'act';
+        if (typeof pDay !== 'undefined') pDay = null;
+        if (typeof pQ !== 'undefined') pQ = '';
+        if (typeof selMode !== 'undefined') selMode = false;
+        if (typeof sel !== 'undefined') sel = {};
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+
+      if ((typeof pDay !== 'undefined' && pDay) || (typeof pQ !== 'undefined' && pQ) ||
+          (typeof selMode !== 'undefined' && selMode)) {
+        if (typeof pDay !== 'undefined') pDay = null;
+        if (typeof pQ !== 'undefined') pQ = '';
+        if (typeof selMode !== 'undefined') selMode = false;
+        if (typeof sel !== 'undefined') sel = {};
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+
       if (typeof tab !== 'undefined' && tab !== 'home' && tab !== 'profit' &&
           typeof cur !== 'undefined' && cur) { cur = 0; window.pendingAnim = 'back'; render(); return true; }
 

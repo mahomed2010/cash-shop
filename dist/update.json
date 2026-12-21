@@ -1,8 +1,8 @@
 {
-  "versionCode": 72,
-  "versionName": "72",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v72.apk",
-  "sha256": "7e4f9c78b0b168998948bdc2b55b8ff4469495c4b1a366b6938ccfcaf7e915a3",
-  "size": 2675366,
-  "note": "الشهور والأسابيع بقت بتتفتح: تدوس على الشهر تشوف أيامه كل يوم بربحه ومصاريفه وصافيه، وتدوس على اليوم تشوف كل حركاته بتاريخها ووقتها ومبلغها. ونفس الحكاية للأسبوع."
+  "versionCode": 73,
+  "versionName": "73",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v73.apk",
+  "sha256": "377782b2aa72fca3c08828417b3f2e7b4b7d7dac9f8e60ce16a6948613eaa157",
+  "size": 2675864,
+  "note": "زرار الرجوع في الموبايل بقى يرجعك للأرباح مش للرئيسية: من ربح اليوم أو الشهور أو الأسابيع أو أيام أو الأرشيف، خطوة خطوة لحد الأرباح."
 }
