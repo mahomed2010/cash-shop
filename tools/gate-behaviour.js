@@ -635,10 +635,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var note=(src=='p')?obj.d:obj.n;
       if(note!=='مصروف معدل')throw new Error('the note did not save: '+note);
       if(dkey(obj.t)!==dkey(Date.now()))throw new Error('the date did not save');
-      function refDay(){var k=pToday(),s=0;xLedger().forEach(function(x){if(x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
+      function refDay(){var k=pToday(),s=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
       var afterDay=pTookOn(pToday());
       if(afterDay!==refDay())throw new Error('مصروف اليوم does not match the data after the edit');
-      if(afterDay!==beforeDay-(oldDay?oldA:0)+newA)throw new Error('مصروف اليوم did not recalc: expected '+(beforeDay-(oldDay?oldA:0)+newA)+' got '+afterDay);
+      if(src=='p'&&afterDay!==beforeDay-(oldDay?oldA:0)+newA)throw new Error('مصروف اليوم did not recalc: expected '+(beforeDay-(oldDay?oldA:0)+newA)+' got '+afterDay);
       pSub='expcat';xCat=newC;xPer='year';render();
       var el=document.getElementById('xtot'),want=f(sumC(newC));
       if(!el||el.textContent.trim()!==want)throw new Error('the '+newC+' total did not recalc: expected '+want+' got '+(el?el.textContent.trim():'none'));
@@ -657,36 +657,48 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var el2=document.getElementById('xtot'),want2=f(sumC(newC));
       if(!el2||el2.textContent.trim()!==want2)throw new Error('the total did not drop after the delete: expected '+want2+' got '+(el2?el2.textContent.trim():'none'));
       if(pTookOn(pToday())!==refDay())throw new Error('مصروف اليوم does not match the data after the delete');
-      if(pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
+      if(src=='p'&&pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
       pSub='';xPer='month';render();
     });
-    await step('ledger-merged',async function(){
-      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pStat=null;pStatFrom='';pRangeDay=null;pOpenAct=true;pOpenArch=true;render();
-      if(!S.exp||!S.exp.length)throw new Error('the seed has no المصروفات rows');
-      var e0=S.exp[0],wasT=e0.t;e0.t=Date.now();
+    await step('expense-buckets',async function(){
+      var k=dkey(Date.now()),AMT=135;
+      var profitTook=(S.profit.e||[]).filter(function(x){return !x.arch&&x.k=='took'&&dkey(x.t)==k}).reduce(function(a,x){return a+x.a},0);
+      var e0={n:'علاج',a:AMT,t:Date.now(),cat:'حر'};
+      S.exp.push(e0);
+      function no(txt,where){if(profitTook!==AMT&&String(txt).indexOf(f(AMT))>=0)throw new Error(where+' is showing the علاج expense');}
       try{
-        var today=dkey(Date.now());
-        var dayMerged=xLedger().filter(function(x){return !x.arch&&dkey(x.t)==today});
-        var expInDay=dayMerged.filter(function(x){return x.__exp}).length;
-        if(!expInDay)throw new Error('the merged day list has no المصروفات row');
-        pDay=today;pQ='';render();
-        var rows=document.querySelectorAll('#app [data-a=xedit]');
-        if(!rows.length)throw new Error('no المصروفات row inside the أرباح list');
-        if(rows[0].hasAttribute('data-e'))throw new Error('a المصروفات row is carrying a ledger id');
-        var head=document.getElementById('app').textContent||'';
-        if(head.indexOf('('+dayMerged.length+')')<0)throw new Error('the list count is not the merged count: expected '+dayMerged.length);
-        var g=0,k=0;dayMerged.forEach(function(x){if(x.k=='gave')g+=x.a;else k+=x.a});
-        if(head.indexOf(f(g-k))<0)throw new Error('the card total does not equal the merged net: '+f(g-k));
-        var key=rows[0].dataset.v,it=xFind(key);
-        if(!it)throw new Error('the merged row key does not resolve to an expense');
-        rows[0].click();
-        if(!document.getElementById('a'))throw new Error('tapping a المصروفات row did not open the edit sheet');
-        var cx=document.getElementById('x');if(cx)cx.click();
-        if(document.getElementById('sheet').innerHTML.trim()!=='')throw new Error('the sheet did not close');
-      }finally{e0.t=wasT}
-      pDay=null;view='arch';pSub='';render();
-      if(document.querySelectorAll('#app [data-a=xedit]').length)throw new Error('المصروفات rows are showing inside الأرشيف');
-      view='act';selMode=false;sel={};pDay=null;pQ='';pSub='';render();
+        if(pTookOn(k)!==profitTook)throw new Error('مصروف اليوم counted a المصروفات-screen expense');
+        pStat=k;render();
+        var st=document.getElementById('app').textContent||'';
+        no(st,'كشف اليوم');
+        if(st.indexOf(f(daySum(k)-profitTook))<0)throw new Error('صافي اليوم is wrong on the statement');
+        pStat=null;
+        tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;render();
+        var hm=document.getElementById('app').textContent||'';
+        no(hm,'ملخص الأرباح');
+        if(hm.indexOf(f(profitTook))<0)throw new Error('مصروف اليوم is not the profit-ledger total');
+        pSub='days';render();no(document.getElementById('app').textContent||'','الأيام');
+        pSub='weeks';render();no(document.getElementById('app').textContent||'','الأسابيع');
+        pSub='months';render();no(document.getElementById('app').textContent||'','الشهور');
+        pSub='totals';render();no(document.getElementById('app').textContent||'','الإجماليات');
+        pSub='';pDay=k;render();
+        if(document.querySelectorAll('#app [data-a=xedit]').length)throw new Error('المصروفات rows are inside the أرباح list');
+        pDay=null;render();
+        var n0=new Date(),s0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
+        pSub='expcat';xCat='حر';xPer='today';xPick='';XCM=null;render();
+        var xt=document.getElementById('xtot');
+        var wantH=f(xAll().filter(function(x){return x.c=='حر'&&x.t>=s0&&x.t<s0+86400000}).reduce(function(a,x){return a+x.a},0));
+        if(!xt||xt.textContent.trim()!==wantH)throw new Error('المصروفات does not carry the علاج expense in its total');
+        if((document.getElementById('app').textContent||'').indexOf('علاج')<0)throw new Error('the علاج row is missing from المصروفات');
+        var cash0=cashNow();
+        e0.a=AMT+65;
+        if(cashNow()!==cash0-65)throw new Error('النقدية did not follow the المصروفات edit');
+        e0.a=AMT;
+        pSub='';render();
+      }finally{
+        var ix=S.exp.indexOf(e0);if(ix>=0)S.exp.splice(ix,1);
+        pSub='';pStat=null;pDay=null;view='act';render();
+      }
     });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
@@ -952,7 +964,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(pStat!=k)throw new Error('the figure did not open the day statement');
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('مصاريف اليوم')<0)throw new Error('no مصاريف اليوم block on the statement');
-      var took=xLedger().filter(function(x){return x.k=='took'&&dkey(x.t)==k});
+      var took=(S.profit.e||[]).filter(function(x){return !x.arch&&x.k=='took'&&dkey(x.t)==k});
       if(!took.length)throw new Error('the day has no expenses to show');
       var ts=0;took.forEach(function(x){ts+=x.a});
       if(t.indexOf(f(-ts))<0)throw new Error('the expenses total is missing: '+f(-ts));

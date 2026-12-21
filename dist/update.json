@@ -1,8 +1,8 @@
 {
-  "versionCode": 80,
-  "versionName": "80",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v80.apk",
-  "sha256": "81f70e33424b89d24e4fccdd4e97392387a447e7496608b096ab21bf04d3c3fc",
-  "size": 2686130,
-  "note": "حركات شاشة المصاريف بقت ظاهرة جوه ليستة حركات الأرباح كمان، بنفس الترتيب الزمني وببندها، والضغط عليها بيفتح نفس شيت التعديل والحذف. الليستة والأرقام اللي فوقها بقوا رقم واحد."
+  "versionCode": 81,
+  "versionName": "81",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v81.apk",
+  "sha256": "aff0b0b270bc4164c3fb321b2a771339de75ec00c7d8f279f7194715e5d99390",
+  "size": 2685932,
+  "note": "رجوع للمصروفين منفصلين: مصاريف الأرباح تخصم من الربح بس، ومصاريف شاشة المصاريف بتخصم من رأس المال بس ومش بتلمس الربح ولا صافي اليوم. التعديل والحذف شغالين في الاتنين."
 }
