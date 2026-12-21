@@ -77,6 +77,9 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
     var reportsOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var profitsArchived by remember { mutableStateOf(false) }
+    var periodScreen by remember { mutableStateOf<String?>(null) }
+    var periodScope by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var openDay by remember { mutableStateOf<String?>(null) }
     var statementId by remember { mutableStateOf<Long?>(null) }
 
     // المصاريف
@@ -87,7 +90,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
     val anySheet = message != null || flow != null || menuLine != null || editLine != null || addingLine ||
         importing || addingExpense || editExpense != null || settingsOpen
 
-    BackHandler(enabled = anySheet || openLine != null || openCustomer != null || dayOpen || entryKind != null || expensesOpen || reportsOpen || statementId != null) {
+    BackHandler(enabled = anySheet || openLine != null || openCustomer != null || dayOpen || entryKind != null || expensesOpen || reportsOpen || statementId != null || periodScreen != null) {
         when {
             message != null -> message = null
             flow != null -> flow = null
@@ -101,7 +104,8 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
             statementId != null -> statementId = null
             reportsOpen -> reportsOpen = false
             settingsOpen -> settingsOpen = false
-            dayOpen -> dayOpen = false
+            dayOpen -> { dayOpen = false; openDay = null }
+            periodScreen != null -> { if (periodScope != null) periodScope = null else periodScreen = null }
             openLine != null -> openLine = null
             expensesOpen -> expensesOpen = false
             else -> openCustomer = null
@@ -116,10 +120,50 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
             when {
                 statementId != null -> StatementScreen(state, statementId!!) { statementId = null }
                 reportsOpen -> ReportsScreen(state, onBack = { reportsOpen = false }, onOpen = { statementId = it.id })
+                periodScreen == "months" -> ProfitPeriodScreen(
+                    title = "شهور",
+                    sub = "إجمالي كل شهر وصافي كل شهر",
+                    rows = ProfitLedger.months(state),
+                    emptyText = "مفيش بيانات.",
+                    onBack = { periodScreen = null }
+                ) { r -> periodScope = "month" to r.key }
+                periodScreen == "weeks" -> ProfitPeriodScreen(
+                    title = "أسابيع",
+                    sub = "إجمالي الأسبوع وصافي الأسبوع",
+                    rows = ProfitLedger.weeks(state),
+                    emptyText = "مفيش بيانات.",
+                    onBack = { periodScreen = null }
+                ) { r -> periodScope = "week" to r.key }
+                periodScreen == "days" -> {
+                    val sc = periodScope
+                    val allDays = ProfitLedger.days(state)
+                    val rows = if (sc == null) allDays else allDays.filter { row ->
+                        if (sc.first == "month") {
+                            row.key.startsWith(sc.second + "-")
+                        } else {
+                            val start = sc.second.toLongOrNull() ?: 0L
+                            val t = Profit.dayStamp(row.key)
+                            t >= start && t < start + 7L * 86_400_000L
+                        }
+                    }
+                    val title = when {
+                        sc == null -> "أيام"
+                        sc.first == "month" -> ProfitLedger.monthLabel(sc.second)
+                        else -> ProfitLedger.weekLabel(sc.second)
+                    }
+                    ProfitPeriodScreen(
+                        title = title,
+                        sub = "ربح وخصم وصافي كل يوم",
+                        rows = rows,
+                        emptyText = "مفيش بيانات.",
+                        onBack = { if (periodScope != null) periodScope = null else periodScreen = null }
+                    ) { r -> openDay = r.key; dayOpen = true }
+                }
+                periodScreen == "totals" -> TotalsScreen(state) { periodScreen = null }
                 dayOpen -> DayScreen(
                     state = state,
-                    initialDay = Profit.dayKey(System.currentTimeMillis()),
-                    onBack = { dayOpen = false },
+                    initialDay = openDay ?: Profit.dayKey(System.currentTimeMillis()),
+                    onBack = { dayOpen = false; openDay = null },
                     onSetItems = { day, items ->
                         val days = state.days.toMutableMap()
                         days[day] = DayRec(items)
@@ -167,10 +211,10 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
                             "reports" -> reportsOpen = true
                             "settings" -> settingsOpen = true
                             "arch" -> { profitsArchived = true; tab = TAB_PROFITS }
-                            "months" -> message = "شاشة الشهور جاية في التحديث الجاي."
-                            "weeks" -> message = "شاشة الأسابيع جاية في التحديث الجاي."
-                            "days" -> message = "شاشة الأيام جاية في التحديث الجاي."
-                            "totals" -> message = "شاشة الإجماليات جاية في التحديث الجاي."
+                            "months" -> { periodScope = null; periodScreen = "months" }
+                            "weeks" -> { periodScope = null; periodScreen = "weeks" }
+                            "days" -> { periodScope = null; periodScreen = "days" }
+                            "totals" -> { periodScope = null; periodScreen = "totals" }
                             "profitrep" -> message = "تقرير الأرباح PDF جاي في التحديث الجاي."
                         }
                     }

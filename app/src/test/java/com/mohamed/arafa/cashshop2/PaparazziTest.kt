@@ -193,6 +193,38 @@ class PaparazziTest {
     }
 
     @Test
+    fun monthsM9() {
+        val st = seed()
+        paparazzi.snapshot(name = "m9-months") {
+            ProfitPeriodScreen("شهور", "إجمالي كل شهر وصافي كل شهر", ProfitLedger.months(st), "مفيش بيانات.", {}) {}
+        }
+    }
+
+    @Test
+    fun weeksM9() {
+        val st = seed()
+        paparazzi.snapshot(name = "m9-weeks") {
+            ProfitPeriodScreen("أسابيع", "إجمالي الأسبوع وصافي الأسبوع", ProfitLedger.weeks(st), "مفيش بيانات.", {}) {}
+        }
+    }
+
+    @Test
+    fun daysM9() {
+        val st = seed()
+        paparazzi.snapshot(name = "m9-days") {
+            ProfitPeriodScreen("أيام", "ربح وخصم وصافي كل يوم", ProfitLedger.days(st), "مفيش بيانات.", {}) {}
+        }
+    }
+
+    @Test
+    fun totalsM9() {
+        val st = seed()
+        val one = st.profit.firstOrNull()
+        val withArchive = if (one != null) Profit.setArchived(st, setOf(one.id), true) else st
+        paparazzi.snapshot(name = "m9-totals") { TotalsScreen(withArchive) {} }
+    }
+
+    @Test
     fun profitsArchiveM8() {
         val st = seed()
         val one = st.profit.firstOrNull()
