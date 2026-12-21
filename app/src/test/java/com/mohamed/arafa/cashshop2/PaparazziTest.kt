@@ -193,6 +193,16 @@ class PaparazziTest {
     }
 
     @Test
+    fun profitsArchiveM8() {
+        val st = seed()
+        val one = st.profit.firstOrNull()
+        val arch = if (one != null) Profit.setArchived(st, setOf(one.id), true) else st
+        paparazzi.snapshot(name = "m8-profits-archive") {
+            ProfitsScreen(arch, {}, {}, {}, {}, startArchived = true)
+        }
+    }
+
+    @Test
     fun moreM7() {
         paparazzi.snapshot(name = "m7-more") { App(seed(), {}, TAB_MORE) }
     }

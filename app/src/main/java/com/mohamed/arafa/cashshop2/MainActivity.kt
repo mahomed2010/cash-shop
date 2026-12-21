@@ -76,6 +76,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
     var message by remember { mutableStateOf<String?>(null) }
     var reportsOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var profitsArchived by remember { mutableStateOf(false) }
     var statementId by remember { mutableStateOf<Long?>(null) }
 
     // المصاريف
@@ -165,7 +166,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
                             "expcats" -> expensesOpen = true
                             "reports" -> reportsOpen = true
                             "settings" -> settingsOpen = true
-                            "arch" -> message = "أرشيف الأرباح جاي في التحديث الجاي."
+                            "arch" -> { profitsArchived = true; tab = TAB_PROFITS }
                             "months" -> message = "شاشة الشهور جاية في التحديث الجاي."
                             "weeks" -> message = "شاشة الأسابيع جاية في التحديث الجاي."
                             "days" -> message = "شاشة الأيام جاية في التحديث الجاي."
@@ -194,7 +195,12 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
                     onOpenDay = { dayOpen = true },
                     onAddEntry = { entryKind = it },
                     onOpenEntry = { },
-                    onOpenExpenses = { expensesOpen = true }
+                    onOpenExpenses = { expensesOpen = true },
+                    startArchived = profitsArchived,
+                    onArchive = { ids -> onChange(Profit.setArchived(state, ids, true)) },
+                    onRestore = { ids -> onChange(Profit.setArchived(state, ids, false)) },
+                    onRestoreAll = { onChange(Profit.restoreAll(state)) },
+                    onDelete = { ids -> onChange(Profit.delete(state, ids)) }
                 )
             }
 
@@ -331,7 +337,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
             if (msg != null) MessageDialog(msg) { message = null }
         }
 
-        BottomBar(tab) { tab = it; openCustomer = null; openLine = null; dayOpen = false; showArchive = false; expensesOpen = false }
+        BottomBar(tab) { tab = it; openCustomer = null; openLine = null; dayOpen = false; showArchive = false; expensesOpen = false; if (it != TAB_PROFITS) profitsArchived = false }
     }
 }
 

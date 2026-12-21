@@ -70,6 +70,16 @@ object Profit {
 
     fun net(entries: List<ProfitEntry>): Double = gave(entries) - took(entries)
 
+    /** Archive / restore / delete movements, exactly like the current app's archive actions. */
+    fun setArchived(state: State, ids: Set<Long>, archived: Boolean): State =
+        state.copy(profit = state.profit.map { if (it.id in ids) it.copy(archived = archived) else it })
+
+    fun restoreAll(state: State): State =
+        state.copy(profit = state.profit.map { if (it.archived) it.copy(archived = false) else it })
+
+    fun delete(state: State, ids: Set<Long>): State =
+        state.copy(profit = state.profit.filterNot { it.id in ids })
+
     /** The single ledger line that carries a day's total, or null. */
     fun dayLine(state: State, key: String): ProfitEntry? = state.profit.firstOrNull { it.day == key }
 
@@ -85,6 +95,8 @@ object Profit {
             if (ix >= 0) out.removeAt(ix)
             return out
         }
+        // the owner archived this day's line on purpose: leave it archived
+        if (ix >= 0 && out[ix].archived) return out
         val label = "ربح يوم " + dayLabel(key)
         if (ix >= 0) {
             out[ix] = out[ix].copy(amount = total, note = label, time = dayStamp(key))

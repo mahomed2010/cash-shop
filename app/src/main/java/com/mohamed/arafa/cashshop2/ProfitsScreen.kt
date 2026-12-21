@@ -44,9 +44,16 @@ fun ProfitsScreen(
     onOpenDay: () -> Unit,
     onAddEntry: (String) -> Unit,   // "gave" | "took"
     onOpenEntry: (ProfitEntry) -> Unit,
-    onOpenExpenses: () -> Unit = {}
+    onOpenExpenses: () -> Unit = {},
+    startArchived: Boolean = false,
+    onArchive: (Set<Long>) -> Unit = {},
+    onRestore: (Set<Long>) -> Unit = {},
+    onRestoreAll: () -> Unit = {},
+    onDelete: (Set<Long>) -> Unit = {}
 ) {
-    var archived by remember { mutableStateOf(false) }
+    var archived by remember { mutableStateOf(startArchived) }
+    var selectMode by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(emptySet<Long>()) }
     var calOpen by remember { mutableStateOf(false) }
     var dayKey by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -80,7 +87,8 @@ fun ProfitsScreen(
     val monthGave = Profit.gave(monthEntries)
     val monthTook = Profit.took(monthEntries)
 
-    Surface(color = Palette.bg, modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+    Surface(color = Palette.bg, modifier = Modifier.fillMaxWidth().weight(1f)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Dimens.screenPad, end = Dimens.screenPad, bottom = 96.dp)
@@ -139,19 +147,86 @@ fun ProfitsScreen(
             }
 
             item {
-                Text(
-                    if (archived) "الأرشيف (${Fmt.num(visible.size.toDouble())})"
-                    else "معاملات (${Fmt.num(visible.size.toDouble())})",
-                    fontFamily = Naskh,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    color = Palette.sky,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 6.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (archived) "الأرشيف (${Fmt.num(visible.size.toDouble())})"
+                        else "معاملات (${Fmt.num(visible.size.toDouble())})",
+                        fontFamily = Naskh,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = Palette.sky,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (visible.isNotEmpty()) {
+                        Text(
+                            if (selectMode) "إلغاء التحديد" else "تحديد",
+                            fontFamily = Naskh, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Palette.sky,
+                            modifier = Modifier.clickable {
+                                selectMode = !selectMode
+                                selected = emptySet()
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (selectMode) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (archived) {
+                            BigButton("استرجاع المحدد (${selected.size})", Palette.sky, Palette.card, Modifier.weight(1f)) {
+                                if (selected.isNotEmpty()) {
+                                    onRestore(selected)
+                                    selected = emptySet()
+                                    selectMode = false
+                                }
+                            }
+                        } else {
+                            BigButton("أرشفة المحدد (${selected.size})", Palette.sky, Palette.card, Modifier.weight(1f)) {
+                                if (selected.isNotEmpty()) {
+                                    onArchive(selected)
+                                    selected = emptySet()
+                                    selectMode = false
+                                }
+                            }
+                        }
+                        BigButton("حذف (${selected.size})", Palette.bad, Palette.card, Modifier.weight(0.7f)) {
+                            if (selected.isNotEmpty()) {
+                                onDelete(selected)
+                                selected = emptySet()
+                                selectMode = false
+                            }
+                        }
+                    }
+                }
+                if (archived) {
+                    item {
+                        Text(
+                            "استرجاع الكل",
+                            fontFamily = Naskh, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Palette.sky,
+                            modifier = Modifier.padding(bottom = 8.dp).clickable {
+                                onRestoreAll()
+                                selectMode = false
+                            }
+                        )
+                    }
+                }
             }
 
             items(visible, key = { it.id }) { e ->
-                ProfitRow(e) { onOpenEntry(e) }
+                ProfitRow(e, selectMode, e.id in selected) {
+                    if (selectMode) {
+                        selected = if (e.id in selected) selected - e.id else selected + e.id
+                    } else {
+                        onOpenEntry(e)
+                    }
+                }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.line))
             }
 
@@ -178,6 +253,7 @@ fun ProfitsScreen(
     ) {
         BigButton("ربح", Palette.ok.copy(alpha = 0.15f), Palette.ok, Modifier.weight(1f)) { onAddEntry("gave") }
         BigButton("مصاريف", Palette.bad.copy(alpha = 0.12f), Palette.bad, Modifier.weight(1f)) { onAddEntry("took") }
+    }
     }
 }
 
@@ -439,7 +515,7 @@ private fun TotalsCard(net: Double, gave: Double, took: Double) {
 }
 
 @Composable
-private fun ProfitRow(e: ProfitEntry, onClick: () -> Unit) {
+private fun ProfitRow(e: ProfitEntry, selectMode: Boolean = false, checked: Boolean = false, onClick: () -> Unit) {
     val gave = e.kind == "gave"
     Row(
         modifier = Modifier
@@ -448,6 +524,13 @@ private fun ProfitRow(e: ProfitEntry, onClick: () -> Unit) {
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (selectMode) {
+            Text(
+                if (checked) "\u2611" else "\u2610",
+                fontFamily = CairoFigures, fontSize = 20.sp, color = Palette.sky,
+                modifier = Modifier.padding(end = 10.dp)
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(Fmt.stamp(e.time), fontFamily = CairoFigures, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Palette.ink)
             Text(
