@@ -475,6 +475,74 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(wb.textContent.indexOf('الأسبوع')<0)throw new Error('the week share button has no week label');
       pSub='';render();
     });
+    await step('expense-cats',async function(){
+      var NAMES=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'];
+      function catKey(q){q=String(q||'').trim()||'حر';if(q.indexOf('فودافون كاش')>-1)return 'مصاريف فودافون كاش';return NAMES.indexOf(q)>-1?q:'حر'}
+      function src(){var out=[];((S.profit&&S.profit.e)||[]).forEach(function(x){if(x.arch||x.k!='took')return;out.push({t:x.t,a:x.a,c:catKey(x.cat)})});(S.exp||[]).forEach(function(e){out.push({t:e.t,a:e.a,c:catKey(e.cat)})});return out}
+      function refSum(cat,from,to){return src().filter(function(x){return x.c==cat&&x.t>=from&&x.t<to}).reduce(function(a,x){return a+x.a},0)}
+      home0();
+      pSub='more';render();
+      var ar=document.querySelector('[data-a=psub][data-v=arch]');
+      if(!ar)throw new Error('الأرشيف row went missing');
+      var mr=document.querySelector('[data-a=psub][data-v=expcats]');
+      if(!mr)throw new Error('no المصروفات row in the الأرباح second-level list');
+      if(mr.textContent.indexOf('المصروفات')<0)throw new Error('the new row has no المصروفات label');
+      if(!(mr.getBoundingClientRect().top>ar.getBoundingClientRect().top))throw new Error('المصروفات is not beside/under الأرشيف');
+      mr.click();
+      if(pSub!=='expcats')throw new Error('المصروفات did not open');
+      var rows=document.querySelectorAll('[data-a=xopen]');
+      if(rows.length!==7)throw new Error('expected 7 categories, got '+rows.length);
+      var all=src();
+      NAMES.forEach(function(nm,i){
+        if(rows[i].textContent.indexOf(nm)<0)throw new Error('category row '+i+' is not '+nm);
+        var w=f(all.filter(function(x){return x.c==nm}).reduce(function(a,x){return a+x.a},0));
+        if(rows[i].textContent.indexOf(w)<0)throw new Error('wrong total for '+nm+': expected '+w);
+      });
+      var gtot=f(all.reduce(function(a,x){return a+x.a},0));
+      if(document.getElementById('app').textContent.indexOf(gtot)<0)throw new Error('wrong grand total: '+gtot);
+      rows[0].click();
+      if(pSub!=='expcat')throw new Error('the category did not open');
+      if(xCat!=='تسييل')throw new Error('opened the wrong category');
+      var n0=new Date(),s0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
+      var m0=new Date(n0.getFullYear(),n0.getMonth(),1).getTime(),m1=new Date(n0.getFullYear(),n0.getMonth()+1,1).getTime();
+      var y0=new Date(n0.getFullYear(),0,1).getTime(),y1=new Date(n0.getFullYear()+1,0,1).getTime();
+      var w0=new Date(pWeekStart(Date.now()));
+      var cases=[['today',s0,s0+86400000],['week',w0.getTime(),w0.getTime()+7*86400000],['month',m0,m1],['year',y0,y1]];
+      for(var ci=0;ci<cases.length;ci++){
+        var c=cases[ci];
+        click('[data-a=xper][data-v='+c[0]+']');
+        if(xPer!==c[0])throw new Error('the '+c[0]+' chip did not apply');
+        var el=document.getElementById('xtot');
+        if(!el)throw new Error('no period total on the category screen');
+        var want=f(refSum('تسييل',c[1],c[2]));
+        if(el.textContent.trim()!==want)throw new Error(c[0]+' total: expected '+want+' got '+el.textContent.trim());
+        var wantN=src().filter(function(x){return x.c=='تسييل'&&x.t>=c[1]&&x.t<c[2]}).length;
+        if((document.getElementById('app').textContent||'').indexOf(wantN+' حركة')<0&&(document.getElementById('app').textContent||'').indexOf(wantN+' حركات')<0)throw new Error(c[0]+' count line is wrong, expected '+wantN);
+      }
+      click('[data-a=xper][data-v=custom]');
+      if(xPer!=='custom')throw new Error('the فترة أحددها chip did not apply');
+      if(!document.querySelector('[data-a=xpick][data-v=from]')||!document.querySelector('[data-a=xpick][data-v=to]'))throw new Error('no من/إلى buttons in the custom period');
+      click('[data-a=xpick][data-v=from]');
+      if(!document.querySelector('[data-a=xday]'))throw new Error('the calendar did not open');
+      click('[data-a=xcal][data-v=prev]');click('[data-a=xcal][data-v=next]');
+      click('[data-a=xday][data-v="1"]');
+      if(xPick!=='to')throw new Error('picking من did not move on to إلى');
+      if(xFrom!==(n0.getFullYear()+'-'+pad2(n0.getMonth()+1)+'-01'))throw new Error('من did not take the first of the month, got '+xFrom);
+      click('[data-a=xday][data-v="28"]');
+      if(xPick!=='')throw new Error('the picker did not close after إلى');
+      if(xTo!==(n0.getFullYear()+'-'+pad2(n0.getMonth()+1)+'-28'))throw new Error('إلى did not take day 28, got '+xTo);
+      var wf=f(refSum('تسييل',m0,m0+27*86400000));
+      var el2=document.getElementById('xtot');
+      if(!el2||el2.textContent.trim()!==wf)throw new Error('custom period total: expected '+wf+' got '+(el2?el2.textContent.trim():'none'));
+      click('[data-a=xback]');
+      if(pSub!=='expcats')throw new Error('back from the category did not land on المصروفات');
+      pSub='expcat';xCat='حر';render();
+      window.__androidBack();
+      if(pSub!=='expcats')throw new Error('phone back from the category did not land on المصروفات');
+      window.__androidBack();
+      if(!atSummary())throw new Error('phone back from المصروفات did not land on الأرباح');
+      pSub='';xPer='month';xPick='';XCM=null;render();
+    });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
       window.__androidBack();

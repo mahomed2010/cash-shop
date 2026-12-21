@@ -122,6 +122,15 @@
         return true;
       }
 
+      // المصروفات بالصنف (v76): من صنف لشاشة المصروفات، ومنها للأرباح
+      if (typeof pSub !== 'undefined' && pSub === 'expcat') {
+        if (typeof xPick !== 'undefined' && xPick) { xPick = ''; if (typeof XCM !== 'undefined') { XCM = null; } window.pendingAnim = 'back'; render(); return true; }
+        pSub = 'expcats';
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+
       if (typeof pSub !== 'undefined' && pSub) {
         pSub = '';
         if (typeof view !== 'undefined') view = 'act';
