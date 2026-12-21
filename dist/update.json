@@ -1,8 +1,8 @@
 {
-  "versionCode": 77,
-  "versionName": "77",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v77.apk",
-  "sha256": "f156efba59dda4b1de741f2617162d50d7ae864dc2dff6b1ad9bfcd035e57a08",
-  "size": 2685029,
-  "note": "مشاركة في كل قايمة: المصروفات، كل بند بالفترة اللي مختارها، الأرشيف، الشهور، الأسابيع، الأيام، والإجماليات. كل واحدة بتطلع PDF بنفس شكل كشف العميل وبتفتح شير الموبايل."
+  "versionCode": 78,
+  "versionName": "78",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v78.apk",
+  "sha256": "2b648a70cbfa7ed1dbc6472741832190a597e4c36f90c23061aca7d6ab59a0cc",
+  "size": 2685933,
+  "note": "تعديل المصروف: اضغط على أي مصروف جوه بنده يفتح شيت تعديل — المبلغ والبند والبيان والتاريخ والوقت — وفيه حذف. الإجماليات كلها بتتعدل لوحدها، والمصروف لو اتغيّر بنده بيتنقل لبنده الجديد."
 }

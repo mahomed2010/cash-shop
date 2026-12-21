@@ -605,6 +605,61 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         pSub='';view='act';xPer='month';xPick='';XCM=null;render();
       }finally{window.pdfFromPages=orig}
     });
+    await step('expense-edit',async function(){
+      if(!xAll().length)throw new Error('the seed has no expenses to edit');
+      var yr=new Date().getFullYear(),y0=new Date(yr,0,1).getTime(),y1=new Date(yr+1,0,1).getTime();
+      function sumC(cat){return xAll().filter(function(x){return x.c==cat&&x.t>=y0&&x.t<y1}).reduce(function(a,x){return a+x.a},0)}
+      var first=xAll()[0];
+      pSub='expcat';xCat=first.c;xPer='year';xPick='';XCM=null;render();
+      var row=document.querySelector('[data-a=xedit]');
+      if(!row)throw new Error('the expense rows are not tappable');
+      var it=xFind(row.dataset.v);
+      if(!it)throw new Error('the row key does not resolve to an expense');
+      var obj=it.o,src=it.src,oldA=it.a,oldC=it.c,oldDay=dkey(it.t)==dkey(Date.now());
+      var newC=(oldC=='تسييل'?'حر':'تسييل'),newA=oldA+100;
+      row.click();
+      if(!document.getElementById('a'))throw new Error('the edit sheet did not open');
+      if(!document.getElementById('cat'))throw new Error('the sheet has no category field');
+      if(!document.getElementById('n'))throw new Error('the sheet has no note field');
+      if(!document.getElementById('w'))throw new Error('the sheet has no date field');
+      if(!document.getElementById('xdel'))throw new Error('the sheet has no delete');
+      var beforeDay=pTookOn(pToday());
+      document.getElementById('a').value=String(newA);
+      document.getElementById('cat').value=newC;
+      document.getElementById('n').value='مصروف معدل';
+      document.getElementById('w').value=dkey(Date.now());
+      document.querySelector('#sheet form').requestSubmit();
+      await P();
+      if(+obj.a!==newA)throw new Error('the amount did not save: '+obj.a);
+      if(obj.cat!==newC)throw new Error('the category did not save: '+obj.cat);
+      var note=(src=='p')?obj.d:obj.n;
+      if(note!=='مصروف معدل')throw new Error('the note did not save: '+note);
+      if(dkey(obj.t)!==dkey(Date.now()))throw new Error('the date did not save');
+      function refDay(){var k=pToday(),s=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
+      var afterDay=pTookOn(pToday());
+      if(afterDay!==refDay())throw new Error('مصروف اليوم does not match the data after the edit');
+      if(src=='p'&&afterDay!==beforeDay-(oldDay?oldA:0)+newA)throw new Error('مصروف اليوم did not recalc: expected '+(beforeDay-(oldDay?oldA:0)+newA)+' got '+afterDay);
+      pSub='expcat';xCat=newC;xPer='year';render();
+      var el=document.getElementById('xtot'),want=f(sumC(newC));
+      if(!el||el.textContent.trim()!==want)throw new Error('the '+newC+' total did not recalc: expected '+want+' got '+(el?el.textContent.trim():'none'));
+      var rows=[].slice.call(document.querySelectorAll('[data-a=xedit]')),target=null;
+      for(var i=0;i<rows.length;i++){var it2=xFind(rows[i].dataset.v);if(it2&&it2.o===obj){target=rows[i];break}}
+      if(!target)throw new Error('the edited expense is not in its new category');
+      target.click();
+      var dl=document.getElementById('xdel');
+      if(!dl)throw new Error('no delete in the sheet');
+      dl.click();
+      var cf=document.querySelector('#sheet form');
+      if(!cf)throw new Error('no delete confirmation');
+      cf.requestSubmit();
+      await P();
+      if(xAll().some(function(x){return x.o===obj}))throw new Error('the expense was not deleted');
+      var el2=document.getElementById('xtot'),want2=f(sumC(newC));
+      if(!el2||el2.textContent.trim()!==want2)throw new Error('the total did not drop after the delete: expected '+want2+' got '+(el2?el2.textContent.trim():'none'));
+      if(pTookOn(pToday())!==refDay())throw new Error('مصروف اليوم does not match the data after the delete');
+      if(src=='p'&&pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
+      pSub='';xPer='month';render();
+    });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
       window.__androidBack();
