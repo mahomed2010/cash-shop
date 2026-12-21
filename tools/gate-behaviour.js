@@ -350,6 +350,96 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!dayInline)throw new Error('the door did not reopen the day page');
       if(!document.querySelector('[data-a=dayedit]'))throw new Error('the reopened day page has no edit controls');
     });
+    await step('months-drill',async function(){
+      tab='cust';cur='P';pSub='months';view='act';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pRangeDay=null;render();
+      var rows=document.querySelectorAll('[data-a=mopen]');
+      if(!rows.length)throw new Error('no month row is tappable');
+      var m=pAgg(),keys=Object.keys(m).sort().reverse(),k0=keys[0];
+      if(rows[0].dataset.v!=k0)throw new Error('months are not newest first: '+rows[0].dataset.v+' vs '+k0);
+      window.__mk=k0;window.__mg=m[k0].g;window.__mkk=m[k0].k;
+      rows[0].click();
+      if(pSub!='mview')throw new Error('tapping a month did not open it');
+      if(pRangeDay)throw new Error('a month should open on its days, not on one day');
+    });
+    await step('months-days-check',async function(){
+      var t=document.getElementById('app').textContent||'';
+      var q=window.__mk.split('-'),nm=MN[(+q[1])-1]+' '+q[0];
+      if(t.indexOf(nm)<0)throw new Error('the month name is missing: '+nm);
+      var net=window.__mg-window.__mkk;
+      if(t.indexOf(f(net))<0)throw new Error('the month net is missing at the top: '+f(net));
+      if(t.indexOf(f(window.__mg))<0)throw new Error('the month profit total is missing');
+      var ops=(S.profit.e||[]).filter(function(x){return !x.arch&&dkey(x.t).slice(0,7)==window.__mk});
+      var m={};ops.forEach(function(x){var k=dkey(x.t),d=m[k]||(m[k]={g:0,k:0});if(x.k=='gave')d.g+=x.a;else d.k+=x.a});
+      var keys=Object.keys(m).sort().reverse();
+      var rows=document.querySelectorAll('[data-a=rday]');
+      eq('days listed in the month',rows.length,keys.length);
+      if(rows[0].dataset.v!=keys[0])throw new Error('the month days are not newest first');
+      var d0=m[keys[0]];
+      if((rows[0].textContent||'').indexOf(f(d0.g-d0.k))<0)throw new Error('a day row has no net');
+      if((rows[0].textContent||'').indexOf(dayLabel(keys[0]))<0)throw new Error('a day row has no date');
+      window.__mday=keys[0];
+      rows[0].click();
+      if(!pRangeDay)throw new Error('tapping a day inside the month did not open its operations');
+    });
+    await step('months-ops-check',async function(){
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf(dayLabel(window.__mday))<0)throw new Error('the day is missing from the operations header');
+      var ops=(S.profit.e||[]).filter(function(x){return !x.arch&&dkey(x.t)==window.__mday}).sort(function(a,b){return b.t-a.t});
+      if(!ops.length)throw new Error('no operations on the day under test');
+      var g=0,k=0;ops.forEach(function(x){if(x.k=='gave')g+=x.a;else k+=x.a});
+      if(t.indexOf(f(g-k))<0)throw new Error('the day net is missing at the top: '+f(g-k));
+      ops.forEach(function(x){
+        if(t.indexOf(dayLabel(dkey(x.t))+' · '+pTime(x.t))<0)throw new Error('operation date and time missing: '+dayLabel(dkey(x.t))+' · '+pTime(x.t));
+        if(t.indexOf(f(x.a))<0)throw new Error('operation amount missing: '+f(x.a));
+      });
+      var first=ops[0];
+      if(t.indexOf(String(first.d||catOf(first)))<0)throw new Error('operation description missing: '+first.d);
+      click('[data-a=pbackr]');
+      if(pRangeDay)throw new Error('back from the operations did not return to the month days');
+      if(!document.querySelector('[data-a=rday]'))throw new Error('the month days are gone after back');
+      click('[data-a=pbackm]');
+      if(pSub!='months')throw new Error('back did not return to شهور');
+    });
+    await step('weeks-drill',async function(){
+      tab='cust';cur='P';pSub='weeks';view='act';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pRangeDay=null;render();
+      var rows=document.querySelectorAll('[data-a=wopen]');
+      if(!rows.length)throw new Error('no week row is tappable');
+      var m={};(S.profit.e||[]).forEach(function(x){if(x.arch)return;var k=pWeekStart(x.t),o=m[k]||(m[k]={g:0,k:0});if(x.k=='gave')o.g+=x.a;else o.k+=x.a});
+      var keys=Object.keys(m).map(Number).sort(function(a,b){return b-a}),k0=keys[0];
+      if(+rows[0].dataset.v!=k0)throw new Error('weeks are not newest first');
+      window.__wk=k0;window.__wg=m[k0].g;window.__wkk=m[k0].k;
+      rows[0].click();
+      if(pSub!='wview')throw new Error('tapping a week did not open it');
+      if(pRangeDay)throw new Error('a week should open on its days, not on one day');
+    });
+    await step('weeks-days-check',async function(){
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf(dayLabel(dkey(window.__wk))+' — '+dayLabel(dkey(window.__wk+6*86400000)))<0)throw new Error('the week range is missing from the header');
+      if(t.indexOf(f(window.__wg-window.__wkk))<0)throw new Error('the week net is missing at the top');
+      var ops=(S.profit.e||[]).filter(function(x){return !x.arch&&x.t>=window.__wk&&x.t<window.__wk+7*86400000});
+      var m={};ops.forEach(function(x){var k=dkey(x.t),d=m[k]||(m[k]={g:0,k:0});if(x.k=='gave')d.g+=x.a;else d.k+=x.a});
+      var keys=Object.keys(m).sort().reverse();
+      var rows=document.querySelectorAll('[data-a=rday]');
+      eq('days listed in the week',rows.length,keys.length);
+      if(rows[0].dataset.v!=keys[0])throw new Error('the week days are not newest first');
+      window.__wday=keys[0];
+      rows[0].click();
+      if(!pRangeDay)throw new Error('tapping a day inside the week did not open its operations');
+    });
+    await step('weeks-ops-check',async function(){
+      var t=document.getElementById('app').textContent||'';
+      var ops=(S.profit.e||[]).filter(function(x){return !x.arch&&dkey(x.t)==window.__wday}).sort(function(a,b){return b.t-a.t});
+      if(!ops.length)throw new Error('no operations on the day under test');
+      ops.forEach(function(x){
+        if(t.indexOf(dayLabel(dkey(x.t))+' · '+pTime(x.t))<0)throw new Error('operation date and time missing in the week: '+dayLabel(dkey(x.t))+' · '+pTime(x.t));
+        if(t.indexOf(f(x.a))<0)throw new Error('operation amount missing in the week: '+f(x.a));
+      });
+      click('[data-a=pbackr]');
+      if(pRangeDay)throw new Error('back from the operations did not return to the week days');
+      click('[data-a=pbackw]');
+      if(pSub!='weeks')throw new Error('back did not return to أسابيع');
+      pSub='';render();
+    });
     await step('days-open',async function(){
       tab='cust';cur='P';pSub='';dayInline=false;view='act';pDay=null;pQ='';selMode=false;sel={};render();
       click('[data-a=psub][data-v=more]');

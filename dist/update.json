@@ -1,8 +1,8 @@
 {
-  "versionCode": 71,
-  "versionName": "71",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v71.apk",
-  "sha256": "fa6a993f69c63f3133678f9f5fdfbf6472de5044208b436471e530b23e093507",
-  "size": 2674263,
-  "note": "ربح اليوم في الملخص بقى بيفتح سطور اليوم بضغطة، وكل سطر فيه وقته. وزرار «أيام» جديد جوه الأرشيف والشهور والأسابيع: كل يوم بربحه ومصاريفه وصافيه، وتدوس على اليوم تشوف سطوره."
+  "versionCode": 72,
+  "versionName": "72",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v72.apk",
+  "sha256": "7e4f9c78b0b168998948bdc2b55b8ff4469495c4b1a366b6938ccfcaf7e915a3",
+  "size": 2675366,
+  "note": "الشهور والأسابيع بقت بتتفتح: تدوس على الشهر تشوف أيامه كل يوم بربحه ومصاريفه وصافيه، وتدوس على اليوم تشوف كل حركاته بتاريخها ووقتها ومبلغها. ونفس الحكاية للأسبوع."
 }

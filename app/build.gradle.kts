@@ -13,8 +13,8 @@ android {
         applicationId = "com.mohamed.arafa.cashshop"
         minSdk = 23
         targetSdk = 34
-        versionCode = 71
-        versionName = "71"
+        versionCode = 72
+        versionName = "72"
     }
 
     buildTypes {
