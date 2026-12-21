@@ -1188,6 +1188,86 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!t||t.textContent.indexOf('تم الإرجاع')<0)throw new Error('no return confirmation');
       view='act';sel={};selMode=false;render();
     });
+    /* ===== v88: تعديل الخصم من الربح + البند تحت الاسم + تغيير التاريخ ===== */
+    await step('took-row-opens',async function(){
+      tab='cust';cur='P';pSub='';view='act';pDay=null;pQ='';selMode=false;sel={};render();
+      var took=(S.profit.e||[]).filter(function(x){return x.k=='took'&&!x.arch&&!x.day})[0];
+      if(!took)throw new Error('no took entry in the seed');
+      window.__tk={id:took.id,a:took.a,day:dkey(took.t)};
+      window.__days={oldDay:pTookOn(dkey(took.t)),newDay:null,grand:0};
+      (S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took')window.__days.grand+=x.a});
+      pStat=dkey(took.t);pStatFrom='days';render();
+      var btn=[].slice.call(document.querySelectorAll('[data-a=tooked]')).filter(function(b){return +b.dataset.v==took.id})[0];
+      if(!btn)throw new Error('the took row is not tappable');
+      if(btn.textContent.indexOf(catOf(took))<0)throw new Error('the بند is not shown under the name');
+      btn.click();
+      if(!document.querySelector('#sheet form'))throw new Error('no edit sheet for the took row');
+      if(!document.querySelector('#sheet input[name=w]'))throw new Error('no date field in the took sheet');
+      if(!document.querySelector('#sheet #pdel'))throw new Error('no delete button in the took sheet');
+    });
+    await step('took-edit-and-move-day',async function(){
+      var d=new Date();d.setDate(d.getDate()-2);
+      var p2=function(n){return (n<10?'0':'')+n};
+      var ds=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+      window.__days.newDay=pTookOn(ds);
+      window.__newDay=ds;
+      document.querySelector('#sheet input[name=a]').value=String(window.__tk.a+50);
+      document.querySelector('#sheet input[name=w]').value=ds;
+      document.querySelector('#sheet input[name=wt]').value='12:00';
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+    });
+    await step('took-edit-check',async function(){
+      var x=(S.profit.e||[]).filter(function(e){return e.id==window.__tk.id})[0];
+      if(!x)throw new Error('the took entry disappeared');
+      eq('edited amount',x.a,window.__tk.a+50);
+      eq('moved to the new day',dkey(x.t),window.__newDay);
+      eq('old day lost the movement',pTookOn(window.__tk.day),window.__days.oldDay-window.__tk.a);
+      eq('new day gained it',pTookOn(window.__newDay),window.__days.newDay+window.__tk.a+50);
+      var grand=0;(S.profit.e||[]).forEach(function(e){if(!e.arch&&e.k=='took')grand+=e.a});
+      eq('grand total moved by the edit only',grand,window.__days.grand+50);
+      // الأرقام متفقة: مجموع الأيام = الإجمالي
+      var byDay=0,seen={};(S.profit.e||[]).forEach(function(e){if(e.arch||e.k!='took')return;var k=dkey(e.t);if(!seen[k]){seen[k]=1;byDay+=pTookOn(k)}});
+      eq('days add up to the total',byDay,grand);
+      var t=document.getElementById('toast');
+      if(!t||t.textContent.indexOf('اتعدلت')<0)throw new Error('no edit confirmation');
+    });
+    await step('took-delete',async function(){
+      pStat=window.__newDay;pStatFrom='days';render();
+      var btn=[].slice.call(document.querySelectorAll('[data-a=tooked]')).filter(function(b){return +b.dataset.v==window.__tk.id})[0];
+      if(!btn)throw new Error('the moved row is not in its new day');
+      btn.click();
+      document.querySelector('#sheet #pdel').click();
+      if(!document.querySelector('#sheet form'))throw new Error('no delete confirmation');
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+      if((S.profit.e||[]).filter(function(e){return e.id==window.__tk.id}).length)throw new Error('the entry was not deleted');
+      var grand=0;(S.profit.e||[]).forEach(function(e){if(!e.arch&&e.k=='took')grand+=e.a});
+      eq('total after delete drops the deleted row',grand,window.__days.grand-window.__tk.a);
+      pStat=null;pStatFrom='';render();
+    });
+    await step('exp-add-with-date',async function(){
+      window.__cap0=S.capital;
+      S.capital=S.capital+200000;
+      tab='exp';cur=0;render();
+      var before=S.exp.length,beforeCash=cashNow();
+      click('[data-a=exp]');
+      var d=new Date();d.setDate(d.getDate()-10);
+      var p2=function(n){return (n<10?'0':'')+n};
+      var ds=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+      document.querySelector('#sheet input[name=n]').value='مصروف بتاريخ قديم';
+      document.querySelector('#sheet input[name=a]').value='90';
+      document.querySelector('#sheet input[name=w]').value=ds;
+      document.querySelector('#sheet input[name=wt]').value='12:00';
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+      if(S.exp.length!==before+1)throw new Error('the dated expense was not saved');
+      var e=S.exp.filter(function(x){return x.n==='مصروف بتاريخ قديم'})[0];
+      if(!e)throw new Error('the dated expense is missing');
+      eq('the expense kept its date',dkey(e.t),ds);
+      eq('cash follows the expense',Math.round(cashNow()),Math.round(beforeCash-90));
+      window.__expId=e.t;
+      S.capital=window.__cap0;
+      var i=S.exp.indexOf(e);if(i>=0)S.exp.splice(i,1);
+      tab='cust';cur='P';render();
+    });
     /* ===== v85: أرشيف المصروفات — تنظيم بس، الحساب ما يتغيرش ===== */
     /* ===== v87: البحث ما يتمسحش لما الفلتر يتغير ===== */
     await step('search-survives-filter',async function(){
