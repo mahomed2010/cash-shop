@@ -1,8 +1,8 @@
 {
-  "versionCode": 82,
-  "versionName": "82",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v82.apk",
-  "sha256": "5dc21160da5700716a8a5c5775fab4c4fac859c1038c3bd4d48869044a806844",
-  "size": 2685829,
-  "note": "مصروف الأرباح بقى اسمه «خصم من الربح» وزراره «+ خصم» في كل الشاشات والتقارير، وقسم المصروفات بقى يعرض مصاريف شاشته بس. مفيش أي شاشة بتجمع الاتنين مع بعض."
+  "versionCode": 83,
+  "versionName": "83",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v83.apk",
+  "sha256": "9bd55b72fd771a22f09bd81c1521e3eaffba88529a491c42aad60ec78c278a67",
+  "size": 2685865,
+  "note": "التقرير الشامل بقى فيه جدولين منفصلين: «مصاريف شاشة المصروفات حسب البند» و«خصم من الربح حسب البند»، كل واحد بإجماليه، ومفيش رقم جامع للاتنين في التقرير."
 }

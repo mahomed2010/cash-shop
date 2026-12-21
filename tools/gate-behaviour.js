@@ -749,6 +749,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         pSub='';pStat=null;pDay=null;view='act';render();
       }
     });
+    await step('report-split',async function(){
+      var pE={id:900002,k:'took',a:80,d:'خصم تجريبي',cat:'حر',t:Date.now()};
+      var xE={n:'مصروف تجريبي',a:120,t:Date.now(),cat:'حر'};
+      S.profit.e.push(pE);S.exp.push(xE);
+      try{
+        tab='rep';rp.t='all';rp.p='month';render();
+        var t=document.getElementById('app').textContent||'';
+        if(t.indexOf('مصاريف شاشة المصروفات حسب البند')<0)throw new Error('no مصاريف الشاشة table in the comprehensive report');
+        if(t.indexOf('خصم من الربح حسب البند')<0)throw new Error('no خصم من الربح table in the comprehensive report');
+        if(t.indexOf('حسب البند (الأرباح + المصاريف)')>=0)throw new Error('the combined table heading is still there');
+        var xs=(S.exp||[]).filter(function(e){return inP(e.t)}).reduce(function(a,e){return a+e.a},0);
+        var ct=(S.profit.e||[]).filter(function(x){return inP(x.t)&&!x.arch&&x.k=='took'}).reduce(function(a,x){return a+x.a},0);
+        if(xs&&ct&&t.indexOf(f(xs+ct))>=0)throw new Error('the report still shows a combined figure');
+        if(t.indexOf(f(xs))<0)throw new Error('the screen-expenses total is missing');
+        if(t.indexOf(f(ct))<0)throw new Error('the profit-deduction total is missing');
+        tab='rep';rp.t='all';render();
+      }finally{
+        var i1=S.profit.e.indexOf(pE);if(i1>=0)S.profit.e.splice(i1,1);
+        var i2=S.exp.indexOf(xE);if(i2>=0)S.exp.splice(i2,1);
+        tab='cust';cur='P';rp.t='all';render();
+      }
+    });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
       window.__androidBack();
