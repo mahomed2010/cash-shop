@@ -1,8 +1,8 @@
 {
-  "versionCode": 79,
-  "versionName": "79",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v79.apk",
-  "sha256": "a8aa280cd49a819f6170b24632bcc39dcfc0d45f7a3d18fc0fbc14fd437b513d",
-  "size": 2686015,
-  "note": "المصاريف بقت رقم واحد: مصروف اليوم وصافي اليوم في ملخص الأرباح، وكشف اليوم، والأيام والأسابيع والشهور، والإجماليات، وكل الـPDF بيحسبوا المصاريف اللي من + مصروف واللي من شاشة المصاريف مع بعض."
+  "versionCode": 80,
+  "versionName": "80",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v80.apk",
+  "sha256": "81f70e33424b89d24e4fccdd4e97392387a447e7496608b096ab21bf04d3c3fc",
+  "size": 2686130,
+  "note": "حركات شاشة المصاريف بقت ظاهرة جوه ليستة حركات الأرباح كمان، بنفس الترتيب الزمني وببندها، والضغط عليها بيفتح نفس شيت التعديل والحذف. الليستة والأرقام اللي فوقها بقوا رقم واحد."
 }

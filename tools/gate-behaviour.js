@@ -660,6 +660,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
       pSub='';xPer='month';render();
     });
+    await step('ledger-merged',async function(){
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pStat=null;pStatFrom='';pRangeDay=null;pOpenAct=true;pOpenArch=true;render();
+      if(!S.exp||!S.exp.length)throw new Error('the seed has no المصروفات rows');
+      var e0=S.exp[0],wasT=e0.t;e0.t=Date.now();
+      try{
+        var today=dkey(Date.now());
+        var dayMerged=xLedger().filter(function(x){return !x.arch&&dkey(x.t)==today});
+        var expInDay=dayMerged.filter(function(x){return x.__exp}).length;
+        if(!expInDay)throw new Error('the merged day list has no المصروفات row');
+        pDay=today;pQ='';render();
+        var rows=document.querySelectorAll('#app [data-a=xedit]');
+        if(!rows.length)throw new Error('no المصروفات row inside the أرباح list');
+        if(rows[0].hasAttribute('data-e'))throw new Error('a المصروفات row is carrying a ledger id');
+        var head=document.getElementById('app').textContent||'';
+        if(head.indexOf('('+dayMerged.length+')')<0)throw new Error('the list count is not the merged count: expected '+dayMerged.length);
+        var g=0,k=0;dayMerged.forEach(function(x){if(x.k=='gave')g+=x.a;else k+=x.a});
+        if(head.indexOf(f(g-k))<0)throw new Error('the card total does not equal the merged net: '+f(g-k));
+        var key=rows[0].dataset.v,it=xFind(key);
+        if(!it)throw new Error('the merged row key does not resolve to an expense');
+        rows[0].click();
+        if(!document.getElementById('a'))throw new Error('tapping a المصروفات row did not open the edit sheet');
+        var cx=document.getElementById('x');if(cx)cx.click();
+        if(document.getElementById('sheet').innerHTML.trim()!=='')throw new Error('the sheet did not close');
+      }finally{e0.t=wasT}
+      pDay=null;view='arch';pSub='';render();
+      if(document.querySelectorAll('#app [data-a=xedit]').length)throw new Error('المصروفات rows are showing inside الأرشيف');
+      view='act';selMode=false;sel={};pDay=null;pQ='';pSub='';render();
+    });
     await step('back-from-archive',async function(){
       home0();pSub='arch';view='arch';render();
       window.__androidBack();
