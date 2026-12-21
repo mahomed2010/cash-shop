@@ -264,7 +264,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('profit-summary',async function(){
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('ربح اليوم')<0)throw new Error('no ربح اليوم on the summary');
-      if(t.indexOf('مصاريف اليوم')<0)throw new Error('no مصاريف اليوم on the summary');
+      if(t.indexOf('خصم من الربح')<0)throw new Error('no خصم من الربح on the summary');
       if(t.indexOf('صافي اليوم')<0)throw new Error('no صافي اليوم on the summary');
       if(t.indexOf('الأرشيف والشهور والأسابيع')<0)throw new Error('no entry to the archive/months/weeks');
       var k=dkey(Date.now());
@@ -478,7 +478,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('expense-cats',async function(){
       var NAMES=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'];
       function catKey(q){q=String(q||'').trim()||'حر';if(q.indexOf('فودافون كاش')>-1)return 'مصاريف فودافون كاش';return NAMES.indexOf(q)>-1?q:'حر'}
-      function src(){var out=[];((S.profit&&S.profit.e)||[]).forEach(function(x){if(x.arch||x.k!='took')return;out.push({t:x.t,a:x.a,c:catKey(x.cat)})});(S.exp||[]).forEach(function(e){out.push({t:e.t,a:e.a,c:catKey(e.cat)})});return out}
+      function src(){var out=[];(S.exp||[]).forEach(function(e){out.push({t:e.t,a:e.a,c:catKey(e.cat)})});return out}
       function refSum(cat,from,to){return src().filter(function(x){return x.c==cat&&x.t>=from&&x.t<to}).reduce(function(a,x){return a+x.a},0)}
       home0();
       pSub='more';render();
@@ -659,6 +659,55 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(pTookOn(pToday())!==refDay())throw new Error('مصروف اليوم does not match the data after the delete');
       if(src=='p'&&pTookOn(pToday())!==beforeDay-(oldDay?oldA:0))throw new Error('مصروف اليوم did not drop after the delete');
       pSub='';xPer='month';render();
+    });
+    await step('deduction-wording',async function(){
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('خصم من الربح')<0)throw new Error('the summary does not label the profit-side expense خصم من الربح');
+      if(t.indexOf('مصاريف اليوم')>=0)throw new Error('the summary still says مصاريف اليوم');
+      if(t.indexOf('+ خصم')<0)throw new Error('the + خصم button is missing');
+      if(t.indexOf('+ مصروف')>=0)throw new Error('the + مصروف button is still there in الأرباح');
+      var k=dkey(Date.now());
+      var hasT=(S.profit.e||[]).some(function(x){return !x.arch&&x.k=='took'&&dkey(x.t)==k});
+      if(hasT){
+        pStat=k;render();
+        var st=document.getElementById('app').textContent||'';
+        if(st.indexOf('الخصم من الربح')<0)throw new Error('the day statement does not say الخصم من الربح');
+        if(st.indexOf('مصاريف اليوم')>=0)throw new Error('the day statement still says مصاريف اليوم');
+        pStat=null;
+      }
+      pSub='totals';render();
+      var tt=document.getElementById('app').textContent||'';
+      if(tt.indexOf('خصم')<0)throw new Error('الإجماليات does not use the new wording');
+      pSub='';render();
+    });
+    await step('no-bucket-summing',async function(){
+      // مفيش شاشة بتجمع مصاريف الأرباح ومصاريف شاشة المصروفات
+      var k=dkey(Date.now());
+      var pE={id:900001,k:'took',a:70,d:'خصم تجريبي',cat:'حر',t:Date.now()};
+      var xE={n:'مصروف تجريبي',a:130,t:Date.now(),cat:'حر'};
+      S.profit.e.push(pE);S.exp.push(xE);
+      try{
+      var pT=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)pT+=x.a});
+      var xT=(S.exp||[]).filter(function(e){return dkey(e.t)==k}).reduce(function(a,e){return a+e.a},0);
+      if(!pT||!xT)throw new Error('could not stage one expense on each side');
+      tab='cust';cur='P';view='act';pSub='expcats';pDay=null;pQ='';render();
+      var all=(document.getElementById('app').textContent||'');
+      if(all.indexOf(f(pT+xT))>=0)throw new Error('قسم المصروفات is summing both buckets');
+      pSub='expcat';xCat='حر';xPer='today';render();
+      var el=document.getElementById('xtot');
+      var wantX=f((S.exp||[]).filter(function(e){return dkey(e.t)==k}).reduce(function(a,e){return a+e.a},0));
+      if(!el||el.textContent.trim()!==wantX)throw new Error('قسم المصروفات is not its own total: expected '+wantX+' got '+(el?el.textContent.trim():'none'));
+      pSub='';render();
+      tab='cust';cur='P';view='act';pSub='';render();
+      var hm=document.getElementById('app').textContent||'';
+      if(hm.indexOf(f(pT+xT))>=0)throw new Error('ملخص الأرباح is summing both buckets');
+      if(pTookOn(k)!==pT)throw new Error('مصروف اليوم is not the profit-side total');
+      }finally{
+        var i1=S.profit.e.indexOf(pE);if(i1>=0)S.profit.e.splice(i1,1);
+        var i2=S.exp.indexOf(xE);if(i2>=0)S.exp.splice(i2,1);
+        pSub='';tab='cust';cur='P';view='act';render();
+      }
     });
     await step('expense-buckets',async function(){
       var k=dkey(Date.now()),AMT=135;
@@ -963,7 +1012,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       b.click();
       if(pStat!=k)throw new Error('the figure did not open the day statement');
       var t=document.getElementById('app').textContent||'';
-      if(t.indexOf('مصاريف اليوم')<0)throw new Error('no مصاريف اليوم block on the statement');
+      if(t.indexOf('الخصم من الربح')<0)throw new Error('no الخصم من الربح block on the statement');
       var took=(S.profit.e||[]).filter(function(x){return !x.arch&&x.k=='took'&&dkey(x.t)==k});
       if(!took.length)throw new Error('the day has no expenses to show');
       var ts=0;took.forEach(function(x){ts+=x.a});
