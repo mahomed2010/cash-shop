@@ -297,6 +297,101 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('day ledger lines',S.profit.e.filter(function(x){return x.day===k}).length,1);
       eq('day ledger amount',S.profit.e.filter(function(x){return x.day===k})[0].a,110);
     });
+    await step('day-door-card',async function(){
+      click('[data-a=day]');
+      var oc=document.getElementById('okcard');
+      if(oc&&getComputedStyle(oc).display!='none')click('[data-a=okclose]');
+      if(dayInline)throw new Error('the day page did not close');
+      var b=document.getElementById('prday');
+      if(!b)throw new Error('the ربح اليوم figure on the summary is not a door');
+      if(b.dataset.a!='dayopen')throw new Error('the figure does not carry the dayopen action');
+      window.__dk=dkey(Date.now());
+      b.click();
+    });
+    await step('day-door-card-check',async function(){
+      if(!dayInline)throw new Error('tapping the ربح اليوم figure did not open سطور اليوم');
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('سطور اليوم')<0)throw new Error('the lines list title is missing after the figure tap');
+      var tot=daySum(window.__dk);
+      eq('day total shown after the figure tap',tot,110);
+      if(t.indexOf(f(tot))<0)throw new Error('the day total is not rendered on the lines screen: '+f(tot));
+      var items=dayGet(window.__dk).items;
+      eq('lines listed after the figure tap',items.length,2);
+      items.forEach(function(x){
+        if(!x.t)throw new Error('a line added now has no time recorded: '+x.n);
+        if(t.indexOf(pTime(x.t))<0)throw new Error('line time not rendered: '+x.n+' '+pTime(x.t));
+        if(t.indexOf(x.n)<0)throw new Error('line name not rendered: '+x.n);
+      });
+    });
+    await step('day-door-row',async function(){
+      click('[data-a=day]');
+      var oc=document.getElementById('okcard');
+      if(oc&&getComputedStyle(oc).display!='none')click('[data-a=okclose]');
+      if(dayInline)throw new Error('the day page did not close again');
+      var r=document.getElementById('prdayrow');
+      if(!r)throw new Error('the ربح اليوم row in آخر حركات اليوم is not a door');
+      if(r.dataset.a!='dayopen')throw new Error('the row does not carry the dayopen action');
+      if(r.textContent.indexOf('ربح اليوم')<0)throw new Error('the row lost its label');
+      if(r.textContent.indexOf(pTime(S.profit.e.filter(function(x){return x.day===window.__dk})[0].t))<0)throw new Error('the row lost its own time');
+      r.click();
+    });
+    await step('day-door-row-check',async function(){
+      if(!dayInline)throw new Error('tapping the row did not open سطور اليوم');
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('سطور اليوم')<0)throw new Error('the lines list title is missing after the row tap');
+      dayGet(window.__dk).items.forEach(function(x){
+        if(x.t&&t.indexOf(pTime(x.t))<0)throw new Error('line time missing after the row tap: '+x.n+' '+pTime(x.t));
+      });
+      click('[data-a=day]');
+      var oc=document.getElementById('okcard');
+      if(oc&&getComputedStyle(oc).display!='none')click('[data-a=okclose]');
+      if(dayInline)throw new Error('did not return to the summary');
+      click('[data-a=dayopen]');
+      if(!dayInline)throw new Error('the door did not reopen the day page');
+      if(!document.querySelector('[data-a=dayedit]'))throw new Error('the reopened day page has no edit controls');
+    });
+    await step('days-open',async function(){
+      tab='cust';cur='P';pSub='';dayInline=false;view='act';pDay=null;pQ='';selMode=false;sel={};render();
+      click('[data-a=psub][data-v=more]');
+      var d=document.querySelector('[data-a=psub][data-v=days]');
+      if(!d)throw new Error('no أيام row in the more screen');
+      if(d.textContent.indexOf('أيام')<0)throw new Error('the أيام row has no label');
+      d.click();
+      if(pSub!='days')throw new Error('the أيام screen did not open');
+    });
+    await step('days-check',async function(){
+      var rows=document.querySelectorAll('[data-a=daysel]');
+      if(!rows.length)throw new Error('no days listed');
+      var m={};(S.profit.e||[]).forEach(function(x){if(x.arch)return;var k=dkey(x.t),o=m[k]||(m[k]={g:0,k:0});if(x.k=='gave')o.g+=x.a;else o.k+=x.a});
+      var keys=Object.keys(m).sort().reverse();
+      eq('days listed',rows.length,keys.length);
+      var k0=keys[0],o0=m[k0],t0=rows[0].textContent||'';
+      if(rows[0].dataset.v!=k0)throw new Error('days are not newest first: '+rows[0].dataset.v+' vs '+k0);
+      if(t0.indexOf(dayLabel(k0))<0)throw new Error('the first day row has no date: '+dayLabel(k0));
+      if(t0.indexOf(f(o0.g-o0.k))<0)throw new Error('the first day row has no net: '+f(o0.g-o0.k));
+    });
+    await step('days-tap',async function(){
+      var k=dkey(Date.now());
+      var row=document.querySelector('[data-a=daysel][data-v="'+k+'"]');
+      if(!row)throw new Error('today is missing from the أيام list');
+      row.click();
+      if(!dayInline)throw new Error('tapping a day did not open its سطور');
+      if(dayK!=k)throw new Error('the wrong day opened: '+dayK);
+    });
+    await step('days-tap-check',async function(){
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('سطور اليوم')<0)throw new Error('no lines list for the tapped day');
+      var items=dayGet(dkey(Date.now())).items;
+      eq('lines shown for the tapped day',items.length,2);
+      items.forEach(function(x){if(x.t&&t.indexOf(pTime(x.t))<0)throw new Error('line time missing for '+x.n)});
+      click('[data-a=daysback]');
+      if(pSub!='days')throw new Error('back did not return to the أيام list');
+      if(!document.querySelector('[data-a=daysel]'))throw new Error('the أيام list is gone after back');
+      click('[data-a=pback]');
+      if(pSub)throw new Error('back from أيام did not reach the summary');
+      click('[data-a=dayopen]');
+      if(!dayInline)throw new Error('the day page did not reopen for the following steps');
+    });
     await step('day-edit',async function(){click('[data-a=dayedit]');document.getElementById('damt').value='30';click('[data-a=dayadd]')});
     await step('day-check2',async function(){eq('day total after edit',daySum(dkey(Date.now())),120)});
     await step('day-del',async function(){click('[data-a=daydel]')});

@@ -1,8 +1,8 @@
 {
-  "versionCode": 70,
-  "versionName": "70",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v70.apk",
-  "sha256": "390ba6afb3de4ca6b9f066e49f981f8c4c0b3fd32fd8c5ed16043c146794aec8",
-  "size": 2673536,
-  "note": "الأرباح بقت صفحة واحدة بسيطة: ربح اليوم ومصاريف اليوم وصافي اليوم، وزرارين للإضافة، والباقي (الأرشيف والشهور والأسابيع والإجماليات والتقرير) جوه زرار واحد. وكمان كل سطر في ربح اليوم بقى بيبان بوقته."
+  "versionCode": 71,
+  "versionName": "71",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v71.apk",
+  "sha256": "fa6a993f69c63f3133678f9f5fdfbf6472de5044208b436471e530b23e093507",
+  "size": 2674263,
+  "note": "ربح اليوم في الملخص بقى بيفتح سطور اليوم بضغطة، وكل سطر فيه وقته. وزرار «أيام» جديد جوه الأرشيف والشهور والأسابيع: كل يوم بربحه ومصاريفه وصافيه، وتدوس على اليوم تشوف سطوره."
 }
