@@ -173,7 +173,7 @@ h='<div class="card" style="padding:18px"><div class="k">إجمالي اليوم
 +'<div class="neg" style="font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.5px"><span style="white-space:nowrap">'+(S.hideBal?mk(4):Number(_tdA).toLocaleString('en-US'))+'</span> <span style="font-size:15px;font-weight:600;letter-spacing:0">ج.م</span></div>'
 +'<div class="sub" style="margin-top:4px">'+_cnt+'</div>'
 +'<div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><span class="k">إجمالي الشهر</span><b style="font-size:17px">'+(S.hideBal?mk(3):f(_moA))+'</b></div>'
-+'</div>'+'<div class="acts"><button data-a="exp">+ مصروف</button><button class="ghost" data-a="repexp">تقارير</button></div><div class="card">'+(S.exp.length?S.exp.map(function(e,ei){return '<div class="item" data-x="'+ei+'" style="cursor:pointer"><div><b>'+esc(e.n)+'</b><div class="sub">'+dt(e.t)+'</div><div class="sub" style="margin-top:2px"><span class="tag">'+esc(catOf(e))+'</span></div></div><b class="neg">'+f(e.a)+'</b></div>'}).join(''):'<div class="empty">مفيش مصاريف. سجّل إيجار أو كهربا أو أي مصروف.</div>')+'</div>';}
++'</div>'+'<div class="acts"><button data-a="exp">+ مصروف</button><button class="ghost" data-a="repexp">تقارير</button></div><div class="card">'+(expLive().length?expLive().map(function(e){return '<div class="item" data-x="'+S.exp.indexOf(e)+'" style="cursor:pointer"><div><b>'+esc(e.n)+'</b><div class="sub">'+dt(e.t)+'</div><div class="sub" style="margin-top:2px"><span class="tag">'+esc(catOf(e))+'</span></div></div><b class="neg">'+f(e.a)+'</b></div>'}).join(''):'<div class="empty">مفيش مصاريف. سجّل إيجار أو كهربا أو أي مصروف.</div>')+'</div>';}
 
 var _apEl=$('#app');if(_apEl&&!_apEl.classList.contains('cv'))_apEl.classList.add('cv');
 h=String(h);if(h.indexOf('undefined')>-1||h.indexOf('NaN')>-1)h=h.replace(/undefined/g,'•••').replace(/NaN/g,'•••');$('#app').innerHTML=h;if(_pendFill)_runFill(_pendFill);if(PERF.t||PERF.first)requestAnimationFrame(function(){if(PERF.first){PERF.first=0;var fin=function(){requestAnimationFrame(function(){PERF.usable=Math.round((window.performance&&performance.now)?performance.now():0)})};try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve(true)).then(fin).catch(fin)}catch(e){fin()}}perfDone()});var _fb=$('#fab');if(_fb){var _fbm=$('#clist')?("<div class='fabbar'><button class='fab' data-a='cust'>+ إضافة "+(book=='sup'?'مورد':'عميل')+"</button></div>"):'';if(_fb._m!==_fbm){_fb._m=_fbm;_fb.innerHTML=_fbm}}var ap=$('#app');if(pendingAnim){var _an=pendingAnim;pendingAnim=null;try{if(ap.animate&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){ap.animate([{transform:'translateX('+(_an=='back'?'22%':'-22%')+')',opacity:.35},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'})}}catch(e){}}}
@@ -400,6 +400,15 @@ if(a=='pdftotals'){shareTotalsPDF();return}
 if(a=='pdfarch'){shareArchPDF();return}
 if(a=='xopen'){var _xc=t.dataset.v||'';if(!_xc)return;xCat=_xc;xPer='month';xPick='';XCM=null;pSub='expcat';render();return}
 if(a=='xback'){pSub='expcats';xPick='';XCM=null;render();return}
+if(a=='xsels'){xSelMode=!xSelMode;xSel={};render();return}
+if(a=='xtog'){var _xk=t.dataset.v||'';if(xSel[_xk])delete xSel[_xk];else xSel[_xk]=1;render();return}
+if(a=='xselall'){var _xB=xBounds(),_xV=xLiveAll().filter(function(x){return x.c==xCat&&x.t>=_xB[0]&&x.t<_xB[1]}),_xF=_xV.length&&_xV.every(function(x){return xSel[x.key]});_xV.forEach(function(x){if(_xF)delete xSel[x.key];else xSel[x.key]=1});render();return}
+if(a=='xarchsel'){var _xN=0;Object.keys(xSel).forEach(function(k){var _xI=+String(k).slice(1),_xE=S.exp[_xI];if(_xE&&!_xE.arch){_xE.arch=true;_xE.archAt=Date.now();_xN++}});xSel={};xSelMode=false;save();render();toast(_xN?('تمت الأرشفة ('+_xN+') · الحساب زي ما هو'):'مفيش حاجة محددة');return}
+if(a=='xarch'){pSub='exparch';xSel={};xSelMode=false;render();return}
+if(a=='xarchback'){pSub='expcats';xSel={};xSelMode=false;render();return}
+if(a=='xrestore'){var _xR=+t.dataset.v,_xO=S.exp[_xR];if(_xO&&_xO.arch){delete _xO.arch;delete _xO.archAt;save();render();toast('رجع من الأرشيف')}return}
+if(a=='xrestoreall'){okL='استرجاع الكل';sheet('استرجاع كل المصروفات','<p>كل مصروفات الأرشيف هترجع لقايمة المصروفات الحالية تاني. الحساب مش هيتغير، لأنها كانت متخصمة من رأس المال وهي في الأرشيف.</p>',function(){S.exp.forEach(function(e){if(e.arch){delete e.arch;delete e.archAt}});toast('رجع الكل');render()});return}
+if(a=='pdfxarch'){shareExpArchPDF();return}
 if(a=='xper'){var _xp=t.dataset.v||'month';xPer=_xp;xPick='';XCM=null;if(_xp=='custom'&&(!xFrom||!xTo))xDefRange();render();return}
 if(a=='xpick'){var _wp=t.dataset.v||'from';xPick=_wp;var _pv=(_wp=='from'?xFrom:xTo),_pq=String(_pv||'').split('-'),_pn=new Date();XCM={y:_pq.length>2?+_pq[0]:_pn.getFullYear(),m:_pq.length>2?(+_pq[1]-1):_pn.getMonth()};render();return}
 if(a=='xcal'){var _xk=t.dataset.v||'';if(!XCM){var _xn=new Date();XCM={y:_xn.getFullYear(),m:_xn.getMonth()}}
@@ -915,9 +924,16 @@ function pStatementView(){
 }
 /* ===== v76: شاشة المصروفات بالصنف — للقراية بس ===== */
 var XCATS=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'];
-var xCat='',xPer='month',xFrom='',xTo='',xPick='',XCM=null;
+var xCat='',xPer='month',xFrom='',xTo='',xPick='',XCM=null,xSel={},xSelMode=false;
 function xCatOf(x){var q=catOf(x);if(q.indexOf('فودافون كاش')>-1)return 'مصاريف فودافون كاش';return XCATS.indexOf(q)>-1?q:'حر'}
 function xAll(){var out=[];(S.exp||[]).forEach(function(e,i){out.push({t:e.t,a:e.a,n:e.n||catOf(e),c:xCatOf(e),o:e,src:'x',key:'x'+i})});return out}
+/* v85: أرشيف المصروفات تنظيم بس — المؤرشف لسه متخصم من رأس المال، وبيتشال من قايمة المصروفات الحالية بس */
+function expLive(){return (S.exp||[]).filter(function(e){return !e.arch})}
+function expArch(){return (S.exp||[]).filter(function(e){return !!e.arch})}
+function xPickAll(arch){var out=[];(S.exp||[]).forEach(function(e,i){if(!!e.arch!=arch)return;out.push({t:e.t,a:e.a,n:e.n||catOf(e),c:xCatOf(e),o:e,src:'x',key:'x'+i})});return out}
+function xLiveAll(){return xPickAll(false)}
+function xArchAll(){return xPickAll(true)}
+function xSumL(list){var t=0;list.forEach(function(x){t+=x.a});return t}
 function xFind(key){var all=xAll();for(var i=0;i<all.length;i++){if(all[i].key===key)return all[i]}return null}
 function xEditSheet(key){
 var it=xFind(key);if(!it){toast('المصروف مش موجود.');return}
@@ -973,27 +989,53 @@ function xCalHTML(){
  var nb="border:1px solid var(--line);background:var(--card);color:var(--sky);border-radius:10px;padding:6px 12px;font-weight:800;font-size:16px";
  return "<div style='border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg);margin:0 0 10px'><div class='row' style='margin-bottom:6px'><button type='button' data-a='xcal' data-v='prev' style='"+nb+"'>‹</button><b style='font-size:16px'>"+mn[m]+" "+y+"</b><button type='button' data-a='xcal' data-v='next' style='"+nb+"'>›</button></div><div style='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center'><span class='sub'>"+wd.join("</span><span class='sub'>")+"</span>"+cells+"</div><div class='row' style='margin-top:10px;gap:8px'><button type='button' data-a='xcal' data-v='today' style='flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sky);font-weight:800'>اليوم</button><button type='button' data-a='xcal' data-v='cancel' style='flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700'>إغلاق</button></div></div>";
 }
+function pExpArch(){
+ var all=xArchAll().sort(function(a,b){return b.t-a.t}),tot=xSumL(all),liveT=xSumL(xLiveAll());
+ var totCard="<div class='card' style='padding:18px'><div class='k'>إجمالي الأرشيف</div><div class='neg' style='font-size:32px;font-weight:800;line-height:1.3'>"+f(tot)+"</div><div class='sub' style='margin-top:4px'>"+all.length+" "+(all.length==1?'مصروف':'مصروف')+" · لسه متخصم من رأس المال زي ما هو</div><div class='row' style='margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><span class='k'>الإجمالي الكلي للمصروفات</span><b class='neg' style='font-size:22px;white-space:nowrap'>"+f(liveT+tot)+"</b></div></div>";
+ var rows=all.length?"<div class='card' style='margin-top:12px'>"+all.map(function(x){
+  return "<div class='item' style='display:flex;align-items:center;gap:10px;padding:12px 2px'><div style='flex:1;min-width:0'><b>"+esc(x.n)+"</b><div class='sub'>"+dt(x.t)+" · "+esc(x.c)+"</div></div><div style='text-align:left;white-space:nowrap'><b class='neg'>"+f(x.a)+"</b><div><button class='ghost' data-a='xrestore' data-v='"+x.key.slice(1)+"' style='padding:2px 10px;font-size:12px'>استرجاع</button></div></div></div>"}).join('')+"</div>":"<div class='card' style='margin-top:12px'><div class='sub' style='text-align:center;padding:14px'>أرشيف المصروفات فاضي.</div></div>";
+ var bar=all.length?"<div class='row' style='margin:14px 2px 0'><b style='color:var(--sky);font-size:16px'>المصروفات المؤرشفة</b><button class='ghost' data-a='xrestoreall' style='border:0;background:none;color:var(--sky);font-weight:700;padding:0;font-size:14px'>استرجاع الكل</button></div>":"";
+ return pBackBar('أرشيف المصروفات','تنظيم بس · الحساب زي ما هو','xarchback')+totCard+pShareRow('pdfxarch','مشاركة أرشيف المصروفات','PDF بالمصروفات المؤرشفة بس')+bar+rows+"<div class='sub' style='text-align:center;margin-top:12px'>الأرشيف تنظيم بس: المصروف المؤرشف لسه متخصم من رأس المال، ومالوش أي علاقة بالأرباح.</div><div style='height:24px'></div>";
+}
+async function shareExpArchPDF(){
+ var list=xArchAll().sort(function(a,b){return a.t-b.t}),tot=xSumL(list);
+ if(!list.length){toast('أرشيف المصروفات فاضي.');return}
+ var rows=list.map(function(x,i){return lpdfTr([lpdfDateCell(x.t),esc(x.n),esc(x.c),{h:f(x.a),s:'color:#b00020;white-space:nowrap;font-variant-numeric:tabular-nums'}],i,['right','right','right','left'])});
+ var opt={kind:'تقرير المصروفات',title:'أرشيف المصروفات',sub:'المصروفات المؤرشفة · إجمالي '+f(tot),cols:['التاريخ','البيان','البند','المبلغ'],align:['right','right','right','left'],rows:rows,per1:8,perN:13,
+meta:[[['عدد المصروفات:',String(list.length)]],[['إجمالي الأرشيف:',f(tot),'#b00020']]],
+total:['الإجمالي',String(list.length),'',f(tot)],totalCol:['#0f2742','#0f2742','#0f2742','#b00020'],
+note:'الأرشيف تنظيم بس: المصروف المؤرشف لسه متخصم من رأس المال، ومش داخل فيه أي رقم من الأرباح.',foot:'إجمالي الأرشيف: '+f(tot)};
+ await pdfFromPages(lpdfParts(opt),lpdfName('أرشيف المصروفات'),'أرشيف المصروفات')}
 function pExpCats(){
- var all=xAll(),map={},tot=0;
- all.forEach(function(x){tot+=x.a;var o=map[x.c]||(map[x.c]={a:0,n:0});o.a+=x.a;o.n++});
- var rows=XCATS.map(function(c){var o=map[c]||{a:0,n:0};
-  return "<button data-a='xopen' data-v='"+esc(c)+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+esc(c)+"</b><div class='sub'>"+(o.n?o.n+' حركة':'مفيش حركات')+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='neg' style='white-space:nowrap'>"+f(o.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
- var totCard="<div class='card' style='padding:18px'><div class='k'>إجمالي المصروفات</div><div class='neg' style='font-size:34px;font-weight:800;line-height:1.3'>"+f(tot)+"</div><div class='sub' style='margin-top:4px'>"+all.length+" حركة · "+XCATS.length+" بنود</div></div>";
- return pBackBar('المصروفات','كل مصروف بصنفه · شاشة المصاريف')+totCard+"<div class='card' style='margin-top:12px'>"+rows+"</div>"+pShareRow('pdfcats','مشاركة المصروفات','PDF بنفس شكل كشف العميل')+"<div style='height:24px'></div>";
+ var live=xLiveAll(),arc=xArchAll(),map={},mapA={},cur=0,arcT=0;
+ live.forEach(function(x){cur+=x.a;var o=map[x.c]||(map[x.c]={a:0,n:0});o.a+=x.a;o.n++});
+ arc.forEach(function(x){arcT+=x.a;var o=mapA[x.c]||(mapA[x.c]={a:0,n:0});o.a+=x.a;o.n++});
+ var grand=cur+arcT;
+ var rows=XCATS.map(function(c){var o=map[c]||{a:0,n:0},q=mapA[c]||{a:0,n:0},g=o.a+q.a;
+  return "<button data-a='xopen' data-v='"+esc(c)+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+esc(c)+"</b><div class='sub'>"+(o.n?o.n+' حركة':'مفيش حركات')+(q.a?' · مؤرشف '+f(q.a):'')+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='neg' style='white-space:nowrap'>"+f(g)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
+ var totCard="<div class='card' style='padding:18px'><div class='row'><span class='k'>المصروفات الحالية</span><b class='neg' style='font-size:20px;white-space:nowrap'>"+f(cur)+"</b></div><div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'><span class='k'>إجمالي الأرشيف</span><b class='neg' style='font-size:20px;white-space:nowrap'>"+f(arcT)+"</b></div><div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'><b style='color:var(--ink);font-size:17px'>الإجمالي الكلي</b><b class='neg' style='font-size:26px;font-weight:800;white-space:nowrap'>"+f(grand)+"</b></div><div class='sub' style='margin-top:6px'>"+live.length+" حركة حالية · "+arc.length+" في الأرشيف · الإجمالي الكلي هو اللي بيتخصم من رأس المال</div></div>";
+ return pBackBar('المصروفات','كل مصروف بصنفه · الحالي والأرشيف')+totCard+"<div class='card' style='margin-top:12px'>"+rows+"</div>"+pShareRow('pdfcats','مشاركة المصروفات','PDF بنفس شكل كشف العميل')
+ +"<button data-a='xarch' style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0 0;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+IC.box+"</span><span style='flex:1;min-width:0'><b>أرشيف المصروفات</b><div class='sub'>"+(arc.length?(arc.length+' مصروف مؤرشف · استرجاع'):'مفيش أرشيف')+"</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"
+ +"<div style='height:24px'></div>";
 }
 function pExpCat(){
- var b=xBounds(),all=xAll().filter(function(x){return x.c==xCat&&x.t>=b[0]&&x.t<b[1]}).sort(function(p,q){return q.t-p.t}),tot=0;
+ var b=xBounds(),all=xLiveAll().filter(function(x){return x.c==xCat&&x.t>=b[0]&&x.t<b[1]}).sort(function(p,q){return q.t-p.t}),tot=0;
  all.forEach(function(x){tot+=x.a});
+ var arcP=xArchAll().filter(function(x){return x.c==xCat&&x.t>=b[0]&&x.t<b[1]}),arcT=xSumL(arcP);
+ var ns=all.filter(function(x){return xSel[x.key]}).length;
  var chips=xChip('today','اليوم')+xChip('week','الأسبوع')+xChip('month','الشهر')+xChip('year','السنة')+xChip('custom','فترة أحددها');
  var rangeCard="";
  if(xPer=='custom'){
   var dbtn=function(k,l,v){return "<button data-a='xpick' data-v='"+k+"' style='flex:1;display:flex;align-items:center;gap:8px;border:1px solid "+(xPick==k?'var(--sky)':'var(--line)')+";border-radius:10px;background:var(--bg);padding:12px 10px;color:var(--ink);font:inherit;font-weight:700;min-width:0'><span style='color:var(--sky);font-size:12px;font-weight:800;flex:none'>"+l+"</span><span style='flex:1;min-width:0;text-align:left;direction:ltr;white-space:nowrap'>"+(v?dtLabelDate(v):'—')+"</span></button>"};
   rangeCard="<div style='display:flex;gap:8px;margin:0 0 10px'>"+dbtn('from','من',xFrom)+dbtn('to','إلى',xTo)+"</div>"+xCalHTML();
  }
- var totCard="<div class='card' style='padding:18px'><div class='k'>إجمالي الفترة</div><div id='xtot' class='neg' style='font-size:32px;font-weight:800;line-height:1.3'>"+f(tot)+"</div><div class='sub' style='margin-top:4px'>"+all.length+" "+(all.length==1?'حركة':'حركات')+" · "+esc(xPerLabel())+"</div></div>";
+ var totCard="<div class='card' style='padding:18px'><div class='row'><span class='k'>المصروفات الحالية</span><b id='xtot' class='neg' style='font-size:20px;white-space:nowrap'>"+f(tot)+"</b></div><div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'><span class='k'>إجمالي الأرشيف</span><b class='neg' style='font-size:20px;white-space:nowrap'>"+f(arcT)+"</b></div><div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'><b style='color:var(--ink);font-size:17px'>الإجمالي الكلي</b><b class='neg' style='font-size:26px;font-weight:800;white-space:nowrap'>"+f(tot+arcT)+"</b></div><div class='sub' style='margin-top:4px'>"+all.length+" "+(all.length==1?'حركة':'حركات')+" حالية · "+arcP.length+" في الأرشيف · "+esc(xPerLabel())+"</div></div>";
  var list=all.length?"<div class='card' style='margin-top:12px'>"+all.map(function(x){
-  return "<button data-a='xedit' data-v='"+x.key+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+esc(x.n)+"</b><div class='sub'>"+dt(x.t)+"</div></div><span style='display:flex;align-items:center;gap:8px;text-align:left'><b class='neg' style='white-space:nowrap'>"+f(x.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></span></button>"}).join('')+"</div>":"<div class='card' style='margin-top:12px'><div class='sub' style='text-align:center;padding:14px'>مفيش مصروفات في الفترة دي.</div></div>";
- return pBackBar(xCat,xPerLabel(),'xback')+"<div style='display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px'>"+chips+"</div>"+rangeCard+totCard+pShareRow('pdfcat','مشاركة '+esc(xCat)+' · '+esc(xPerLabel()),'PDF بالفترة المختارة وإجماليها')+list+"<div class='sub' style='text-align:center;margin-top:10px'>اضغط على أي مصروف لتعديله أو حذفه</div><div style='height:24px'></div>";
+  var on=!!xSel[x.key];
+  return "<div data-a='"+(xSelMode?'xtog':'xedit')+"' data-v='"+x.key+"' class='item' style='display:flex;align-items:center;gap:10px;padding:12px 2px;cursor:pointer'>"+(xSelMode?"<input type='checkbox' class='ck' data-v='"+x.key+"' aria-label='تحديد'"+(on?' checked':'')+" style='width:22px;height:22px;flex:none'>":"")+"<div style='flex:1;min-width:0'><b>"+esc(x.n)+"</b><div class='sub'>"+dt(x.t)+"</div></div><span style='display:flex;align-items:center;gap:8px;text-align:left'><b class='neg' style='white-space:nowrap'>"+f(x.a)+"</b>"+(xSelMode?'':"<span style='display:flex;color:var(--mute)'>"+pChev13()+"</span>")+"</span></div>"}).join('')+"</div>":"<div class='card' style='margin-top:12px'><div class='sub' style='text-align:center;padding:14px'>مفيش مصروفات في الفترة دي.</div></div>";
+ var xbar="<div class='row' style='margin:0 0 8px'><span class='sub'>"+all.length+" "+(all.length==1?'حركة':'حركات')+" حالية</span><button class='ghost' data-a='xsels' style='border:0;background:none;color:var(--sky);padding:0;font-size:14px;font-weight:700'>"+(xSelMode?'إلغاء التحديد':'تحديد')+"</button></div>"
+ +(xSelMode&&all.length?"<div class='row' style='margin:0 0 8px;gap:10px'><button class='ghost' data-a='xselall'>"+(ns==all.length?'إلغاء الكل':'تحديد الكل')+"</button><button data-a='xarchsel' "+(ns?'':'disabled style="opacity:.5"')+">أرشفة المحدد ("+ns+")</button></div>":"");
+ return pBackBar(xCat,xPerLabel(),'xback')+"<div style='display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px'>"+chips+"</div>"+rangeCard+xbar+totCard+pShareRow('pdfcat','مشاركة '+esc(xCat)+' · '+esc(xPerLabel()),'PDF بالفترة المختارة وإجماليها')+list+"<div class='sub' style='text-align:center;margin-top:10px'>"+(xSelMode?'علّم على المصروفات اللي عايز تأرشفها، وبعدين «أرشفة المحدد».':'اضغط على أي مصروف لتعديله أو حذفه')+"</div><div style='height:24px'></div>";
 }
 /* ===== v77: مشاركة كل قايمة PDF — نفس شكل كشف العميل ===== */
 function pShareRow(act,title,sub){return "<button data-a='"+act+"' style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0 0;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+IC.shr+"</span><span style='flex:1;min-width:0'><b>"+title+"</b><div class='sub'>"+sub+"</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"}
@@ -1117,6 +1159,7 @@ function pTotals(){
 function pView(){if(pStat)return pStatementView();var c=S.profit,ar=view=='arch',day=!!pDay,all=(c.e||[]).slice().sort(function(a,b){return b.t-a.t});
 if(pSub==='more')return pMoreView();
 if(pSub==='expcats')return pExpCats();
+if(pSub==='exparch')return pExpArch();
 if(pSub==='expcat')return pExpCat();
 if(pSub==='mview'||pSub==='wview')return pRangeDays();
 if(pSub==='days')return pDays();

@@ -1188,6 +1188,94 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!t||t.textContent.indexOf('تم الإرجاع')<0)throw new Error('no return confirmation');
       view='act';sel={};selMode=false;render();
     });
+    /* ===== v85: أرشيف المصروفات — تنظيم بس، الحساب ما يتغيرش ===== */
+    await step('exp-archive-row',async function(){
+      tab='cust';cur='P';view='act';pSub='expcats';render();
+      var r=document.querySelector('[data-a=xarch]');
+      if(!r)throw new Error('no expense-archive row on المصروفات');
+      if(r.textContent.indexOf('أرشيف المصروفات')<0)throw new Error('archive row label: '+r.textContent);
+      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('الإجمالي الكلي')>=0})[0];
+      if(!card)throw new Error('no three-figure card on المصروفات');
+      if(card.textContent.indexOf('المصروفات الحالية')<0)throw new Error('no current figure');
+      if(card.textContent.indexOf('إجمالي الأرشيف')<0)throw new Error('no archive figure');
+      r.click();
+      if(pSub!=='exparch')throw new Error('the archive view did not open');
+      if(!document.querySelector('[data-a=pdfxarch]'))throw new Error('the archive view has no pdf share row');
+      pSub='expcats';render();
+    });
+    await step('exp-archive-select',async function(){
+      S.exp.unshift({n:'مصروف أرشيف تجريبي',a:777,t:Date.now(),cat:'حر'});
+      window.__xa={cur0:xSumL(xLiveAll()),grand0:xSumL(xAll()),cash0:cashNow(),prof0:profitBal(),agg0:JSON.stringify(pAgg()),arch0:xArchAll().length};
+      xCat='حر';xPer='year';xPick='';XCM=null;pSub='expcat';xSel={};xSelMode=false;render();
+      click('[data-a=xsels]');
+      var rows=[].slice.call(document.querySelectorAll('[data-a=xtog]'));
+      if(!rows.length)throw new Error('no selectable expenses in the category');
+      var target=rows.filter(function(el){return el.textContent.indexOf('مصروف أرشيف تجريبي')>=0})[0];
+      if(!target)throw new Error('the test expense is not listed for selection');
+      target.click();
+      var b=document.querySelector('[data-a=xarchsel]');
+      if(!b)throw new Error('no archive-selected button');
+      if(b.textContent.indexOf('أرشفة المحدد')<0)throw new Error('archive button label: '+b.textContent);
+      b.click();
+    });
+    await step('exp-archive-check',async function(){
+      if(xArchAll().length!==window.__xa.arch0+1)throw new Error('archive count '+xArchAll().length);
+      if(xArchAll()[0].n!=='مصروف أرشيف تجريبي')throw new Error('wrong expense archived: '+xArchAll()[0].n);
+      eq('current expenses total',xSumL(xLiveAll()),window.__xa.cur0-777);
+      eq('archive total',xSumL(xArchAll()),window.__xa.arch0?window.__xa.grand0-window.__xa.cur0+777:777);
+      eq('grand total unchanged',xSumL(xAll()),window.__xa.grand0);
+      eq('cash unchanged',Math.round(cashNow()),Math.round(window.__xa.cash0));
+      eq('profit balance untouched',profitBal(),window.__xa.prof0);
+      if(JSON.stringify(pAgg())!==window.__xa.agg0)throw new Error('archiving an expense changed the profit months');
+      var t=document.getElementById('toast');
+      if(!t||t.textContent.indexOf('تمت الأرشفة')<0)throw new Error('no archive confirmation');
+      pSub='expcats';render();
+      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('الإجمالي الكلي')>=0})[0];
+      if(!card)throw new Error('no three-figure card after archiving');
+      var txt=card.textContent;
+      if(txt.indexOf(f(window.__xa.cur0-777))<0)throw new Error('the current figure did not drop: '+txt.slice(0,90));
+      if(txt.indexOf(f(777))<0)throw new Error('the archive figure is not shown');
+      if(txt.indexOf(f(window.__xa.grand0))<0)throw new Error('the grand total is not shown: '+txt.slice(0,90));
+      var r=document.querySelector('[data-a=xarch]');
+      if(!r||r.textContent.indexOf('1 مصروف مؤرشف')<0)throw new Error('archive row count: '+(r?r.textContent:'none'));
+      xCat='حر';xPer='year';pSub='expcat';render();
+      if(document.getElementById('app').textContent.indexOf('مصروف أرشيف تجريبي')>=0)throw new Error('the archived expense is still in the current list');
+      tab='exp';render();
+      if(document.getElementById('app').textContent.indexOf('مصروف أرشيف تجريبي')>=0)throw new Error('the archived expense is still in شاشة المصروفات');
+    });
+    await step('exp-archive-pdf',async function(){
+      var cap=null,oP=window.pdfFromPages;
+      window.pdfFromPages=async function(pages,name,title){cap={h:(pages||[]).join(' '),name:name}};
+      try{
+        cap=null;await shareExpArchPDF();
+        if(!cap)throw new Error('no archive pdf');
+        if(cap.h.indexOf(f(777))<0)throw new Error('the archive pdf is missing the archived expense');
+        if(cap.h.indexOf('مصروف أرشيف تجريبي')<0)throw new Error('the archive pdf has no expense row');
+        if(cap.h.indexOf('تنظيم بس')<0)throw new Error('the archive pdf does not say the archive is organizational only');
+        var pt=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took')pt+=x.a});
+        if(pt&&cap.h.indexOf(f(pt))>=0)throw new Error('the archive pdf is carrying a profit number');
+        cap=null;await shareExpCatsPDF();
+        if(!cap)throw new Error('no expenses pdf');
+        if(cap.h.indexOf(f(window.__xa.grand0))<0)throw new Error('the expenses pdf does not carry the grand total');
+        rp.t='all';rp.p='month';repView();
+        if(repAllHTML.indexOf('مصروف أرشيف تجريبي')<0)throw new Error('the comprehensive report dropped an archived expense from the capital side');
+      }finally{window.pdfFromPages=oP}
+    });
+    await step('exp-archive-restore',async function(){
+      tab='cust';cur='P';view='act';pSub='exparch';render();
+      var b=document.querySelector('[data-a=xrestore]');
+      if(!b)throw new Error('no restore button in the expense archive');
+      b.click();
+      if(xArchAll().length!==window.__xa.arch0)throw new Error('restore did not empty the archive');
+      eq('current total after restore',xSumL(xLiveAll()),window.__xa.cur0);
+      eq('grand total after restore',xSumL(xAll()),window.__xa.grand0);
+      eq('cash after restore',Math.round(cashNow()),Math.round(window.__xa.cash0));
+      eq('profit after restore',profitBal(),window.__xa.prof0);
+      var i=S.exp.findIndex(function(e){return e.n==='مصروف أرشيف تجريبي'});
+      if(i<0)throw new Error('the test expense is gone after restore');
+      S.exp.splice(i,1);
+      xSel={};xSelMode=false;xCat='';xPer='month';pSub='expcats';tab='cust';cur='P';render();
+    });
     await step('exp-negative-cash',async function(){
       window.__cap=S.capital;
       S.capital=0;
