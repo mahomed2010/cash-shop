@@ -1521,11 +1521,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     await step('directions-do-not-cross',async function(){
       var NOTE='خصم اختبار المسارات',ENOTE='مصروف اختبار المسارات';
-      S.profit.e.push({id:990901,k:'took',a:77,d:NOTE,cat:'حر',t:Date.now()});
+      S.profit.e.push({id:990901,k:'took',a:77,d:NOTE,cat:'مصاريف شيبسي',t:Date.now()});
       S.exp.push({n:ENOTE,a:55,t:Date.now(),cat:'حر'});
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;expPCat='';render();
       var expTxt=document.getElementById('app').textContent||'';
-      if(expTxt.indexOf(NOTE)>=0)throw new Error('the profit deduction shows up in تاب المصروفات');
+      if(expTxt.indexOf(ENOTE)>=0)throw new Error('a capital expense shows up in شاشة المصروفات');
+      if(expTxt.indexOf('مصاريف شيبسي')<0)throw new Error('the profit band card is missing');
       var pr=profitReportRows();
       if(pr.list.some(function(x){return x.d==ENOTE}))throw new Error('the expense shows up in تقرير الأرباح');
       if(!pr.list.some(function(x){return x.d==NOTE}))throw new Error('the profit deduction is missing from تقرير الأرباح');
@@ -1539,10 +1540,59 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       tab='cust';cur='P';view='act';pSub='';render();
       eq('cash back after removing the test expense',cashNow(),window.__cash0);
     });
+    /* ===== v91: شاشة المصروفات = كروت بنود الخصم من الربح ===== */
+    await step('exp-screen-bands',async function(){
+      window.__prSave=JSON.parse(JSON.stringify(S.profit.e));
+      var p2=function(n){return (n<10?'0':'')+n};
+      var d=new Date();d.setDate(d.getDate()-1);
+      var y=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+      var ts=new Date(y+'T12:00').getTime();
+      S.profit.e=[
+        {id:990801,k:'gave',a:285,d:'ربح يوم',cat:'ربح اليوم',t:Date.now(),day:dkey(Date.now())},
+        {id:990802,k:'took',a:50,d:'شيبسي 1',cat:'مصاريف شيبسي',t:ts},
+        {id:990803,k:'took',a:50,d:'شيبسي 2',cat:'مصاريف شيبسي',t:ts+3600000},
+        {id:990804,k:'took',a:50,d:'شيبسي 3',cat:'مصاريف شيبسي',t:ts+7200000},
+        {id:990805,k:'took',a:40,d:'حاجة',cat:'حر',t:Date.now()}
+      ];
+      window.__capB=S.capital;window.__cashB=cashNow();window.__expNB=S.exp.length;
+      tab='exp';cur=0;expPCat='';render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('مصاريف شيبسي')<0)throw new Error('the band card is missing');
+      if(t.indexOf('3 حركات')<0)throw new Error('the band card does not count its 3 movements');
+      if(t.indexOf(f(150))<0)throw new Error('the band card does not show the band total 150');
+      if(t.indexOf('4 حركة حالية')<0)throw new Error('the totals line is wrong: '+t.slice(0,120));
+      var cards=[].map.call(document.querySelectorAll('[data-a=expcat]'),function(b){return b.dataset.v});
+      if(cards[cards.length-1]!=='حر')throw new Error('«حر» is not the last card: '+cards.join(','));
+      eq('capital unchanged by opening the expenses screen',S.capital,window.__capB);
+      eq('cash unchanged by opening the expenses screen',cashNow(),window.__cashB);
+      eq('S.exp untouched',S.exp.length,window.__expNB);
+    });
+    await step('exp-screen-band-open',async function(){
+      var cards=[].slice.call(document.querySelectorAll('[data-a=expcat]'));
+      var target=cards.filter(function(b){return b.dataset.v=='مصاريف شيبسي'})[0];
+      if(!target)throw new Error('no card for مصاريف شيبسي');
+      target.click();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('شيبسي 1')<0||t.indexOf('شيبسي 3')<0)throw new Error('the 3 movements are not listed');
+      var d=new Date();d.setDate(d.getDate()-1);
+      var p2=function(n){return (n<10?'0':'')+n};
+      var lbl=p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
+      if(t.indexOf(lbl)<0)throw new Error('the movement dates are not shown: '+lbl);
+      if(document.querySelectorAll("[data-a='tooked']").length!==3)throw new Error('expected 3 tappable movements');
+      document.querySelector("[data-a='tooked']").click();
+      if(!document.querySelector('#sheet form'))throw new Error('the movement did not open its sheet');
+      var h=(document.getElementById('sheet').textContent||'');
+      if(h.indexOf('تعديل الخصم من الربح')<0)throw new Error('the sheet is not the deduction sheet: '+h.slice(0,60));
+      if(!document.querySelector('#sheet #pdel'))throw new Error('no delete in the deduction sheet');
+      document.getElementById('sheet').innerHTML='';
+      expPCat='';render();
+      S.profit.e=window.__prSave;
+      tab='cust';cur='P';view='act';pSub='';render();
+    });
     await step('exp-add-with-date',async function(){
       window.__cap0=S.capital;
       S.capital=S.capital+200000;
-      tab='exp';cur=0;render();
+      tab='home';cur=0;render();
       var before=S.exp.length,beforeCash=cashNow();
       click('[data-a=exp]');
       var d=new Date();d.setDate(d.getDate()-10);
@@ -1735,7 +1785,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       window.__cap=S.capital;
       S.capital=0;
       if(!(cashNow()<0))throw new Error('cash is not negative for this test');
-      tab='exp';cur=0;render();
+      tab='home';cur=0;render();
       window.__expBefore=S.exp.length;
       click('[data-a=exp]');
       document.querySelector('#sheet input[name=n]').value='عشاء';
@@ -1749,13 +1799,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var t=document.getElementById('toast');
       if(!t||t.textContent.indexOf('النقدية المحسوبة بالسالب')<0)throw new Error('no warning after saving with negative cash');
       if(document.getElementById('sheet').innerHTML!=='')throw new Error('the sheet did not close after saving');
-      if(document.getElementById('app').textContent.indexOf('عشاء')<0)throw new Error('the expense is not in المصاريف');
+      if(document.getElementById('app').textContent.indexOf('عشاء')>=0)throw new Error('a capital expense is still shown on شاشة المصروفات');
+      if(!S.exp.some(function(e){return e.n=='عشاء'}))throw new Error('the expense is not saved in S.exp');
     });
     await step('exp-guard-still-blocks',async function(){
       var X=S.capital-cashNow();
       S.capital=X+30;
       if(Math.abs(cashNow()-30)>0.001)throw new Error('could not put cash at 30, got '+cashNow());
-      tab='exp';cur=0;render();
+      tab='home';cur=0;render();
       var before=S.exp.length;
       click('[data-a=exp]');
       document.querySelector('#sheet input[name=n]').value='اختبار';
