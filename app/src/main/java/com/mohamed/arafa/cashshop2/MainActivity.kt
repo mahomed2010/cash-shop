@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +60,7 @@ const val TAB_MORE = "more"
 @Composable
 fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
     val now = System.currentTimeMillis()
+    val ctx = LocalContext.current
     LaunchedEffect(state.dark) { Palette.apply(state.dark) }
     var tab by remember { mutableStateOf(startTab) }
     var openCustomer by remember { mutableStateOf<Customer?>(null) }
@@ -81,6 +83,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
     var periodScope by remember { mutableStateOf<Pair<String, String>?>(null) }
     var openDay by remember { mutableStateOf<String?>(null) }
     var statementId by remember { mutableStateOf<Long?>(null) }
+    var pdfReportsOpen by remember { mutableStateOf(false) }
 
     // المصاريف
     var expensesOpen by remember { mutableStateOf(false) }
@@ -90,7 +93,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
     val anySheet = message != null || flow != null || menuLine != null || editLine != null || addingLine ||
         importing || addingExpense || editExpense != null || settingsOpen
 
-    BackHandler(enabled = anySheet || openLine != null || openCustomer != null || dayOpen || entryKind != null || expensesOpen || reportsOpen || statementId != null || periodScreen != null) {
+    BackHandler(enabled = anySheet || openLine != null || openCustomer != null || dayOpen || entryKind != null || expensesOpen || reportsOpen || statementId != null || periodScreen != null || pdfReportsOpen) {
         when {
             message != null -> message = null
             flow != null -> flow = null
@@ -102,6 +105,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
             editExpense != null -> editExpense = null
             entryKind != null -> entryKind = null
             statementId != null -> statementId = null
+            pdfReportsOpen -> pdfReportsOpen = false
             reportsOpen -> reportsOpen = false
             settingsOpen -> settingsOpen = false
             dayOpen -> { dayOpen = false; openDay = null }
@@ -120,19 +124,22 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
             when {
                 statementId != null -> StatementScreen(state, statementId!!) { statementId = null }
                 reportsOpen -> ReportsScreen(state, onBack = { reportsOpen = false }, onOpen = { statementId = it.id })
+                pdfReportsOpen -> ReportScreen(state) { pdfReportsOpen = false }
                 periodScreen == "months" -> ProfitPeriodScreen(
                     title = "شهور",
                     sub = "إجمالي كل شهر وصافي كل شهر",
                     rows = ProfitLedger.months(state),
                     emptyText = "مفيش بيانات.",
-                    onBack = { periodScreen = null }
+                    onBack = { periodScreen = null },
+                    onShare = { ReportShare.share(ctx, ProfitReport.months(state), "تقرير الأرباح بالشهور") }
                 ) { r -> periodScope = "month" to r.key }
                 periodScreen == "weeks" -> ProfitPeriodScreen(
                     title = "أسابيع",
                     sub = "إجمالي الأسبوع وصافي الأسبوع",
                     rows = ProfitLedger.weeks(state),
                     emptyText = "مفيش بيانات.",
-                    onBack = { periodScreen = null }
+                    onBack = { periodScreen = null },
+                    onShare = { ReportShare.share(ctx, ProfitReport.weeks(state), "تقرير الأرباح بالأسابيع") }
                 ) { r -> periodScope = "week" to r.key }
                 periodScreen == "days" -> {
                     val sc = periodScope
@@ -156,14 +163,23 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
                         sub = "ربح وخصم وصافي كل يوم",
                         rows = rows,
                         emptyText = "مفيش بيانات.",
-                        onBack = { if (periodScope != null) periodScope = null else periodScreen = null }
+                        onBack = { if (periodScope != null) periodScope = null else periodScreen = null },
+                        onShare = { ReportShare.share(ctx, ProfitReport.days(state), "تقرير الأرباح بالأيام") }
                     ) { r -> openDay = r.key; dayOpen = true }
                 }
-                periodScreen == "totals" -> TotalsScreen(state) { periodScreen = null }
+                periodScreen == "totals" -> TotalsScreen(
+                    state,
+                    onBack = { periodScreen = null },
+                    onShare = { ReportShare.share(ctx, ProfitReport.totals(state), "الإجماليات") }
+                )
                 dayOpen -> DayScreen(
                     state = state,
                     initialDay = openDay ?: Profit.dayKey(System.currentTimeMillis()),
                     onBack = { dayOpen = false; openDay = null },
+                    onShare = {
+                        val key = openDay ?: Profit.dayKey(now)
+                        ReportShare.share(ctx, ProfitReport.daySheet(state, key), "كشف يوم " + Profit.dayLabel(key))
+                    },
                     onSetItems = { day, items ->
                         val days = state.days.toMutableMap()
                         days[day] = DayRec(items)
@@ -215,7 +231,7 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
                             "weeks" -> { periodScope = null; periodScreen = "weeks" }
                             "days" -> { periodScope = null; periodScreen = "days" }
                             "totals" -> { periodScope = null; periodScreen = "totals" }
-                            "profitrep" -> message = "تقرير الأرباح PDF جاي في التحديث الجاي."
+                            "profitrep" -> pdfReportsOpen = true
                         }
                     }
                 )
@@ -244,7 +260,10 @@ fun App(state: State, onChange: (State) -> Unit, startTab: String = TAB_HOME) {
                     onArchive = { ids -> onChange(Profit.setArchived(state, ids, true)) },
                     onRestore = { ids -> onChange(Profit.setArchived(state, ids, false)) },
                     onRestoreAll = { onChange(Profit.restoreAll(state)) },
-                    onDelete = { ids -> onChange(Profit.delete(state, ids)) }
+                    onDelete = { ids -> onChange(Profit.delete(state, ids)) },
+                    onShareReport = { key ->
+                        ReportShare.share(ctx, ProfitReport.month(state, key), "تقرير أرباح " + ProfitLedger.monthLabel(key))
+                    }
                 )
             }
 

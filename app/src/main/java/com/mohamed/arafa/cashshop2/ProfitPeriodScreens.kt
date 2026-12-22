@@ -3,6 +3,7 @@ package com.mohamed.arafa.cashshop2
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,11 +36,12 @@ fun ProfitPeriodScreen(
     rows: List<PeriodRow>,
     emptyText: String,
     onBack: () -> Unit,
+    onShare: (() -> Unit)? = null,
     onOpenRow: (PeriodRow) -> Unit
 ) {
     Surface(color = Palette.bg, modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            BackBar(title, sub, onBack)
+            BackBar(title, sub, onBack, onShare)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -102,11 +105,11 @@ private fun PeriodRowView(r: PeriodRow, onClick: () -> Unit) {
 
 /** الإجماليات — the same rows as pTotals: the live figures, then the archive block. */
 @Composable
-fun TotalsScreen(state: State, onBack: () -> Unit) {
+fun TotalsScreen(state: State, onBack: () -> Unit, onShare: (() -> Unit)? = null) {
     val t = ProfitLedger.totals(state)
     Surface(color = Palette.bg, modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            BackBar("الإجماليات", "إجمالي الربح والخصم والصافي", onBack)
+            BackBar("الإجماليات", "إجمالي الربح والخصم والصافي", onBack, onShare)
             Column(modifier = Modifier.padding(horizontal = Dimens.screenPad)) {
                 TotalCard(
                     "الأرباح",
@@ -160,7 +163,7 @@ private fun TotalCard(title: String, rows: List<Triple<String, String, androidx.
 
 /** A back bar with a title and a sub line, as the rest of the app. */
 @Composable
-fun BackBar(title: String, sub: String, onBack: () -> Unit) {
+fun BackBar(title: String, sub: String, onBack: () -> Unit, onShare: (() -> Unit)? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = Dimens.screenPad, end = Dimens.screenPad, top = 18.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -174,5 +177,24 @@ fun BackBar(title: String, sub: String, onBack: () -> Unit) {
             Text(title, fontFamily = Naskh, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Palette.ink)
             Text(sub, fontFamily = Naskh, fontSize = 12.sp, color = Palette.mute)
         }
+        if (onShare != null) {
+            Spacer(Modifier.width(10.dp))
+            PdfButton(onShare)
+        }
+    }
+}
+
+/** The small PDF button the report screens share through. */
+@Composable
+fun PdfButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Palette.sky.copy(alpha = 0.12f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("PDF", fontFamily = CairoFigures, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Palette.sky)
     }
 }

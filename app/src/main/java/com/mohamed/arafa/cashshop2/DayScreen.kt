@@ -43,7 +43,8 @@ fun DayScreen(
     state: State,
     initialDay: String,
     onBack: () -> Unit,
-    onSetItems: (day: String, items: List<DayItem>) -> Unit
+    onSetItems: (day: String, items: List<DayItem>) -> Unit,
+    onShare: (() -> Unit)? = null
 ) {
     var dayKey by remember { mutableStateOf(initialDay) }
     var name by remember { mutableStateOf("") }
@@ -101,6 +102,7 @@ fun DayScreen(
                             fontFamily = CairoFigures, fontSize = 13.sp, color = Palette.mute
                         )
                     }
+                    if (onShare != null) PdfButton(onShare)
                 }
             }
 

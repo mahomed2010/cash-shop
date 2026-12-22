@@ -49,7 +49,8 @@ fun ProfitsScreen(
     onArchive: (Set<Long>) -> Unit = {},
     onRestore: (Set<Long>) -> Unit = {},
     onRestoreAll: () -> Unit = {},
-    onDelete: (Set<Long>) -> Unit = {}
+    onDelete: (Set<Long>) -> Unit = {},
+    onShareReport: ((String) -> Unit)? = null
 ) {
     var archived by remember { mutableStateOf(startArchived) }
     var selectMode by remember { mutableStateOf(false) }
@@ -93,7 +94,12 @@ fun ProfitsScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Dimens.screenPad, end = Dimens.screenPad, bottom = 96.dp)
         ) {
-            item { ScreenTitle("الأرباح", "تسجيل يدوي", "المصاريف ›", onOpenExpenses) }
+            item {
+                ScreenTitle(
+                    "الأرباح", "تسجيل يدوي", "المصاريف ›", onOpenExpenses,
+                    onShare = onShareReport?.let { f -> { f(monthPrefix) } }
+                )
+            }
 
             item {
                 DayCard(todayTotal) { onOpenDay() }
@@ -258,7 +264,13 @@ fun ProfitsScreen(
 }
 
 @Composable
-fun ScreenTitle(title: String, sub: String, action: String? = null, onAction: (() -> Unit)? = null) {
+fun ScreenTitle(
+    title: String,
+    sub: String,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -273,6 +285,10 @@ fun ScreenTitle(title: String, sub: String, action: String? = null, onAction: ((
                 fontFamily = Naskh, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Palette.sky,
                 modifier = Modifier.clickable(onClick = onAction)
             )
+        }
+        if (onShare != null) {
+            Spacer(Modifier.width(10.dp))
+            PdfButton(onShare)
         }
     }
 }

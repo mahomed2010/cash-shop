@@ -221,7 +221,31 @@ class PaparazziTest {
         val st = seed()
         val one = st.profit.firstOrNull()
         val withArchive = if (one != null) Profit.setArchived(st, setOf(one.id), true) else st
-        paparazzi.snapshot(name = "m9-totals") { TotalsScreen(withArchive) {} }
+        paparazzi.snapshot(name = "m9-totals") { TotalsScreen(withArchive, onBack = {}) }
+    }
+
+    @Test
+    fun totalsWithPdfM10() {
+        val st = seed()
+        paparazzi.snapshot(name = "m10-totals-pdf") { TotalsScreen(st, onBack = {}, onShare = {}) }
+    }
+
+    @Test
+    fun profitsWithPdfM10() {
+        val st = seed()
+        paparazzi.snapshot(name = "m10-profits-pdf") { ProfitsScreen(st, {}, {}, {}, {}, onShareReport = {}) }
+    }
+
+    @Test
+    fun dayWithPdfM10() {
+        val st = seed()
+        paparazzi.snapshot(name = "m10-day-pdf") { DayScreen(st, "2026-12-20", {}, { _, _ -> }, onShare = {}) }
+    }
+
+    @Test
+    fun reportListM10() {
+        val st = seed()
+        paparazzi.snapshot(name = "m10-reports") { ReportScreen(st) {} }
     }
 
     @Test
