@@ -137,6 +137,7 @@ function stateIsEmpty(o){if(!o||typeof o!=='object')return true;var n=((o.cust||
 function storedHasData(){try{var a=localStorage.getItem(KEY);if(a&&!stateIsEmpty(JSON.parse(a)))return true}catch(e){}try{if(window.Android&&window.Android.loadState){var b=window.Android.loadState()||'';if(b&&!stateIsEmpty(JSON.parse(b)))return true}}catch(e){}return false}
 /* v95: الحفظ ممنوع قبل ما التحميل يخلص، وممنوع يحط حالة فاضية/افتراضية فوق بيانات موجودة. */
 function flushSave(){
+ if(window.__saveHold)return;
  if(!_saveDirty)return;
  if(typeof BOOT==='string'&&BOOT!=='ready'){_saveDirty=false;return}
  _saveDirty=false;
@@ -158,6 +159,9 @@ function flushSave(){
  try{localStorage.setItem(KEY,raw)}catch(e){}
  try{if(window.__mirrorNow)window.__mirrorNow()}catch(e){}
 }
+/* v102: الاسترجاع من نسخة — بنلغي أي حفظ مؤجل، عشان حالة قديمة ما تكتبش فوق النسخة المسترجعة. */
+window.__saveHold=false;
+window.__cancelSave=function(){try{_saveDirty=false;if(_saveT){cancelAnimationFrame(_saveT);_saveT=0}window.__saveHold=true}catch(e){}};
 function save(){_saveDirty=true;if(_saveT)return;_saveT=requestAnimationFrame(function(){_saveT=0;setTimeout(flushSave,0)})}
 /* v90: حماية — الحركة اللي تاريخها مش رقم صحيح مكانت بتظهر في أي شاشة. بنصلّحها أول ما التطبيق يفتح. */
 function bootFixTimes(){var fixed=0;function fixArr(a){if(!Array.isArray(a))return;a.forEach(function(x){if(x&&typeof x=='object'&&!isFinite(+x.t)){x.t=Date.now();fixed++}})}
@@ -585,7 +589,7 @@ var cpL=JSON.parse(JSON.stringify(x));cpL.id=nidL;cpL.t=now;cpL.opId=now;cpL.bal
 c.e.unshift(cpL);c.e.sort(function(p,q){return q.t-p.t});
 S.ops=S.ops||[];S.ops.unshift({k:(x.k=='gave'?'send':'recv'),a:v,fee:0,l:c.id,ln:c.n,c:0,t:now});
 save();curE=cpL.id;toast('اتكررت.');render();return}
-var cp=JSON.parse(JSON.stringify(x));cp.id=Date.now();cp.t=Date.now();delete cp.arch;c.e.unshift(cp);curE=cp.id;render()}
+var cp=JSON.parse(JSON.stringify(x));cp.id=newId(c.e);cp.t=Date.now();delete cp.arch;c.e.unshift(cp);curE=cp.id;render()}
 if(a=='cshowall'||a=='cfclear'){custF='all';render();return}if(a=='selmode'){selMode=!selMode;sel={};render()}if(a=='txback'){curE=0;pendingAnim='back';render()}if(a=='cdebt'){custF='gave';csQ='';render()}if(a=='crep0'){rp.t='all';tab='rep';render()}if(a=='repcust'){rp.t='custs';tab='rep';render()}if(a=='replines'){rp.t='lines';tab='rep';render()}if(a=='repexp'){rp.t='exp';tab='rep';render()}if(a=='repall'){rp.t='all';tab='rep';render()}
 if(a=='crep'&&c){rp.t=String(cur).charAt(0)=='L'?'line':'cust';rp.c=c.id;rp.p='all';tab='rep';cur=0;curE=0;render()}if(a=='cnophone')toast('مفيش رقم موبايل للعميل.');
 if(a=='cremind'&&c){var b=cb(c);if(b>0)shareText('السلام عليكم يا '+c.n+'، حسابك عندنا '+f(b)+'. برجاء السداد. '+shopN());else toast('العميل ملوش مديونية.')}
@@ -603,6 +607,8 @@ if(String(cur).charAt(0)=='L'&&!x.arch){
  var cmNew=c.mk==mkey()&&(nd.getFullYear()+'-'+nd.getMonth())==mkey();
  var miProj=(+c.mi||0)-(tk&&cmOld?x.a:0)+(tk&&cmNew?v:0);
  if(tk&&cmNew&&miProj>limOf(c))return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(c)-(miProj-v)))+' فقط.';
+ /* v102: تعديل «أعطيت» مش يخلي رصيد الخط بالسالب — نفس رسالة الإدخال الجديد بالظبط. */
+ if(!tk&&r2(c.b-(v-x.a))<0)return 'رصيد الخط '+f(c.b)+' أقل من المبلغ.';
  c.b+=(tk?1:-1)*(v-x.a);
  if(x.balAfter!=null)x.balAfter=(tk?x.balAfter-(v-x.a):x.balAfter+(v-x.a));
  if(cmOld||cmNew)c.mi=Math.max(0,miProj);
@@ -835,6 +841,9 @@ save();pad=null;var _patched=false;if(!isLn&&cur!='P'){_patched=cvPatchEntry(_ne
 if(_patched){hidePadHost()}else{pendingAnim='back';render()}if(!isLn&&cur=='P'){showOk({kind:k,a:v,ts:ts,title:(k=='took'?'مصروف جديد':'ربح جديد'),cat:(k=='took'?(p.cat||'حر'):''),note:(p.note||'').trim()})}else if(!isLn&&c&&c.n){showOk({kind:k,a:v,ts:ts,tone:(k=='gave'?'neg':'pos'),title:(k=='gave'?'أعطيت':'أخذت'),cat:ph(c.n),note:(p.note||'').trim()})}else{toast('اتسجلت.')}}catch(err){var kk=pad?pad.k:'gave';pad=null;render();entry(kk);toast('حصل خطأ، فتحت الإدخال البسيط.')}}
 var CAL=null;
 function r2(v){return Math.round((Number(v)||0)*100)/100}
+/* v102: معرّف فريد للسطر — لو اتسجل سطرين في نفس الميلي ثانية ميتشاركوش نفس الـid،
+   عشان التعديل والحذف بيدوّروا بالـid ومسكش السطر الغلط. */
+function newId(arr){var n=Date.now(),a=arr||[];while(a.some(function(y){return y&&y.id==n}))n++;return n}
 function calFmt(v){return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function calVal(){if(!CAL)return 0;var t=(CAL.toks||[]).slice();if(CAL.cur!=='')t.push(CAL.cur);return padEval(t)}
 function calDisp(){if(!CAL)return '0';if(CAL.cur!==''&&/\.$/.test(CAL.cur))return Number(String(CAL.cur).replace(/\.$/,'')||0).toLocaleString('en-US')+'.';return calFmt(calVal())}
@@ -880,7 +889,7 @@ if(!(v>0)){CAL.msg='اكتب مبلغ أكبر من صفر.';calRender();return}
 var g=CALG[CALF];if(g){var m=g(v);if(m){CAL.msg=m;calRender();return}}
 var aEl=document.getElementById(CALF);if(aEl)aEl.value=String(v);
 calClose()}
-function entry(k){perfMark('pad');sheet(k=='gave'?(cur=='P'?'ربح':'أعطيت'):(cur=='P'?'خصم من الربح':'أخذت'),fld('a','المبلغ (تقدر تجمع وتطرح: 100+50-20)','text')+calRow('a')+'<div class="sub" id="calc" style="min-height:22px"></div>'+fld('d','البيان')+(cur=='P'&&k=='took'?pick('cat','البند',catOpts(),'حر'):'')+dateRow(),function(d){var v=calc(d.a);if(!(v>0))return 'اكتب مبلغ صحيح، مثال: 100+50-20';var ts=d.w?new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime():Date.now();if(!(ts>0))ts=Date.now();var when=new Date(ts),c=getC();if(String(cur).charAt(0)=='L'){var inM=(when.getFullYear()+'-'+when.getMonth())==mkey();if(k=='gave'){c.b-=v}else{if(inM&&monthInc(c)+v>LIM)return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,LIM-monthInc(c)))+' فقط.';c.b+=v;if(inM)addInc(c,v)}}c.e=c.e||[];c.e.unshift({id:Date.now(),k:k,a:v,d:d.d,t:ts,cat:(cur=='P'&&k=='took')?(d.cat||'حر'):undefined});c.e.sort(function(p,q){return q.t-p.t});if(c&&c.n&&cur!='P'&&String(cur).charAt(0)!='L'){showOk({kind:k,a:v,ts:ts,tone:(k=='gave'?'neg':'pos'),title:(k=='gave'?'أعطيت':'أخذت'),cat:ph(c.n),note:(d.d||'').trim()})}})}
+function entry(k){perfMark('pad');sheet(k=='gave'?(cur=='P'?'ربح':'أعطيت'):(cur=='P'?'خصم من الربح':'أخذت'),fld('a','المبلغ (تقدر تجمع وتطرح: 100+50-20)','text')+calRow('a')+'<div class="sub" id="calc" style="min-height:22px"></div>'+fld('d','البيان')+(cur=='P'&&k=='took'?pick('cat','البند',catOpts(),'حر'):'')+dateRow(),function(d){var v=calc(d.a);if(!(v>0))return 'اكتب مبلغ صحيح، مثال: 100+50-20';var ts=d.w?new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime():Date.now();if(!(ts>0))ts=Date.now();var when=new Date(ts),c=getC();if(String(cur).charAt(0)=='L'){var inM=(when.getFullYear()+'-'+when.getMonth())==mkey();if(k=='gave'){c.b-=v}else{if(inM&&monthInc(c)+v>LIM)return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,LIM-monthInc(c)))+' فقط.';c.b+=v;if(inM)addInc(c,v)}}c.e=c.e||[];c.e.unshift({id:newId(c.e),k:k,a:v,d:d.d,t:ts,cat:(cur=='P'&&k=='took')?(d.cat||'حر'):undefined});c.e.sort(function(p,q){return q.t-p.t});if(c&&c.n&&cur!='P'&&String(cur).charAt(0)!='L'){showOk({kind:k,a:v,ts:ts,tone:(k=='gave'?'neg':'pos'),title:(k=='gave'?'أعطيت':'أخذت'),cat:ph(c.n),note:(d.d||'').trim()})}})}
 document.addEventListener('input',function(e){if(e.target.id=='a'&&$('#calc')){var v=calc(e.target.value);$('#calc').textContent=isNaN(v)?'':'= '+f(v)}if(e.target.id=='w'){var l=document.getElementById('dlbl');if(l)l.textContent=dateLabel(e.target.value);if(typeof pad!=='undefined'&&pad)pad.d=e.target.value}if(e.target.id=='wt'&&typeof pad!=='undefined'&&pad)pad.tm=e.target.value});
 document.addEventListener('click',function(e){var tg=e.target;
 var cb2=tg.closest('.calbtn');if(cb2){e.preventDefault();calOpen(cb2.getAttribute('data-f'));return}
@@ -934,7 +943,7 @@ for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].day===k){ix=i;break}}
 if(!(tot>0)){if(ix>=0)arr.splice(ix,1);save();return}
 var lbl='ربح يوم '+dayLabel(k);
 if(ix>=0){arr[ix].a=tot;arr[ix].d=lbl;arr[ix].t=dayStamp(k)}
-else arr.push({id:Date.now(),k:'gave',a:tot,d:lbl,cat:'ربح اليوم',t:dayStamp(k),day:k});
+else arr.push({id:newId(arr),k:'gave',a:tot,d:lbl,cat:'ربح اليوم',t:dayStamp(k),day:k});
 arr.sort(function(x,y){return y.t-x.t});save()}
 function dayShift(n){var p=dayK.split('-'),d=new Date(+p[0],(+p[1])-1,+p[2]);d.setDate(d.getDate()+n);dayK=dkey(d.getTime());dayEdit=null;render()}
 function pDayItemEdit(id){
@@ -975,7 +984,7 @@ function dayAdd(){var nEl=document.getElementById('dname'),aEl=document.getEleme
 if(!n){toast('اكتب الاسم');return}if(!(a>0)){toast('اكتب مبلغ صحيح');return}
 var r=dayGet(dayK);
 if(dayEdit){var it=r.items.filter(function(x){return x.id==dayEdit})[0];if(it){it.n=n;it.a=a}}
-else r.items.push({id:Date.now(),n:n,a:a,t:Date.now()});
+else r.items.push({id:newId(r.items),n:n,a:a,t:Date.now()});
 dayEdit=null;dayDraft={n:'',a:''};daySync(dayK);dayTouched=true;toast('تم');render()}
 function dkey(t){var d=new Date(t),p2=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 function dkeyLabel(k){if(!k)return 'كل الأيام';var q=String(k).split('-'),d=new Date(+q[0],+q[1]-1,+q[2]),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),ds=d.toDateString();return ds==n.toDateString()?'اليوم':ds==y.toDateString()?'أمس':ARD(d,{day:'numeric',month:'long',year:'numeric'})}

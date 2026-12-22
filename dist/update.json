@@ -1,8 +1,8 @@
 {
-  "versionCode": 101,
-  "versionName": "101",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v101.apk",
-  "sha256": "93050c1792bcd45fd377cf24b28a9f701ec0678b4f88f22bd5009fd8f95c63e2",
-  "size": 2701180,
-  "note": "إصلاحات من تست شامل: أرشفة الخط بتتحفظ فورًا، ونقل عملية خط لشهر فات بينزّل «الداخل الشهر ده» صح (كان بيفضل مرتفع ويمنع شحن جديد)، والحاسبة موجودة في تعديل المعاملة."
+  "versionCode": 102,
+  "versionName": "102",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v102.apk",
+  "sha256": "7e7ac6407e208a10696bb9cc7b2564d24d482ac83692a8026bdb2230be30872b",
+  "size": 2701741,
+  "note": "إصلاحات سلامة أرقام: تعديل «أعطيت» على خط مستحيل يخلي الرصيد بالسالب (بيترفض برسالة رصيد الخط)، وسطرين في نفس اللحظة مبيشاركوش نفس المعرّف، والاسترجاع من نسخة بيوقف أي حفظ مؤجل قبل ما يكتب، والتصدير بيحفظ آخر تعديل الأول."
 }

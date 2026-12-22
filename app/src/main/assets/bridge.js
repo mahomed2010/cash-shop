@@ -191,6 +191,8 @@
   window.__importState = function (json) {
     try {
       JSON.parse(json);
+      // v102: أي حفظ مؤجل بيتلغي قبل الكتابة، فمفيش حالة قديمة تكتب فوق النسخة المسترجعة.
+      try { if (window.__cancelSave) window.__cancelSave(); } catch (e) { /* ignore */ }
       localStorage.setItem(currentKey(), json);
       mirror();
       location.reload();
@@ -218,6 +220,8 @@
   function exportBackup() {
     try {
       if (!native || !native.exportBackup) return;
+      // v102: بنحفظ المؤجل الأول، فالنسخة بتاعة «تصدير» فيها آخر تعديل مش اللي قبله.
+      try { if (window.flushSave) window.flushSave(); } catch (e) { /* ignore */ }
       var raw = localStorage.getItem(currentKey());
       if (!raw) return;
       native.exportBackup(raw);

@@ -1676,6 +1676,64 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v102-edit-line-cannot-go-negative',async function(){
+      // v102: تعديل «أعطيت» على خط مش يخلي الرصيد بالسالب — نفس رسالة الإدخال الجديد
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[0];
+      l.arch=false;l.b=50;l.mk=mkey();l.mi=0;
+      var eid=newId(l.e||[]);
+      l.e=l.e||[];l.e.unshift({id:eid,k:'gave',a:100,d:'اختبار',t:Date.now()});
+      cur='L'+l.id;curE=eid;tab='lines';view='act';render();
+      click('[data-a=txedit]');
+      document.querySelector('#sheet input[name=a]').value='400';
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var err=document.getElementById('err');
+      var msg=err?String(err.textContent||''):'';
+      if(msg.indexOf('رصيد الخط')<0)throw new Error('editing above the balance was not rejected, message: "'+msg+'"');
+      if(msg.indexOf('أقل من المبلغ')<0)throw new Error('the message is not the same one a fresh entry gets: "'+msg+'"');
+      eq('the line balance did not change',l.b,50);
+      var e2=l.e.filter(function(y){return y.id==eid})[0];
+      eq('the row amount did not change',e2.a,100);
+      document.getElementById('sheet').innerHTML='';
+      // والنقل بين الشهور بنفس القاعدة: تعديل التاريخ لوحده مش بيسمح بمبلغ أكبر من الرصيد
+      cur='L'+l.id;curE=eid;tab='lines';view='act';render();
+      click('[data-a=txedit]');
+      var dm=new Date();dm.setMonth(dm.getMonth()-1);
+      var p2=function(x){return (x<10?'0':'')+x};
+      var w1=document.querySelector('#sheet [name=w]');
+      w1.value=dm.getFullYear()+'-'+p2(dm.getMonth()+1)+'-'+p2(dm.getDate());
+      w1.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#sheet input[name=a]').value='400';
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var err2=document.getElementById('err');
+      var msg2=err2?String(err2.textContent||''):'';
+      if(msg2.indexOf('رصيد الخط')<0)throw new Error('moving the date did not keep the balance rule: "'+msg2+'"');
+      eq('balance still untouched after the date move attempt',l.b,50);
+      document.getElementById('sheet').innerHTML='';
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v102-two-rows-never-share-an-id',async function(){
+      // v102: سطرين في نفس الميلي ثانية لازم ياخدوا معرّفين مختلفين
+      var bak=JSON.stringify(S.cust);
+      var c0=S.cust[0];
+      var realNow=Date.now;
+      Date.now=function(){return 1700000000000};
+      try{
+        for(var i=0;i<2;i++){
+          tab='cust';cur=String(c0.id);curE=0;view='act';render();
+          entry('gave');
+          var f=document.querySelector('#sheet form');
+          if(!f)throw new Error('the entry sheet did not open');
+          f.querySelector('[name=a]').value='7';
+          f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+          document.getElementById('sheet').innerHTML='';
+        }
+      }finally{Date.now=realNow}
+      var mine=c0.e.filter(function(x){return x.a==7});
+      if(mine.length!==2)throw new Error('expected two rows, got '+mine.length);
+      if(mine[0].id===mine[1].id)throw new Error('two rows share the id '+mine[0].id);
+      S.cust=JSON.parse(bak);save();flushSave();render();
+    });
     await step('line-archive-confirms-and-saves',async function(){
       // v101: أرشفة خط برصيد: التأكيد بيقول إن الرصيد هيتشال من النقدية، والأرشفة بتتحفظ فورًا
       var bak=JSON.stringify(S.lines);
