@@ -1676,6 +1676,70 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v103-delete-old-line-row-keeps-newer-rows',async function(){
+      // v103: حذف حركة قديمة على خط بيعكس تأثيرها بس — مش بيرجّع الرصيد للقطة balAfter
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[0];l.arch=false;l.mk=mkey();l.mi=0;l.b=130;
+      l.e=[{id:2,k:'gave',a:20,d:'جديد',t:Date.now()-1000,balAfter:130},
+           {id:1,k:'gave',a:100,d:'قديم',t:Date.now()-900000,balAfter:150}];
+      cur='L'+l.id;curE=1;tab='lines';view='act';render();
+      var bakCash=cashNow(), bakSum=lineSum();
+      click('[data-a=txdel]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('no delete confirmation');
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('balance after deleting the old row',l.b,230);
+      eq('the newer row is still there',l.e.length,1);
+      eq('line balances total moved by the row amount',lineSum()-bakSum,100);
+      eq('cash moved with it',Math.round(cashNow()-bakCash),-100);
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v103-delete-middle-line-row',async function(){
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[0];l.arch=false;l.mk=mkey();l.mi=50;l.b=100;
+      l.e=[{id:3,k:'gave',a:30,d:'أحدث',t:Date.now()-1000,balAfter:100},
+           {id:2,k:'took',a:50,d:'وسط',t:Date.now()-90000,balAfter:150},
+           {id:1,k:'gave',a:20,d:'أقدم',t:Date.now()-900000,balAfter:150}];
+      cur='L'+l.id;curE=2;tab='lines';view='act';render();
+      click('[data-a=txdel]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('no delete confirmation');
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('balance after deleting the middle row',l.b,50);
+      eq('monthly usage went back by the row amount',monthInc(l),0);
+      eq('two rows left',l.e.length,2);
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v103-delete-newest-line-row',async function(){
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[0];l.arch=false;l.mk=mkey();l.mi=0;l.b=130;
+      l.e=[{id:2,k:'gave',a:20,d:'أحدث',t:Date.now()-1000,balAfter:130},
+           {id:1,k:'gave',a:100,d:'أقدم',t:Date.now()-900000,balAfter:150}];
+      cur='L'+l.id;curE=2;tab='lines';view='act';render();
+      click('[data-a=txdel]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('no delete confirmation');
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('balance after deleting the newest row',l.b,150);
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v103-delete-multi-mixed-rows',async function(){
+      // الحذف المتعدد: كل صف بيتحسب من الرصيد الحالي، مش لقطة صف بتكتب فوق صف
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[0];l.arch=false;l.mk=mkey();l.mi=0;l.b=130;
+      l.e=[{id:3,k:'gave',a:20,d:'أحدث',t:Date.now()-1000,balAfter:130},
+           {id:2,k:'gave',a:100,d:'قديم',t:Date.now()-900000,balAfter:150},
+           {id:1,k:'took',a:40,d:'أقدم',t:Date.now()-1800000,balAfter:50}];
+      cur='L'+l.id;curE=0;tab='lines';view='act';selMode=true;sel={3:1,2:1};render();
+      click('[data-a=delsel]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('no delete confirmation for the selection');
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('balance after deleting two mixed rows',l.b,250);
+      eq('one row left',l.e.length,1);
+      selMode=false;sel={};
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
     await step('v102-edit-line-cannot-go-negative',async function(){
       // v102: تعديل «أعطيت» على خط مش يخلي الرصيد بالسالب — نفس رسالة الإدخال الجديد
       var bak=JSON.stringify(S.lines);
