@@ -1,8 +1,8 @@
 {
-  "versionCode": 93,
-  "versionName": "93",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v93.apk",
-  "sha256": "19125743c03ec16d3cbfe2c4c8eb982a3524f71e36e5fe07ca36ebf908211180",
-  "size": 2781163,
-  "note": "قايمة البند بقت فيها كل البنود (7) والبند اللي تختاره بيتحفظ زي ما هو، ومجاميع المصروفات بالبند ظاهرة في تاب «مصروفات» جوه الأرباح وفي الأرشيف (الأسابيع والشهور) مع الإجمالي."
+  "versionCode": 94,
+  "versionName": "94",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v94.apk",
+  "sha256": "7406037212ea70fd18813c979480273377882c75164cbe291a3eda829b203780",
+  "size": 2769834,
+  "note": "شاشة «المصروفات» اللي جوه الأرباح · المزيد بقت بتجمع الحالي + الأرشيف: إجمالي كل بند والإجمالي العام ظاهرين مهما كان المصروف مؤرشف، وفيها فلتر فترة (الكل افتراضي) والمؤرشف بيظهر في القايمة معلَّم «مؤرشف»."
 }
