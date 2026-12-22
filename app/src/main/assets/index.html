@@ -259,7 +259,17 @@ function pick(k,l,o,cur){return '<label for="'+k+'">'+l+'</label><select id="'+k
 function sheet(title,body,ok){$('#sheet').innerHTML='<div class="sheet"><form><h2 style="margin-top:0">'+title+'</h2>'+body+'<div class="err" id="err"></div><div class="grid" style="margin-top:8px"><button type="submit">'+okL+'</button><button type="button" class="ghost" id="x">إلغاء</button></div></form></div>';
 okL='حفظ';$('#x').onclick=function(){$('#sheet').innerHTML=''};
 $('#sheet form').onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),r=ok(Object.fromEntries(d));if(r){$('#err').textContent=r}else{save();$('#sheet').innerHTML='';render()}}}
-var LO=function(){return S.lines.map(function(l){return [l.id,l.n+' — '+f(l.b)]})};
+var LO=function(){return S.lines.map(function(l){return [l.id,(l.nm?l.nm+' — ':'')+l.n+' — '+f(l.b)]})};
+/* v96: أي مكان بنختار فيه خط — الاسم تحت الرقم، والرصيد جنبه. الرقم لوحده مبيظهرش تاني. */
+function linePick(k,label,cur){
+ var rows=(S.lines||[]).filter(function(l){return !l.arch});
+ var head="<label>"+label+"</label>";
+ if(!rows.length)return head+"<div class='sub' style='margin:0 0 10px'>مفيش خطوط. ضيف خط الأول.</div>";
+ var selId=cur!=null?String(cur):(rows.length===1?String(rows[0].id):null);
+ return head+rows.map(function(l){
+  var on=selId!=null&&selId===String(l.id);
+  return "<label style='display:flex;align-items:center;gap:10px;width:100%;margin:0 0 6px;padding:10px 12px;border:1px solid "+(on?'var(--sky)':'var(--line)')+";border-radius:12px;background:var(--card);cursor:pointer'><input type='radio' name='"+k+"' value='"+l.id+"'"+(on?" checked":"")+" style='width:18px;height:18px;flex:none;accent-color:var(--sky)'><span style='flex:1;min-width:0'><b style='display:block;font-size:15px'>"+(l.nm?esc(l.nm):"<span style='color:var(--mute);font-weight:600'>بدون اسم</span>")+"</b><span class='sub' style='display:block;margin-top:2px'><span style='direction:ltr;display:inline-block'>"+ltr(l.n)+"</span> · "+f(l.b)+"</span></span></label>"}).join('');
+}
 function custOp(){
 if(!(S.cust||[]).length){toast('أضف عميل أولًا.');return}
 var opts=(S.cust||[]).map(function(c){return [c.id,c.n+(c.p?' · '+ltrT(ph(c.p)):'')]});
@@ -271,7 +281,7 @@ var ts=Date.now(),nid=ts;c.e=c.e||[];while(c.e.some(function(y){return y.id==nid
 c.e.unshift({id:nid,k:d.k=='took'?'took':'gave',a:a,d:String(d.note||'').trim(),t:ts});c.e.sort(function(x,y){return y.t-x.t});
 toast('اتسجلت على '+c.n)})}
 function openOp(kind){
-sheet(kind?OPN[kind]:'عملية عميل',(kind?'<input type="hidden" name="k" value="'+kind+'">':pick('k','نوع العملية',[['send','تحويل من خطي (العميل يدفع كاش)'],['recv','استلام على خطي (أدفع كاش للعميل)']]))+pick('l','الخط',LO())+(kind=='topup'?'':pick('c','العميل (للعلم فقط · مش بيتحسب على حسابه)',[[0,'بدون عميل']].concat(S.cust.map(function(c){return [c.id,c.n]}))))+fld('a','المبلغ','number')+(kind=='topup'?'':fld('fee','العمولة','number','0')),function(d){
+sheet(kind?OPN[kind]:'عملية عميل',(kind?'<input type="hidden" name="k" value="'+kind+'">':pick('k','نوع العملية',[['send','تحويل من خطي (العميل يدفع كاش)'],['recv','استلام على خطي (أدفع كاش للعميل)']]))+linePick('l','الخط')+(kind=='topup'?'':pick('c','العميل (للعلم فقط · مش بيتحسب على حسابه)',[[0,'بدون عميل']].concat(S.cust.map(function(c){return [c.id,c.n]}))))+fld('a','المبلغ','number')+(kind=='topup'?'':fld('fee','العمولة','number','0')),function(d){
 var a=+d.a,fee=+d.fee||0,l=S.lines.find(function(x){return x.id==d.l});if(!(a>0))return 'اكتب مبلغ أكبر من صفر.';
 if(d.k=='send'){if(l.b<a)return 'رصيد الخط '+f(l.b)+' وده أقل من المبلغ.';l.b-=a}
 else if(d.k=='recv'){if(monthInc(l)+a>limOf(l))return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(l)-monthInc(l)))+' فقط.';var _neg=cashNow()<0;if(!_neg&&cashNow()<a)return 'النقدية المحسوبة مش كفاية.';l.b+=a;addInc(l,a);if(_neg)toast('النقدية المحسوبة بالسالب ('+f(cashNow())+') — العملية اتسجلت',4000)}

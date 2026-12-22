@@ -1644,6 +1644,35 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row');
       S.profit.e=JSON.parse(bak);pSub='';render();
     });
+    await step('line-picker-shows-name',async function(){
+      // v96: اختيار الخط بيوري الاسم تحت الرقم + الرصيد
+      var bak=JSON.stringify(S.lines);
+      S.lines.forEach(function(l,i){l.nm=(i===0?'خط المحل':'خط '+(i+1))});
+      tab='lines';cur=0;view='act';pSub='';render();
+      openOp('send');
+      var box=document.getElementById('sheet');
+      var radios=box.querySelectorAll("input[type=radio][name=l]");
+      var live=S.lines.filter(function(l){return !l.arch});
+      if(radios.length!==live.length)throw new Error('expected '+live.length+' line radios, got '+radios.length);
+      live.forEach(function(l,i){
+        var row=radios[i].closest('label');
+        var t=row.textContent||'';
+        if(t.indexOf(l.nm)<0)throw new Error('the line name '+l.nm+' is missing from the picker');
+        if(t.indexOf(String(l.n).replace(/\s/g,''))<0&&t.indexOf(l.n)<0)throw new Error('the line number is missing from the picker');
+        if(t.indexOf(f(l.b))<0)throw new Error('the line balance is missing from the picker');
+      });
+      // والاختيار لسه شغال: نختار التاني ونبعت العملية
+      radios[1].checked=true;
+      var frm=box.querySelector('form');
+      frm.querySelector('[name=a]').value='10';
+      frm.querySelector('[name=c]').value='0';
+      frm.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      var ops=S.ops.length;
+      if(!ops)throw new Error('the operation was not saved from the radio picker');
+      var last=S.ops[0];
+      if(String(last.l)!==String(live[1].id))throw new Error('the picked line was not used');
+      S.lines=JSON.parse(bak);render();
+    });
     await step('boot-guard',async function(){
       // v95: ممنوع أي شاشة بأرقام قبل التحميل، وممنوع حفظ حالة فاضية فوق بيانات
       var snapshot=JSON.stringify(S),keep=S;
