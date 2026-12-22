@@ -1,8 +1,8 @@
 {
-  "versionCode": 97,
-  "versionName": "97",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v97.apk",
-  "sha256": "9bb619702ffeaecef452ea71ee787d4e5365e5feeaca2e356c4b08b5af653989",
-  "size": 2791275,
-  "note": "البحث بيتفضّى لوحده أول ما تغيّر الفلتر أو تبدّل تاب (العملاء والأرباح). اسم المحل محمي مش بيتمسح لو حفظت الإعدادات والاسم فاضي. والاسم الافتراضي بقى «سيتي كاش - محمد عرفة»."
+  "versionCode": 98,
+  "versionName": "98",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v98.apk",
+  "sha256": "5e8f257de6a8ff9b74448377e448160564b21a6947e257a47674ffa9f3eaf6ac",
+  "size": 2700964,
+  "note": "لافتات الرئيسية (رأس المال / أرباح / الخطوط / المصاريف / التقارير) بقت أعرض وأكبر، وشاشات «شحن خط» و«إضافة عميل» بقت بخط أكبر بخطوتين مع الحفاظ على الشكل."
 }
