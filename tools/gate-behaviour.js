@@ -80,15 +80,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   const url = 'file://' + path.resolve(FILE);
   await send('Page.navigate', {url});
+  // v95: أول تحميل مفيهوش بيانات محفوظة، فالبوابة بتوقف على شاشة «مفيش بيانات محفوظة» —
+  // بنستنى لحد ما البوابة تخلص (ready أو fresh) قبل ما نزرع الـseed.
   for (let i = 0; i < 100; i++) {
-    if (await ev('typeof render==="function" && !!document.getElementById("app").children.length')) break;
+    if (await ev('typeof BOOT==="string" && (BOOT==="ready"||BOOT==="fresh"||BOOT==="error")')) break;
     await sleep(150);
   }
   const seedText = fs.readFileSync(SEED, 'utf8');
   await ev('try{localStorage.setItem("vcshop1",' + JSON.stringify(seedText) + ')}catch(e){}');
   await send('Page.navigate', {url});
   for (let i = 0; i < 100; i++) {
-    if (await ev('typeof render==="function" && !!document.getElementById("app").children.length')) break;
+    if (await ev('typeof render==="function" && BOOT==="ready" && !!document.getElementById("app").children.length')) break;
     await sleep(150);
   }
   await sleep(400);
@@ -490,7 +492,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(mr.textContent.indexOf('المصروفات')<0)throw new Error('the new row has no المصروفات label');
       if(!(mr.getBoundingClientRect().top>ar.getBoundingClientRect().top))throw new Error('المصروفات is not beside/under الأرشيف');
       mr.click();
-      if(pSub!=='expcats')throw new Error('المصروفات did not open');
+      // v95: «المزيد › المصروفات» بقى بيفتح مصاريف الربح بالبند (نفس تاب الأرباح › مصروفات)
+      if(view!=='pexp'||pSub!=='')throw new Error('المصروفات did not open the profit expenses view');
+      if(document.querySelectorAll('[data-a=expcat]').length<7)throw new Error('the profit expenses view has no band cards');
+      // شاشة مصروفات رأس المال بالبند لسه موجودة (بقت مش من المزيد) — بنكمل اختبارها زي ما هي
+      pSub='expcats';tab='cust';cur='P';view='act';render();
       var rows=document.querySelectorAll('[data-a=xopen]');
       if(rows.length!==7)throw new Error('expected 7 categories, got '+rows.length);
       var all=src();
@@ -1603,9 +1609,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       render();
     });
     await step('band-totals-on-pexp',async function(){
-      var m={};(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'){var b=expPBand(x);m[b]=(m[b]||0)+x.a}});
+      // v95: مجموع البند = حالي + مؤرشف (والافتراضي «الكل»)
+      var m={};(S.profit.e||[]).forEach(function(x){if(x.k=='took'){var b=expPBand(x);m[b]=(m[b]||0)+x.a}});
       var tot=0;Object.keys(m).forEach(function(b){tot+=m[b]});
-      tab='cust';cur='P';view='pexp';pSub='';pStat=null;expPCat='';render();
+      xpPer='all';tab='cust';cur='P';view='pexp';pSub='';pStat=null;expPCat='';render();
       var t=document.getElementById('app').textContent||'';
       Object.keys(m).forEach(function(b){
         if(t.indexOf(b)<0)throw new Error('the band '+b+' has no card');
@@ -1613,11 +1620,121 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       });
       if(t.indexOf(f(tot))<0)throw new Error('the grand total '+f(tot)+' is not shown on مصروفات');
     });
+    await step('archive-includes-all',async function(){
+      // v95: أيام/أسابيع/شهور/الإجماليات بتشمل الحالي + المؤرشف
+      var bak=JSON.stringify(S.profit.e),now=Date.now();
+      S.profit.e=[
+        {id:9601,k:'gave',a:1000,d:'ربح',cat:'ربح اليوم',t:now-3600000},
+        {id:9602,k:'took',a:300,d:'شيبسي حالي',cat:'مصاريف شيبسي',t:now-1800000},
+        {id:9603,k:'took',a:200,d:'شيبسي مؤرشف',cat:'مصاريف شيبسي',t:now-7200000,arch:true}
+      ];
+      tab='cust';cur='P';view='act';pStat=null;
+      ['weeks','months','days'].forEach(function(v){
+        pSub=v;render();
+        var t=document.getElementById('app').textContent||'';
+        if(t.indexOf(f(500))<0)throw new Error(v+': the total must include the archived 200 (expected 500)');
+        if(t.indexOf('مؤرشفة')<0)throw new Error(v+': no مؤرشف tag on the row');
+      });
+      pSub='totals';render();
+      var tt=document.getElementById('app').textContent||'';
+      if(tt.indexOf(f(500))<0)throw new Error('الإجماليات must include the archived 200');
+      if(tt.indexOf('منهم 1 مؤرشفة')<0)throw new Error('الإجماليات must name the archived count');
+      pSub='wview';pRangeKind='week';pRangeKey=pWeekStart(now);render();
+      var tw=document.getElementById('app').textContent||'';
+      if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row');
+      S.profit.e=JSON.parse(bak);pSub='';render();
+    });
+    await step('boot-guard',async function(){
+      // v95: ممنوع أي شاشة بأرقام قبل التحميل، وممنوع حفظ حالة فاضية فوق بيانات
+      var snapshot=JSON.stringify(S),keep=S;
+      localStorage.removeItem('vcshop1');
+      window.Android={loadState:function(){return snapshot}};
+      bootStart();
+      if(BOOT!=='loading')throw new Error('boot did not enter the loading state');
+      var t0=document.getElementById('app').textContent||'';
+      if(t0.indexOf('بجيب بياناتك')<0)throw new Error('no loading screen');
+      if(t0.indexOf('النقدية المتاحة')>-1)throw new Error('the home screen rendered before the data loaded');
+      if(t0.indexOf('0 ج')>-1)throw new Error('the loading screen is showing zeros');
+      await new Promise(function(r){setTimeout(r,80)});await P();
+      if(BOOT!=='ready')throw new Error('boot did not finish: '+BOOT+' '+BOOTERR);
+      var tReady=document.getElementById('app').textContent||'';
+      if(tReady.indexOf('بجيب بياناتك')>-1)throw new Error('the loading card is still on screen after the load');
+      if(!document.querySelectorAll('#app .card').length)throw new Error('nothing rendered after the load');
+      // ملف تالف → شاشة خطأ فيها «جرّب تاني» ومفيش أصفار
+      localStorage.removeItem('vcshop1');
+      window.Android={loadState:function(){return '{oops'}};
+      bootStart();
+      await new Promise(function(r){setTimeout(r,80)});await P();
+      if(BOOT!=='error')throw new Error('a corrupt state did not show the error screen, got '+BOOT);
+      var te=document.getElementById('app').textContent||'';
+      if(te.indexOf('مش قادر أحمّل البيانات')<0)throw new Error('no error wording');
+      if(!document.querySelector('[data-a=bootretry]'))throw new Error('no retry button on the error screen');
+      if(te.indexOf('النقدية المتاحة')>-1)throw new Error('the app rendered behind the error');
+      // حارس الحفظ
+      window.Android={loadState:function(){return snapshot}};
+      localStorage.setItem('vcshop1',snapshot);
+      S=bootBlank();_saveDirty=true;flushSave();
+      if(localStorage.getItem('vcshop1')!==snapshot)throw new Error('an empty state overwrote the stored data');
+      if(BOOT!=='error')throw new Error('the blocked save must surface an error, got '+BOOT);
+      // رجوع للحالة السليمة
+      S=keep;window.Android=undefined;localStorage.setItem('vcshop1',snapshot);bootStart();
+      await new Promise(function(r){setTimeout(r,80)});await P();
+      if(BOOT!=='ready')throw new Error('recovery boot failed: '+BOOT+' '+BOOTERR);
+    });
+    await step('period-buckets',async function(){
+      // v95: اليوم/الأسبوع/الشهر/السنة/الكل — كل واحدة بتاخد الحركات اللي في مداها بس، والمؤرشف محسوب
+      var bak=JSON.stringify(S.profit.e);
+      var now=Date.now(),n0=new Date();
+      var dayMs=86400000;
+      var s0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
+      var wk=pWeekStart(now);
+      var m0=new Date(n0.getFullYear(),n0.getMonth(),1).getTime();
+      var y0=new Date(n0.getFullYear(),0,1).getTime();
+      // حركة النهارده، حركة إمبارح (نفس الأسبوع غالبًا)، حركة قبل 20 يوم، حركة قبل 3 شهور، حركة السنة اللي فاتت، ومؤرشفة إمبارح
+      S.profit.e=[
+        {id:9501,k:'took',a:100,d:'النهارده',cat:'مصاريف شيبسي',t:now-60000},
+        {id:9502,k:'took',a:200,d:'إمبارح',cat:'مصاريف شيبسي',t:s0-3600000},
+        {id:9503,k:'took',a:400,d:'قبل 20 يوم',cat:'تسييل',t:now-20*dayMs},
+        {id:9504,k:'took',a:800,d:'قبل 3 شهور',cat:'تسييل',t:now-92*dayMs},
+        {id:9505,k:'took',a:1600,d:'السنة اللي فاتت',cat:'حر',t:now-400*dayMs},
+        {id:9506,k:'took',a:3200,d:'مؤرشف إمبارح',cat:'حر',t:s0-7200000,arch:true}
+      ];
+      function want(per){
+        var rows=S.profit.e.filter(function(x){return x.k=='took'});
+        var b;
+        if(per=='all')b=[0,now+dayMs];
+        else if(per=='today')b=[s0,s0+dayMs];
+        else if(per=='week')b=[wk,wk+7*dayMs];
+        else if(per=='month')b=[m0,new Date(n0.getFullYear(),n0.getMonth()+1,1).getTime()];
+        else b=[y0,new Date(n0.getFullYear()+1,0,1).getTime()];
+        return rows.filter(function(x){return x.t>=b[0]&&x.t<b[1]}).reduce(function(a,x){return a+x.a},0);
+      }
+      xpPer='all';tab='cust';cur='P';view='pexp';pSub='';pStat=null;expPCat='';render();
+      ['all','today','week','month','year'].forEach(function(per){
+        var chip=document.querySelector('[data-a=xp][data-v='+per+']');
+        if(!chip)throw new Error('missing period chip: '+per);
+        chip.click();
+        if(xpPer!==per)throw new Error('the '+per+' chip did not apply');
+        var t=document.getElementById('app').textContent||'';
+        var w=want(per);
+        if(t.indexOf(f(w))<0)throw new Error(per+': expected '+f(w)+' on the period card');
+        // البند اللي مش في الفترة ميظهرش بمبلغ
+        var live=S.profit.e.filter(function(x){return x.k=='took'&&x.t>=((per=='all')?0:(per=='today'?s0:per=='week'?wk:per=='month'?m0:y0))});
+        if(per=='today'&&t.indexOf('إمبارح')>-1)throw new Error('today is showing a yesterday row');
+      });
+      // اليوم لازم يشمل حركة النهارده فقط
+      var chipT=document.querySelector('[data-a=xp][data-v=today]');chipT.click();
+      var tt=document.getElementById('app').textContent||'';
+      if(tt.indexOf(f(100))<0)throw new Error('today must show the 100 entered today');
+      if(tt.indexOf(f(200))>-1)throw new Error('today must not include the 200 from a previous day');
+      if(tt.indexOf('مفيش حركات مؤرشفة')<0)throw new Error('the empty-archive line is missing when today has no archived rows');
+      xpPer='all';S.profit.e=JSON.parse(bak);render();
+    });
     await step('band-totals-in-weeks',async function(){
       S.profit.e.push({id:990950,k:'took',a:60,d:'شيبسي الأسبوع',cat:'مصاريف شيبسي',t:Date.now()});
       S.profit.e.push({id:990951,k:'took',a:40,d:'كارت الأسبوع',cat:'مصاريف كارت أونلاين',t:Date.now()});
       var k=pWeekStart(Date.now());
-      var ops=(S.profit.e||[]).filter(function(x){return !x.arch&&x.t>=k&&x.t<k+7*86400000});
+      var ops=(S.profit.e||[]).filter(function(x){return x.t>=k&&x.t<k+7*86400000});
       var m={};ops.forEach(function(x){if(x.k=='took'){var b=expPBand(x);m[b]=(m[b]||0)+x.a}});
       tab='cust';cur='P';view='act';pSub='weeks';pStat=null;expPCat='';render();
       var w=document.querySelector("[data-a='wopen']");
@@ -2001,13 +2118,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // reload and confirm the data survived
   await send('Page.navigate', {url});
   for (let i = 0; i < 100; i++) {
-    if (await ev('typeof render==="function" && !!document.getElementById("app").children.length')) break;
+    if (await ev('typeof render==="function" && BOOT==="ready" && !!document.getElementById("app").children.length')) break;
     await sleep(150);
   }
   await sleep(300);
   const after = await ev('(function(){var k=dkey(Date.now());return {daySum:daySum(k),lines:S.profit.e.filter(function(x){return x.day===k}).length,cust:cb(S.cust.filter(function(x){return x.id==3})[0])}})()');
 
   const fails = (result && result.fails) || ['sweep did not return'];
+  if (result && result.ERR) fails.push('sweep error: ' + result.ERR);
   if (after.daySum !== result.daySum) fails.push('after reload: day total expected ' + result.daySum + ' got ' + after.daySum);
   if (after.lines !== result.ledger) fails.push('after reload: ledger lines expected ' + result.ledger + ' got ' + after.lines);
   if (after.cust !== result.cust) fails.push('after reload: customer 3 expected ' + result.cust + ' got ' + after.cust);

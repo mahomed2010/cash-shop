@@ -32,11 +32,28 @@
     return (typeof window.KEY === 'string' && window.KEY) ? window.KEY : KEY;
   }
 
+  // v95: حماية — عمرنا ما بنكتب حالة فاضية/افتراضية فوق ملف فيه بيانات حقيقية.
+  function stateEmptyRaw(raw) {
+    try {
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return true;
+      var n = ((o.cust || []).length + (o.lines || []).length + (o.ops || []).length + (o.exp || []).length + ((o.profit && o.profit.e) || []).length);
+      return n === 0 && !(+o.capital > 0) && !String(o.shop || '').trim();
+    } catch (e) { return false; }
+  }
   function mirror() {
     try {
       if (!native || !native.saveState) return;
       var raw = localStorage.getItem(currentKey());
-      if (raw) native.saveState(raw);
+      if (!raw) return;
+      try {
+        var old = native.loadState ? (native.loadState() || '') : '';
+        if (old && old !== raw && stateEmptyRaw(raw) && !stateEmptyRaw(old)) {
+          window.__stateGuardBlocked = 1;
+          return;
+        }
+      } catch (e) { /* لو مقدرناش نقارن، بنكمل زي الأول */ }
+      native.saveState(raw);
     } catch (e) { /* مش هنوقف التطبيق */ }
   }
 
