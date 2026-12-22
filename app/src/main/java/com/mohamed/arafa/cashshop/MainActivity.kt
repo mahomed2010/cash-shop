@@ -30,6 +30,9 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -158,8 +161,9 @@ class MainActivity : Activity() {
             toast(getString(R.string.backup_import_invalid))
             return
         }
+        val picked = uri.lastPathSegment ?: ""
         webView.evaluateJavascript(
-            "window.__importState && window.__importState(${JSONObject.quote(text)})"
+            "window.__importState && window.__importState(${JSONObject.quote(text)}, ${JSONObject.quote(picked)})"
         ) { }
     }
 
@@ -241,7 +245,8 @@ class MainActivity : Activity() {
         fun exportBackup(json: String?) {
             if (json.isNullOrBlank()) return
             ui.post {
-                val name = "cash-shop-backup-${System.currentTimeMillis()}.json"
+                val stamp = SimpleDateFormat("dd-MM-yyyy_HH-mm", Locale.US).format(Date())
+                val name = "cash-shop-backup-$stamp.json"
                 saveAndShare(name, "application/json", ".json", json.toByteArray(Charsets.UTF_8), R.string.share_backup)
             }
         }

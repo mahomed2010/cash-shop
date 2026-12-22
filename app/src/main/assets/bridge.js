@@ -183,12 +183,29 @@
     }
   };
 
+  // v92: تاريخ واضح للنسخة الاحتياطية — يوم/شهر/سنة + الساعة (أرقام لاتينية).
+  function bkLabel(ts) {
+    var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var h = d.getHours(), mi = d.getMinutes(), h12 = h % 12; if (h12 === 0) h12 = 12;
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' · ' + p(h12) + ':' + p(mi) + ' ' + (h < 12 ? 'ص' : 'م');
+  }
+  function backupAt() { try { return +(localStorage.getItem('vcshop1.backupAt') || 0) || 0; } catch (e) { return 0; } }
+  function paintBackupAt() {
+    try {
+      var el = document.getElementById('bklast');
+      if (!el) return;
+      var t = backupAt();
+      el.textContent = t ? ('آخر نسخة: ' + bkLabel(t)) : 'لسه مفيش نسخة محفوظة على الموبايل.';
+    } catch (e) { /* ignore */ }
+  }
   function exportBackup() {
     try {
       if (!native || !native.exportBackup) return;
       var raw = localStorage.getItem(currentKey());
       if (!raw) return;
       native.exportBackup(raw);
+      try { localStorage.setItem('vcshop1.backupAt', String(Date.now())); } catch (e) { /* ignore */ }
+      paintBackupAt();
     } catch (e) { /* ignore */ }
   }
 
@@ -508,6 +525,7 @@
         '<button type="button" class="ghost" id="bkexp" style="flex:1;padding:10px">حفظ نسخة</button>' +
         '<button type="button" class="ghost" id="bkimp" style="flex:1;padding:10px">استرجاع نسخة</button>' +
         '</div>' +
+        '<div class="sub" id="bklast" style="margin-top:6px"></div>' +
         '<div class="k" style="font-size:13px;color:var(--mute);margin:14px 0 8px">تحديث التطبيق</div>' +
         '<button type="button" class="ghost" id="updbtn" style="width:100%;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
         '<span>تحديث التطبيق</span><span id="updver" style="color:var(--mute)">' + escapeHtml(versionLabel()) + '</span></button>';
@@ -519,6 +537,7 @@
       var imp = row.querySelector('#bkimp');
       var updBtn = row.querySelector('#updbtn');
       if (exp) exp.addEventListener('click', exportBackup);
+      paintBackupAt();
       if (imp) imp.addEventListener('click', function () {
         try { if (native && native.importBackup) native.importBackup(); } catch (e) { /* ignore */ }
       });

@@ -10,12 +10,15 @@ echo "== change summary (against $BASE) =="
 python3 tools/diff-summary.py --base "$BASE" || true
 
 echo
-echo "== gate 1/2: static =="
+echo "== gate 1/3: static =="
 python3 tools/gate-static.py app/src/main/assets/index.html
 
 echo
-echo "== gate 2/2: behaviour =="
+echo "== gate 2/3: behaviour =="
 node tools/gate-behaviour.js app/src/main/assets/index.html tools/seed.json
 
 echo
-echo "== both gates passed =="
+echo "== gate 3/3: backup =="
+python3 tools/gate-backup.py
+
+echo "== all gates passed =="
