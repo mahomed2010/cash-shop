@@ -1650,6 +1650,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row');
       S.profit.e=JSON.parse(bak);pSub='';render();
     });
+    await step('edit-op-has-calculator',async function(){
+      // v100: تعديل معاملة موجودة لازم يفتح بالحاسبة زي شاشات التصحيح
+      var bak=JSON.stringify(S);
+      tab='cust';cur='P';view='act';pSub='';pStat=null;render();
+      var one=(S.profit.e||[]).filter(function(x){return !x.arch})[0];
+      if(!one)throw new Error('no profit entry to edit');
+      cur='P';curE=one.id;render();
+      var ed=document.querySelector('[data-a=txedit]');
+      if(!ed)throw new Error('no تعديل button on the transaction screen');
+      ed.click();
+      var btn=document.querySelector('#sheet .calbtn');
+      if(!btn)throw new Error('the edit sheet has no calculator button');
+      btn.click();
+      var box=document.getElementById('calbox');
+      if(!box||!box.innerHTML)throw new Error('the calculator did not open');
+      if(getComputedStyle(box).display=='none')throw new Error('the calculator box is hidden');
+      if(!box.querySelector('[data-cal]'))throw new Error('the calculator has no keys');
+      // 2 5 0 ثم تأكيد
+      box.querySelector('[data-cal="مسح"]').click();
+      ['2','5','0'].forEach(function(k){box.querySelector('[data-cal="'+k+'"]').click()});
+      box.querySelector('[data-cal=ok]').click();
+      var amt=document.querySelector('#sheet [name=a]');
+      if(!amt||+amt.value!==250)throw new Error('the calculator did not write the amount: '+(amt?amt.value:'none'));
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      if(+one.a!==250)throw new Error('the edited amount was not applied: '+one.a);
+      S=JSON.parse(bak);save();flushSave();render();
+    });
     await step('shop-name-safe',async function(){
       // v97: اسم المحل مبيتمسحش — لا بحفظ إعدادات باسم فاضي، ولا بحالة من غير اسم
       var bak=JSON.stringify(S);

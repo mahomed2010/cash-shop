@@ -1,8 +1,8 @@
 {
-  "versionCode": 99,
-  "versionName": "99",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v99.apk",
-  "sha256": "71bf049374737a82f0b39854a5e6051822c2466086278b2983ab45e360699649",
-  "size": 2700911,
-  "note": "دايرة «التقارير» المكررة اتشالت من تحت (التقارير من «تقرير» في الإجراءات السريعة)، لافتات الصفين بقت 17px عريض، واسم الخط في شاشة الخطوط بقى 20px."
+  "versionCode": 100,
+  "versionName": "100",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v100.apk",
+  "sha256": "045970214573b58e0f5e2ddd59bcdec0c2c8daa317ea15880ac56842501b2761",
+  "size": 2700926,
+  "note": "الحاسبة بقت تظهر جوه «تعديل المعاملة» زي شاشات التصحيح: زرار «الحاسبة» بيفتح لوحة كاملة (جمع وطرح وضرب وقسمة) والمبلغ الناتج بيتكتب في خانة المبلغ ويتحفظ بنفس الطريقة."
 }
