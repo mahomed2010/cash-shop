@@ -1564,6 +1564,76 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('cash unchanged by the split',cashNow(),cash0);
       view='act';pSub='';expPCat='';render();
     });
+    /* ===== v93: البند بيتحفظ زي ما اتختار + مجاميع البنود في المصروفات والأرشيف ===== */
+    await step('band-picker-all',async function(){
+      var opts=catOpts().map(function(x){return x[0]});
+      ['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش'].forEach(function(b){
+        if(opts.indexOf(b)<0)throw new Error('the band list is missing '+b);
+      });
+      if(opts[opts.length-1]!=='حر')throw new Error('«حر» is not last in the band list: '+opts.join(','));
+    });
+    await step('band-persists-on-add',async function(){
+      window.__expN1=S.exp.length;
+      tab='home';cur=0;render();
+      document.querySelector('[data-a=exp]').click();
+      var sel=document.querySelector('#sheet select[name=cat]');
+      if(!sel)throw new Error('no band select on مصروف جديد');
+      sel.value='مصاريف شيبسي';
+      document.querySelector('#sheet input[name=n]').value='شيبسي تجريبي';
+      document.querySelector('#sheet input[name=a]').value='100';
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+      eq('the expense was saved',S.exp.length,window.__expN1+1);
+      var e=S.exp.filter(function(x){return x.n=='شيبسي تجريبي'})[0];
+      if(!e)throw new Error('the test expense is not in S.exp');
+      eq('the chosen band is stored',e.cat,'مصاريف شيبسي');
+      window.__expTest=e;
+    });
+    await step('band-shows-on-reopen',async function(){
+      tab='exp';cur=0;render();
+      var rows=[].slice.call(document.querySelectorAll('[data-x]'));
+      var idx=S.exp.indexOf(window.__expTest);
+      var row=rows.filter(function(r){return +r.dataset.x==idx})[0];
+      if(!row)throw new Error('the test expense row is not on مصروفات عامة');
+      row.click();
+      var sel=document.querySelector('#sheet select[name=cat]');
+      if(!sel)throw new Error('no band select on تعديل المصروف');
+      eq('the sheet reopens on the saved band',sel.value,'مصاريف شيبسي');
+      document.getElementById('sheet').innerHTML='';
+      S.exp=S.exp.filter(function(x){return x!==window.__expTest});
+      render();
+    });
+    await step('band-totals-on-pexp',async function(){
+      var m={};(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'){var b=expPBand(x);m[b]=(m[b]||0)+x.a}});
+      var tot=0;Object.keys(m).forEach(function(b){tot+=m[b]});
+      tab='cust';cur='P';view='pexp';pSub='';pStat=null;expPCat='';render();
+      var t=document.getElementById('app').textContent||'';
+      Object.keys(m).forEach(function(b){
+        if(t.indexOf(b)<0)throw new Error('the band '+b+' has no card');
+        if(t.indexOf(f(m[b]))<0)throw new Error('the band '+b+' total '+f(m[b])+' is not shown');
+      });
+      if(t.indexOf(f(tot))<0)throw new Error('the grand total '+f(tot)+' is not shown on مصروفات');
+    });
+    await step('band-totals-in-weeks',async function(){
+      S.profit.e.push({id:990950,k:'took',a:60,d:'شيبسي الأسبوع',cat:'مصاريف شيبسي',t:Date.now()});
+      S.profit.e.push({id:990951,k:'took',a:40,d:'كارت الأسبوع',cat:'مصاريف كارت أونلاين',t:Date.now()});
+      var k=pWeekStart(Date.now());
+      var ops=(S.profit.e||[]).filter(function(x){return !x.arch&&x.t>=k&&x.t<k+7*86400000});
+      var m={};ops.forEach(function(x){if(x.k=='took'){var b=expPBand(x);m[b]=(m[b]||0)+x.a}});
+      tab='cust';cur='P';view='act';pSub='weeks';pStat=null;expPCat='';render();
+      var w=document.querySelector("[data-a='wopen']");
+      if(!w)throw new Error('no week row in الأرشيف');
+      if(w.textContent.indexOf('مصروفات')<0)throw new Error('the week row does not show a مصروفات figure');
+      w.click();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('مصروفات الفترة')<0)throw new Error('the week view has no مصروفات breakdown');
+      Object.keys(m).forEach(function(b){
+        if(t.indexOf(b)<0)throw new Error('the week breakdown is missing the band '+b);
+        if(t.indexOf(f(m[b]))<0)throw new Error('the week breakdown is missing the '+b+' total '+f(m[b]));
+      });
+      if(!Object.keys(m).length)throw new Error('the test week has no deductions to prove the breakdown');
+      S.profit.e=S.profit.e.filter(function(x){return x.id!=990950&&x.id!=990951});
+      pSub='';view='act';render();
+    });
     await step('exp-screen-bands',async function(){
       window.__prSave=JSON.parse(JSON.stringify(S.profit.e));
       var p2=function(n){return (n<10?'0':'')+n};
