@@ -1,8 +1,8 @@
 {
-  "versionCode": 96,
-  "versionName": "96",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v96.apk",
-  "sha256": "b59fda038066620d43373d5c983c9aec9636bccb3cd0b55fef79875ccabdadaa",
-  "size": 2700318,
-  "note": "قايمة اختيار الخط بقت بتوري اسم الخط تحت الرقم وجنبهم الرصيد (في عملية العميل والشحن والتحويل)، مع كل اللي في النسخة اللي قبلها: بوابة تحميل آمنة، «المزيد ← المصروفات» = مصاريف الربح بالبند مع فلتر الفترة، والأرشيف شامل الحالي + المؤرشف."
+  "versionCode": 97,
+  "versionName": "97",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v97.apk",
+  "sha256": "9bb619702ffeaecef452ea71ee787d4e5365e5feeaca2e356c4b08b5af653989",
+  "size": 2791275,
+  "note": "البحث بيتفضّى لوحده أول ما تغيّر الفلتر أو تبدّل تاب (العملاء والأرباح). اسم المحل محمي مش بيتمسح لو حفظت الإعدادات والاسم فاضي. والاسم الافتراضي بقى «سيتي كاش - محمد عرفة»."
 }

@@ -1644,6 +1644,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row');
       S.profit.e=JSON.parse(bak);pSub='';render();
     });
+    await step('shop-name-safe',async function(){
+      // v97: اسم المحل مبيتمسحش — لا بحفظ إعدادات باسم فاضي، ولا بحالة من غير اسم
+      var bak=JSON.stringify(S);
+      S.shop='عرفه فون';S.shopLast='عرفه فون';save();flushSave();
+      if(JSON.parse(localStorage.getItem('vcshop1')).shop!=='عرفه فون')throw new Error('the shop name was not saved');
+      // حفظ الإعدادات بحقل فاضي
+      click('#cap');
+      var frm=document.querySelector('#sheet form');
+      if(!frm)throw new Error('the settings sheet did not open');
+      frm.querySelector('[name=shop]').value='';
+      frm.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      if(S.shop!=='عرفه فون')throw new Error('saving settings with an empty name wiped the shop name');
+      // حالة من غير اسم بتحاول تحفظ → الاسم بيرجع من المحفوظ
+      S.shop='';_saveDirty=true;flushSave();
+      if(S.shop!=='عرفه فون')throw new Error('the shop name was not recovered from the stored state');
+      if(JSON.parse(localStorage.getItem('vcshop1')).shop!=='عرفه فون')throw new Error('the stored shop name was overwritten with an empty one');
+      if(document.getElementById('shop').textContent.indexOf('عرفه فون')<0)throw new Error('the header does not show the shop name');
+      S=JSON.parse(bak);save();flushSave();render();
+    });
     await step('line-picker-shows-name',async function(){
       // v96: اختيار الخط بيوري الاسم تحت الرقم + الرصيد
       var bak=JSON.stringify(S.lines);
@@ -1854,7 +1873,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     /* ===== v85: أرشيف المصروفات — تنظيم بس، الحساب ما يتغيرش ===== */
     /* ===== v87: البحث ما يتمسحش لما الفلتر يتغير ===== */
-    await step('search-survives-filter',async function(){
+    await step('filter-clears-search',async function(){
       tab='cust';cur=0;book='cust';custF='all';csQ='';render();
       var inp=document.getElementById('csr');
       if(!inp)throw new Error('no search box on العملاء');
@@ -1868,11 +1887,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!r)throw new Error('no filter radios in the sheet');
       r.checked=true;
       document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-      if(csQ!==part)throw new Error('the filter sheet cleared the query');
+      if(csQ!=='')throw new Error('the filter sheet did not clear the search');
       if(custF!=='took')throw new Error('the filter was not applied');
       var box=document.getElementById('csr');
       if(!box)throw new Error('the search box disappeared after the filter');
-      if(box.value!==part)throw new Error('the search box lost the text: '+box.value);
+      if(box.value!=='')throw new Error('the search box still shows the old text: '+box.value);
+      if(document.querySelectorAll('[data-c]').length!==bookVis().length)throw new Error('the full list did not come back after clearing the search');
+      custF='all';csQ='';render();
       var expected=S.cust.filter(cf).filter(function(c){return cmatch(c,part)}).length;
       eq('customers intersection rows',document.querySelectorAll('#clist [data-c]').length,expected);
       var w=document.querySelector('[data-a=cfclear]');
@@ -1882,7 +1903,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('customers rows after widening',document.querySelectorAll('#clist [data-c]').length,expected2);
       custF='all';csQ='';render();
     });
-    await step('search-survives-view-switch',async function(){
+    await step('view-switch-clears-search',async function(){
       tab='cust';cur='P';pSub='';view='act';pDay=null;pQ='';sel={};selMode=false;pOpenAct=true;pOpenArch=true;render();
       var some=((S.profit&&S.profit.e)||[]).filter(function(x){return !x.arch})[0];
       var q=some?String(some.d||some.cat||'').trim().slice(0,3):'ا';
@@ -1891,13 +1912,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!inp)throw new Error('no search box on الأرباح');
       if(inp.value!==q)throw new Error('the search box does not show the query');
       click('[data-a=pv][data-v=arch]');
-      if(pQ!==q)throw new Error('switching to الأرشيف cleared the query');
+      if(pQ!=='')throw new Error('switching to الأرشيف did not clear the query');
       var box=document.getElementById('psr');
-      if(!box||box.value!==q)throw new Error('the search box lost the text after switching view');
+      if(!box||box.value!=='')throw new Error('the search box still shows the old text after switching view');
+      pQ=q;render();
       var expected=((S.profit.e)||[]).filter(function(x){return !!x.arch}).filter(function(x){return pMatch(x,q)}).length;
       eq('archive intersection rows',document.querySelectorAll('[data-e]').length,expected);
       click('[data-a=pv][data-v=act]');
-      if(pQ!==q)throw new Error('switching back cleared the query');
+      // v97: تبديل التاب بيفضّي البحث (زي ما طلب) — بنكتبه تاني عشان نكمل الاختبار
+      if(pQ!=='')throw new Error('switching tabs did not clear the search');
+      pQ=q;render();
       var box2=document.getElementById('psr');
       if(!box2||box2.value!==q)throw new Error('the search box lost the text after switching back');
       var expectedA=((S.profit.e)||[]).filter(function(x){return !x.arch}).filter(function(x){return pMatch(x,q)}).length;
