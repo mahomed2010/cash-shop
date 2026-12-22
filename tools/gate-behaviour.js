@@ -1560,7 +1560,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(t.indexOf('مصاريف شيبسي')<0)throw new Error('the band card is missing');
       if(t.indexOf('3 حركات')<0)throw new Error('the band card does not count its 3 movements');
       if(t.indexOf(f(150))<0)throw new Error('the band card does not show the band total 150');
-      if(t.indexOf('4 حركة حالية')<0)throw new Error('the totals line is wrong: '+t.slice(0,120));
+      if(t.indexOf('4 حركات حالية')<0)throw new Error('the totals line is wrong: '+t.slice(0,120));
       var cards=[].map.call(document.querySelectorAll('[data-a=expcat]'),function(b){return b.dataset.v});
       if(cards[cards.length-1]!=='حر')throw new Error('«حر» is not the last card: '+cards.join(','));
       eq('capital unchanged by opening the expenses screen',S.capital,window.__capB);

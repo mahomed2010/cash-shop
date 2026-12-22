@@ -1698,6 +1698,7 @@ function expPAll(){return ((S.profit&&S.profit.e)||[]).filter(function(x){return
 function expPCur(){return expPAll().filter(function(x){return !x.arch})}
 function expPArc(){return expPAll().filter(function(x){return !!x.arch})}
 function expPSum(a){return a.reduce(function(s2,x){return s2+(+x.a||0)},0)}
+function plur(n,a,b,c){return n==1?a:n==2?b:(n>=3&&n<=10?c:a)}
 function expPBand(x){var q=String((x&&x.cat)||'').trim();return q||'حر'}
 function expPBands(){var out=XCATS.slice();expPAll().forEach(function(x){var b=expPBand(x);if(out.indexOf(b)<0)out.push(b)});var i=out.indexOf('حر');if(i>=0){out.splice(i,1);out.push('حر')}return out}
 function expProfitView(){
@@ -1705,10 +1706,10 @@ var cur=expPCur(),arc=expPArc(),tot=expPSum(cur)+expPSum(arc),td=0,mo=0,n0=new D
 cur.forEach(function(x){var d=new Date(x.t);if(d.toDateString()==ts0)td+=(+x.a||0);if(d.getMonth()==n0.getMonth()&&d.getFullYear()==n0.getFullYear())mo+=(+x.a||0)});
 var cards=expPBands().map(function(b){
  var rows=cur.filter(function(x){return expPBand(x)==b}),a=rows.reduce(function(s2,x){return s2+(+x.a||0)},0),ar=arc.filter(function(x){return expPBand(x)==b}).length;
- return "<button data-a='expcat' data-v='"+esc(b)+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0'><b style='font-size:16px'>"+esc(b)+"</b><div class='sub'>"+rows.length+" "+(rows.length==1?'حركة':'حركات')+(ar?' · '+ar+' في الأرشيف':'')+"</div></div><div style='display:flex;align-items:center;gap:6px;flex:none'><b class='neg' style='font-size:17px;white-space:nowrap'>"+pNum(a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
+ return "<button data-a='expcat' data-v='"+esc(b)+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0'><b style='font-size:16px'>"+esc(b)+"</b><div class='sub'>"+(rows.length?rows.length+" "+plur(rows.length,'حركة','حركتين','حركات'):'مفيش حركات')+(ar?' · '+ar+' في الأرشيف':'')+"</div></div><div style='display:flex;align-items:center;gap:6px;flex:none'><b class='neg' style='font-size:17px;white-space:nowrap'>"+pNum(a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
 return "<div class='card' style='padding:18px'><div class='k'>إجمالي خصم اليوم من الربح</div>"
  +"<div class='neg' style='font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.5px'><span style='white-space:nowrap'>"+f(td)+"</span></div>"
- +"<div class='sub' style='margin-top:4px'>"+cur.length+" حركة حالية · "+arc.length+" في الأرشيف · الإجمالي "+f(tot)+"</div>"
+ +"<div class='sub' style='margin-top:4px'>"+cur.length+" "+plur(cur.length,'حركة','حركتين','حركات')+" حالية · "+arc.length+" في الأرشيف · الإجمالي "+f(tot)+"</div>"
  +"<div class='row' style='margin-top:14px;border-top:1px solid var(--line);padding-top:12px'><span class='k'>إجمالي الشهر</span><b style='font-size:17px'>"+f(mo)+"</b></div></div>"
  +"<div class='sub' style='margin:10px 2px;font-weight:700'>الخصم من الربح بيتخصم من الأرباح بس · ملهوش علاقة برأس المال ولا النقدية.</div>"
  +"<div class='card'>"+cards+"</div><div style='height:24px'></div>";
