@@ -1,8 +1,8 @@
 {
-  "versionCode": 100,
-  "versionName": "100",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v100.apk",
-  "sha256": "045970214573b58e0f5e2ddd59bcdec0c2c8daa317ea15880ac56842501b2761",
-  "size": 2700926,
-  "note": "الحاسبة بقت تظهر جوه «تعديل المعاملة» زي شاشات التصحيح: زرار «الحاسبة» بيفتح لوحة كاملة (جمع وطرح وضرب وقسمة) والمبلغ الناتج بيتكتب في خانة المبلغ ويتحفظ بنفس الطريقة."
+  "versionCode": 101,
+  "versionName": "101",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v101.apk",
+  "sha256": "93050c1792bcd45fd377cf24b28a9f701ec0678b4f88f22bd5009fd8f95c63e2",
+  "size": 2701180,
+  "note": "إصلاحات من تست شامل: أرشفة الخط بتتحفظ فورًا، ونقل عملية خط لشهر فات بينزّل «الداخل الشهر ده» صح (كان بيفضل مرتفع ويمنع شحن جديد)، والحاسبة موجودة في تعديل المعاملة."
 }

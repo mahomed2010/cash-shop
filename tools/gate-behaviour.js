@@ -1650,6 +1650,51 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row');
       S.profit.e=JSON.parse(bak);pSub='';render();
     });
+    await step('move-line-op-across-months',async function(){
+      // v101: نقل عملية خط لشهر فات بينزّل «الداخل الشهر ده»
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[1];
+      l.b=10000;l.mi=0;l.mk=mkey();l.arch=false;
+      cur='L'+l.id;curE=0;tab='lines';render();
+      openPad('took');
+      ['7','0','0'].forEach(function(k){click("[data-a=padkey][data-k='"+k+"']")});
+      click('[data-a=padsave]');await P();
+      if(monthInc(l)!==700)throw new Error('the top-up did not count in this month: '+monthInc(l));
+      var e=l.e.filter(function(x){return !x.arch&&x.k=='took'})[0];
+      cur='L'+l.id;curE=e.id;tab='lines';render();
+      click('[data-a=txedit]');
+      var dm=new Date();dm.setMonth(dm.getMonth()-1);
+      var p2m=function(x){return (x<10?'0':'')+x};
+      var w1=document.querySelector('#sheet [name=w]');w1.value=dm.getFullYear()+'-'+p2m(dm.getMonth()+1)+'-'+p2m(dm.getDate());w1.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      if(monthInc(l)!==0)throw new Error('monthly usage after moving the op out of this month: '+monthInc(l));
+      cur='L'+l.id;curE=e.id;tab='lines';render();
+      click('[data-a=txedit]');
+      var dt2=new Date(),p3=function(x){return (x<10?'0':'')+x};
+      var w2=document.querySelector('#sheet [name=w]');w2.value=dt2.getFullYear()+'-'+p3(dt2.getMonth()+1)+'-'+p3(dt2.getDate());w2.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('line-archive-confirms-and-saves',async function(){
+      // v101: أرشفة خط برصيد: التأكيد بيقول إن الرصيد هيتشال من النقدية، والأرشفة بتتحفظ فورًا
+      var bak=JSON.stringify(S.lines);
+      var l=S.lines[0];l.arch=false;l.b=4321;
+      cur=0;tab='lines';lineArch=false;render();
+      var preCash=Math.round(cashNow());
+      click('[data-a=linemenu][data-id="'+l.id+'"]');
+      click('[data-a=linearchq][data-id="'+l.id+'"]');
+      var sh=document.getElementById('sheet');
+      var txt=sh.textContent||'';
+      if(txt.indexOf('النقدية المحسوبة')<0)throw new Error('the confirmation does not mention the cash effect');
+      sh.querySelector('form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      if(!l.arch)throw new Error('confirming did not archive the line');
+      await new Promise(function(r){setTimeout(r,60)});await P();
+      var stored=JSON.parse(localStorage.getItem('vcshop1'));
+      if(!stored.lines.filter(function(x){return x.id==l.id})[0].arch)throw new Error('the archive was not saved immediately');
+      if(Math.round(cashNow())!==preCash+4321)throw new Error('cash did not move by the line balance as stated');
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
     await step('edit-op-has-calculator',async function(){
       // v100: تعديل معاملة موجودة لازم يفتح بالحاسبة زي شاشات التصحيح
       var bak=JSON.stringify(S);

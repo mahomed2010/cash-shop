@@ -595,11 +595,22 @@ if(a=='cnote'&&c)sheet('ملاحظة',fld('note','الملاحظة','text',esc(c
 if(a=='txshare'&&x)shareText(c.n+' · '+(x.k=='gave'?(cur=='P'?'ربح':'أعطيت'):(cur=='P'?'خصم من الربح':'أخذت'))+' '+f(x.a)+' · '+dtl(x.t)+(x.d?' · '+x.d:'')+' — '+shopN());
 if(a=='txdel'&&x){okL='حذف';sheet('حذف المعاملة','<p>هتتحذف نهائيًا وما تقدرش ترجعها.'+(String(cur).charAt(0)=='L'?' وهيرجع رصيد الخط والحد الشهري زي ما كانوا قبلها.':'')+'</p>',function(){delE(c,x);curE=0;sel={}})}
 if(a=='txedit'&&x)sheet('تعديل المعاملة',fld('a','المبلغ (تقدر تجمع وتطرح: 100+50-20)','amount',x.a)+calRow('a')+'<div class="sub" id="calc" style="min-height:22px"></div>'+fld('d','البيان','text',esc(x.d||''))+dateRow(dtParts(x.t)[0],dtParts(x.t)[1]),function(d){var v=calc(d.a);if(!(v>0))return 'اكتب مبلغ صحيح، مثال: 100+50-20';
-if(String(cur).charAt(0)=='L'&&!x.arch){var tk=x.k=='took',dd=new Date(x.t),cm=c.mk==mkey()&&(dd.getFullYear()+'-'+dd.getMonth())==mkey();if(tk&&cm&&monthInc(c)-x.a+v>limOf(c))return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(c)-monthInc(c)+x.a))+' فقط.';c.b+=(tk?1:-1)*(v-x.a);if(x.balAfter!=null)x.balAfter=(tk?x.balAfter-(v-x.a):x.balAfter+(v-x.a));if(tk&&cm)c.mi=Math.max(0,(c.mi||0)-x.a+v)}
+/* v101: تعديل عملية خط — الشهر بيتحسب قبل وبعد التعديل، فنقل الحركة لشهر فات بينزّل الاستخدام الشهري،
+   والنقل لشهر حالي بيزوّده. قبل كده كان بيتعامل مع «الشهر الجديد» بس، فالاستخدام كان بيفضل مرتفع غلط. */
+if(String(cur).charAt(0)=='L'&&!x.arch){
+ var tk=x.k=='took',dd=new Date(x.t),cmOld=c.mk==mkey()&&(dd.getFullYear()+'-'+dd.getMonth())==mkey();
+ var nd=null;if(d.w){var _t0=dateTimeMs(d.w,d.wt);if(!isNaN(_t0))nd=new Date(_t0)}if(!nd)nd=new Date(x.t);
+ var cmNew=c.mk==mkey()&&(nd.getFullYear()+'-'+nd.getMonth())==mkey();
+ var miProj=(+c.mi||0)-(tk&&cmOld?x.a:0)+(tk&&cmNew?v:0);
+ if(tk&&cmNew&&miProj>limOf(c))return 'الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(c)-(miProj-v)))+' فقط.';
+ c.b+=(tk?1:-1)*(v-x.a);
+ if(x.balAfter!=null)x.balAfter=(tk?x.balAfter-(v-x.a):x.balAfter+(v-x.a));
+ if(cmOld||cmNew)c.mi=Math.max(0,miProj);
+}
 x.a=v;x.d=d.d;if(d.w){var _nt=dateTimeMs(d.w,d.wt);if(isNaN(_nt))return 'التاريخ أو الوقت مش مقروء.';x.t=_nt}c.e.sort(function(p,q){return q.t-p.t})});
 });
 function nf(n){return Number(n).toLocaleString('en-US')}
-function lineToggle(id){var lt=S.lines.find(function(x){return x.id==+id});if(!lt)return;lt.arch=!lt.arch;if(lt.arch){lt.archUsed=monthInc(lt);lt.archBal=lt.b;lt.archMk=mkey();lt.archAt=Date.now()}else{delete lt.archUsed;delete lt.archBal;delete lt.archMk;delete lt.archAt}toast(lt.arch?'الخط اتنقل للأرشيف':'الخط رجع للخطوط')}
+function lineToggle(id){var lt=S.lines.find(function(x){return x.id==+id});if(!lt)return;lt.arch=!lt.arch;if(lt.arch){lt.archUsed=monthInc(lt);lt.archBal=lt.b;lt.archMk=mkey();lt.archAt=Date.now()}else{delete lt.archUsed;delete lt.archBal;delete lt.archMk;delete lt.archAt}save();toast(lt.arch?'الخط اتنقل للأرشيف':'الخط رجع للخطوط')}
 function arDigits(t){return String(t||'').replace(/[\u0660-\u0669]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-1632+48)}).replace(/[\u06F0-\u06F9]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-1776+48)})}
 function numNorm(v){var d=String(v||'').replace(/[^\d+]/g,'');if(!d)return '';
 if(d.indexOf('0020')===0)d='0'+d.slice(4);else if(d.indexOf('+20')===0)d='0'+d.slice(3);else if(d.indexOf('20')===0&&d.length===12)d='0'+d.slice(2);
