@@ -1,8 +1,8 @@
 {
-  "versionCode": 98,
-  "versionName": "98",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v98.apk",
-  "sha256": "5e8f257de6a8ff9b74448377e448160564b21a6947e257a47674ffa9f3eaf6ac",
-  "size": 2700964,
-  "note": "لافتات الرئيسية (رأس المال / أرباح / الخطوط / المصاريف / التقارير) بقت أعرض وأكبر، وشاشات «شحن خط» و«إضافة عميل» بقت بخط أكبر بخطوتين مع الحفاظ على الشكل."
+  "versionCode": 99,
+  "versionName": "99",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v99.apk",
+  "sha256": "71bf049374737a82f0b39854a5e6051822c2466086278b2983ab45e360699649",
+  "size": 2700911,
+  "note": "دايرة «التقارير» المكررة اتشالت من تحت (التقارير من «تقرير» في الإجراءات السريعة)، لافتات الصفين بقت 17px عريض، واسم الخط في شاشة الخطوط بقى 20px."
 }

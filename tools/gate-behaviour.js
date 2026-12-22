@@ -133,9 +133,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('home-quick-access',async function(){
       tab='home';cur=0;curE=0;render();
       var got=[].map.call(document.querySelectorAll('#app [data-go]'),function(b){return b.getAttribute('data-go')});
-      ['profit','lines','exp','rep'].forEach(function(w){if(got.indexOf(w)<0)throw new Error('missing quick-access circle: '+w)});
+      // v99: دايرة «التقارير» اتشالت من صف الأيقونات (مكررة مع «تقرير» في الإجراءات السريعة)
+      ['profit','lines','exp'].forEach(function(w){if(got.indexOf(w)<0)throw new Error('missing quick-access circle: '+w)});
+      if(got.indexOf('rep')>-1)throw new Error('the duplicate التقارير circle is still there');
       var t=document.getElementById('app').textContent||'';
-      ['أرباح','الخطوط','المصاريف','التقارير'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('missing quick-access label: '+l)});
+      ['أرباح','الخطوط','المصاريف'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('missing quick-access label: '+l)});
       var qa=document.querySelector('#app [data-a=repall]');
       if(!qa)throw new Error('إجراءات سريعة went missing');
       var qr=qa.getBoundingClientRect(),cr=document.querySelector('#app [data-go=profit]').getBoundingClientRect();
@@ -157,9 +159,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(tab!='exp')throw new Error('المصاريف did not open the expenses screen');
     });
     await step('home-quick-rep',async function(){
+      // v99: التقارير بقت من الإجراءات السريعة بس
       tab='home';cur=0;render();
-      document.querySelector('#app [data-go=rep]').click();
-      if(tab!='rep')throw new Error('التقارير did not open the reports screen');
+      if(document.querySelector('#app [data-go=rep]'))throw new Error('the duplicate circle is back');
+      var q=document.querySelector('#app [data-a=repall]');
+      if(!q)throw new Error('تقرير is missing from إجراءات سريعة');
+      q.click();
+      if(tab!='rep')throw new Error('تقرير did not open the reports screen');
       tab='home';cur=0;render();
     });
     await step('home-nav',async function(){
