@@ -1763,10 +1763,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var r=document.querySelector('[data-a=xarch]');
       if(!r)throw new Error('no expense-archive row on المصروفات');
       if(r.textContent.indexOf('أرشيف المصروفات')<0)throw new Error('archive row label: '+r.textContent);
-      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('الإجمالي الكلي')>=0})[0];
-      if(!card)throw new Error('no three-figure card on المصروفات');
-      if(card.textContent.indexOf('المصروفات الحالية')<0)throw new Error('no current figure');
-      if(card.textContent.indexOf('إجمالي الأرشيف')<0)throw new Error('no archive figure');
+      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('منه مؤرشف')>=0})[0];
+      if(!card)throw new Error('no combined card on المصروفات');
+      if(card.textContent.indexOf('منه حالي')<0)throw new Error('no current figure');
+      if(card.textContent.indexOf('منه مؤرشف')<0)throw new Error('no archive figure');
+      if(card.textContent.indexOf('الحالي + الأرشيف')<0)throw new Error('the total is not labelled current+archive');
       r.click();
       if(pSub!=='exparch')throw new Error('the archive view did not open');
       if(!document.querySelector('[data-a=pdfxarch]'))throw new Error('the archive view has no pdf share row');
@@ -1799,8 +1800,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var t=document.getElementById('toast');
       if(!t||t.textContent.indexOf('تمت الأرشفة')<0)throw new Error('no archive confirmation');
       pSub='expcats';render();
-      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('الإجمالي الكلي')>=0})[0];
-      if(!card)throw new Error('no three-figure card after archiving');
+      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('منه مؤرشف')>=0})[0];
+      if(!card)throw new Error('no combined card after archiving');
       var txt=card.textContent;
       if(txt.indexOf(f(window.__xa.cur0-777))<0)throw new Error('the current figure did not drop: '+txt.slice(0,90));
       if(txt.indexOf(f(777))<0)throw new Error('the archive figure is not shown');
@@ -1808,9 +1809,59 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var r=document.querySelector('[data-a=xarch]');
       if(!r||r.textContent.indexOf('1 مصروف مؤرشف')<0)throw new Error('archive row count: '+(r?r.textContent:'none'));
       xCat='حر';xPer='year';pSub='expcat';render();
-      if(document.getElementById('app').textContent.indexOf('مصروف أرشيف تجريبي')>=0)throw new Error('the archived expense is still in the current list');
+      var appT=document.getElementById('app').textContent;
+      if(appT.indexOf('مصروف أرشيف تجريبي')<0)throw new Error('v94: the archived expense is missing from the band list');
+      if(appT.indexOf('· مؤرشف')<0)throw new Error('v94: the archived row is not marked مؤرشف');
       tab='exp';render();
       if(document.getElementById('app').textContent.indexOf('مصروف أرشيف تجريبي')>=0)throw new Error('the archived expense is still in شاشة المصروفات');
+    });
+    await step('exp-cats-combined',async function(){
+      // v94: الإجمالي = الحالي + الأرشيف. لو كل المصروفات مؤرشفة، الشاشة لازم تفضل بتوري الإجمالي مش أصفار.
+      var bak=JSON.stringify(S.exp);
+      var grand0=xSumL(xAll());
+      S.exp.forEach(function(e){e.arch=true});
+      xpPer='all';tab='cust';cur='P';view='act';pSub='expcats';render();
+      var card=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('منه مؤرشف')>=0})[0];
+      if(!card)throw new Error('no combined card with everything archived');
+      var txt=card.textContent;
+      if(txt.indexOf(f(grand0))<0)throw new Error('v94: grand total vanished when everything is archived: '+txt.slice(0,140));
+      if(txt.indexOf('0 حركة حالية')<0)throw new Error('current count should read 0: '+txt.slice(0,90));
+      var bandRows=[].slice.call(document.querySelectorAll('[data-a=xopen]'));
+      if(!bandRows.length)throw new Error('no band rows on المصروفات');
+      var withMoney=bandRows.filter(function(b){return b.textContent.indexOf('مؤرشفة')>=0})[0];
+      if(!withMoney)throw new Error('v94: archived amounts are not shown on the band rows');
+      // period chips: default is الكل and nothing is filtered out
+      var chips=[].slice.call(document.querySelectorAll('[data-a=xp]'));
+      if(chips.length!==5)throw new Error('expected 5 period chips, got '+chips.length);
+      chips.filter(function(c){return c.textContent==='اليوم'})[0].click();
+      if(xpPer!=='today')throw new Error('the period chip did not switch');
+      var cardT=[].slice.call(document.querySelectorAll('.card')).filter(function(c){return c.textContent.indexOf('منه مؤرشف')>=0})[0];
+      if(cardT.textContent.indexOf('اليوم')<0)throw new Error('the card does not name the chosen period');
+      S.exp=JSON.parse(bak);xpPer='all';render();
+    });
+    await step('exp-cat-period-all',async function(){
+      // بند + «الكل» = كل حركات البند (حالي + مؤرشف) في القايمة
+      var bak=JSON.stringify(S.exp);
+      var t=Date.now();
+      S.exp=[{n:'حالي تجريبي',a:100,t:t,cat:'حر'},{n:'مؤرشف تجريبي',a:200,t:t-86400000,cat:'حر',arch:true}];
+      xCat='حر';xPer='all';xPick='';XCM=null;pSub='expcat';xSel={};xSelMode=false;render();
+      var appT=document.getElementById('app').textContent;
+      if(appT.indexOf('حالي تجريبي')<0||appT.indexOf('مؤرشف تجريبي')<0)throw new Error('«الكل» must list current and archived rows');
+      if(appT.indexOf(f(300))<0)throw new Error('the band total must be current+archive (300)');
+      S.exp=JSON.parse(bak);xPer='month';render();
+    });
+    await step('range-negative-net',async function(){
+      // مصروفات أكتر من الربح: الصافي بالسالب في الأسبوع والشهر
+      var bak=JSON.stringify(S.profit.e),t=Date.now();
+      S.profit.e=[{id:'neg1',k:'gave',a:1000,t:t,d:'ربح يوم'},{id:'neg2',k:'took',a:2750,t:t+60000,cat:'مصاريف شيبسي',d:'شيبسي'}];
+      pRangeKind='week';pRangeKey=pWeekStart(t);pRangeDay=null;cur='P';tab='cust';pSub='wview';render();
+      var w=document.getElementById('app').textContent;
+      if(w.indexOf('-1,750')<0)throw new Error('week net did not go negative: '+w.slice(0,180));
+      if(w.indexOf('2,750')<0)throw new Error('week expenses figure missing');
+      pSub='mview';pRangeKind='month';pRangeKey=dkey(t).slice(0,7);render();
+      var m=document.getElementById('app').textContent;
+      if(m.indexOf('-1,750')<0)throw new Error('month net did not go negative: '+m.slice(0,180));
+      S.profit.e=JSON.parse(bak);pSub='';render();
     });
     await step('exp-archive-pdf',async function(){
       var cap=null,oP=window.pdfFromPages;
