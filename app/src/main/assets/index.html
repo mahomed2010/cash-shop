@@ -511,6 +511,8 @@ if(a=='pbackw'){pSub='weeks';pRangeDay=null;render();return}
 if(a=='daysel'){var _sk=t.dataset.v||'';if(!_sk)return;pStat=_sk;pStatFrom='days';pSub='days';pRangeDay=null;render();return}
 if(a=='daysback'){dayInline=false;pFromDays=false;pSub='days';dayEdit=null;dayDraft={n:'',a:''};dayTouched=false;render();return}
 if(a=='statpdf'){shareDayPDF(pStat);return}
+if(a=='statadd'&&pStat){dayAddSheet(pStat);return}
+if(a=='statday'&&pStat){var _sd=+t.dataset.v;if(_sd===0){pStat=dkey(Date.now())}else{var _sq=pStat.split('-'),_sdt=new Date(+_sq[0],(+_sq[1])-1,+_sq[2]);_sdt.setDate(_sdt.getDate()+_sd);pStat=dkey(_sdt.getTime())}render();return}
 if(a=='rangepdf'){shareRangePDF();return}
 if(a=='statback'){pStat=null;if(pStatFrom=='drill')pRangeDay=null;pStatFrom='';render();return}
 if(a=='xedit'){xEditSheet(t.dataset.v||'');return}
@@ -980,6 +982,19 @@ daySync(k);
 toast('السطر اتحذف');
 })};
 }
+/* v104: إضافة سطر لليوم اللي في كشف اليوم — نفس مسار dayAdd ونفس التحقق، بس لليوم المفتوح (حتى لو فات). */
+function dayAddSheet(k){
+ okL='حفظ';
+ sheet('إضافة سطر — '+dayLabel(k),fld('n','الاسم','text')+fld('a','المبلغ (تقدر تجمع وتطرح: 100+50-20)','amount')+calRow('a')+"<div class='sub' id='calc' style='min-height:22px'></div>",function(d){
+  var nm=String(d.n||'').trim(),a=calc(d.a);
+  if(!nm)return 'اكتب الاسم.';
+  if(!(a>0))return 'اكتب مبلغ صحيح، مثال: 100+50-20';
+  var r=dayGet(k);
+  r.items.push({id:newId(r.items),n:nm,a:a,t:(k===dkey(Date.now())?Date.now():dayStamp(k))});
+  daySync(k);
+  toast('اتضاف لـ '+dayLabel(k));
+ });
+}
 function dayAdd(){var nEl=document.getElementById('dname'),aEl=document.getElementById('damt');var n=((nEl&&nEl.value)||'').trim();var a=calc(((aEl&&aEl.value)||'').trim());
 if(!n){toast('اكتب الاسم');return}if(!(a>0)){toast('اكتب مبلغ صحيح');return}
 var r=dayGet(dayK);
@@ -1160,7 +1175,9 @@ function pStatementView(){
  var er=took.length?took.map(function(x){return "<button data-a='tooked' data-v='"+x.id+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:9px 2px'><div style='min-width:0'><b style='font-size:18px;font-weight:600;color:var(--ink)'>"+esc(x.d||catOf(x))+"</b><div class='sub' style='margin-top:1px'><span class='tag'>"+esc(catOf(x))+"</span>"+(x.t?" · "+pTime(x.t):"")+"</div></div><span style='display:flex;align-items:center;gap:6px;text-align:left'><b class='neg' style='font-size:18px;font-weight:700;white-space:nowrap'>"+pNum(-x.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></span></button>"}).join(''):"<div class='sub' style='padding:8px 2px'>مفيش خصم على اليوم ده.</div>";
  var expCard="<div class='card' style='padding:18px;margin-top:12px'><div class='row' style='align-items:flex-start;gap:10px'><div style='min-width:0'><b style='font-size:18px;font-weight:800;color:var(--ink)'>الخصم من الربح</b><div class='sub' style='margin-top:2px'>"+(took.length?(took.length+" "+(took.length==1?'حركة':'حركات')):'مفيش خصم')+"</div></div><div style='text-align:left;flex:none'><b class='neg' style='font-size:22px;font-weight:800;white-space:nowrap'>"+pNum(tookSum?-tookSum:0)+"</b></div></div>"+(took.length?("<div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+er):'')+"<div class='row' style='margin-top:10px;padding-top:10px;border-top:1px solid var(--line)'><b style='font-size:17px;color:var(--ink)'>صافي اليوم</b><b class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:20px;font-weight:800;white-space:nowrap'>"+pNum(net)+"</b></div></div>";
  var shareRow="<button data-a='statpdf' style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0 0;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+IC.shr+"</span><span style='flex:1;min-width:0'><b>مشاركة كشف اليوم</b><div class='sub'>PDF بنفس شكل كشف العميل</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>";
- return pBackBar('ربح اليوم',dayLabel(k)+(k===dkey(Date.now())?' · النهارده':''),'statback')+"<div class='card' style='padding:18px'>"+hdr+"<div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+lines+"</div>"+expCard+shareRow+"<div style='height:24px'></div>";
+ var navRow="<div class='row' style='gap:8px;margin:0 0 10px'><button class='ghost' data-a='statday' data-v='-1' style='flex:1'>اليوم السابق</button><button class='ghost' data-a='statday' data-v='0' style='flex:1"+(k===dkey(Date.now())?'opacity:.5':'')+"'>النهارده</button><button class='ghost' data-a='statday' data-v='1' style='flex:1'>اليوم التالي</button></div>";
+ var addRow="<button data-a='statadd' style='width:100%;margin-top:12px;padding:12px;border:1px dashed var(--sky);border-radius:12px;background:transparent;color:var(--sky);font:inherit;font-weight:800;cursor:pointer'>+ إضافة سطر</button>";
+ return pBackBar('ربح اليوم',dayLabel(k)+(k===dkey(Date.now())?' · النهارده':''),'statback')+navRow+"<div class='card' style='padding:18px'>"+hdr+"<div style='height:1px;background:var(--line);margin:12px 0 4px'></div>"+lines+addRow+"</div>"+expCard+shareRow+"<div style='height:24px'></div>";
 }
 /* ===== v76: شاشة المصروفات بالصنف — للقراية بس ===== */
 var XCATS=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'];

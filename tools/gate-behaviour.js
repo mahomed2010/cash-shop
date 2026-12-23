@@ -1676,6 +1676,46 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v104-add-line-from-day-statement',async function(){
+      // v104: زرار «إضافة سطر» جوه كشف اليوم — بيضيف لليوم المفتوح (حتى لو فات) وبيمشي على daySync
+      var bak=JSON.stringify({days:S.days,profit:S.profit});
+      var past=dkey(Date.now()-2*864e5), today=dkey(Date.now());
+      S.days={};S.days[past]={items:[{id:1,n:'قديم',a:100,t:dayStamp(past)}]};
+      S.days[today]={items:[{id:2,n:'اليوم',a:300,t:dayStamp(today)}]};
+      S.profit.e=(S.profit.e||[]).filter(function(x){return dkey(x.t)!=past&&dkey(x.t)!=today});
+      S.profit.e.push({id:9001,k:'took',a:40,d:'شيبسي',cat:'مصاريف شيبسي',t:dayStamp(past)});
+      daySync(past);daySync(today);
+      var pastTot0=daySum(past), todayTot0=daySum(today);
+      var todayEntry0=(S.profit.e||[]).filter(function(x){return x.day===today})[0].a;
+      pStat=past;pStatFrom='days';tab='profit';view='act';cur='P';curE=0;render();
+      var b=document.querySelector('[data-a=statadd]');
+      if(!b)throw new Error('no إضافة سطر button inside the day statement');
+      if(!document.querySelector('[data-a=statday]'))throw new Error('no day navigation row inside the statement');
+      b.click();
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('the add sheet did not open');
+      f.querySelector('[name=n]').value='فاتورة منسية';
+      f.querySelector('[name=a]').value='50+25';
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('the day total took the calculator result',daySum(past),pastTot0+75);
+      var pe=(S.profit.e||[]).filter(function(x){return x.day===past})[0];
+      if(!pe)throw new Error('the ربح يوم entry for that day is missing');
+      eq('the ربح يوم entry carries the new total',pe.a,pastTot0+75);
+      eq('the entry label is unchanged in shape',pe.d,'ربح يوم '+dayLabel(past));
+      pStat=past;render();
+      var txt=document.getElementById('app').textContent||'';
+      if(txt.indexOf(pNum(daySum(past)))<0)throw new Error('the statement does not show the new total '+pNum(daySum(past)));
+      var net=pastTot0+75-40;
+      if(txt.indexOf(pNum(net))<0)throw new Error('the statement does not show the new net '+pNum(net));
+      if(txt.indexOf('فاتورة منسية')<0)throw new Error('the new line is not in the statement');
+      eq('today total untouched',daySum(today),todayTot0);
+      eq('today ربح يوم entry untouched',(S.profit.e||[]).filter(function(x){return x.day===today})[0].a,todayEntry0);
+      // والتنقل بين الأيام من غير ما يخرج من الكشف
+      click('[data-a=statday][data-v="-1"]');
+      eq('the previous-day button moved the statement',pStat,dkey(Date.now()-3*864e5));
+      pStat=null;pStatFrom='';
+      var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;save();flushSave();render();
+    });
     await step('v103-delete-old-line-row-keeps-newer-rows',async function(){
       // v103: حذف حركة قديمة على خط بيعكس تأثيرها بس — مش بيرجّع الرصيد للقطة balAfter
       var bak=JSON.stringify(S.lines);
