@@ -320,7 +320,7 @@ if(a=='exp')sheet('مصروف جديد',fld('n','البيان')+fld('a','الم�
 if(a=='expcat'){expPCat=t.dataset.v||'';render();return}
 if(a=='expcatback'){expPCat='';view='pexp';tab='cust';cur='P';pSub='';render();return}
 if(a=='cust'){var isS2=book=='sup';SHEET_BIG=true;sheet(isS2?'مورد جديد':'عميل جديد',fld('n','الاسم')+fld('p','رقم الموبايل','tel'),function(d){if(!d.n)return 'اكتب الاسم.';bookArr().push({id:Date.now(),n:d.n,p:d.p||'—',e:[]})})}
-if(a=='line')sheet('خط جديد',fld('nm','اسم الخط (اختياري)')+fld('n','رقم الخط','tel')+fld('b','الرصيد الحالي','number','0')+fld('mi','دخل الخط هذا الشهر','number','0')+fld('lim','الحد الشهري','number','200000'),function(d){if(!d.n)return 'اكتب رقم الخط.';S.lines.push({id:Date.now(),nm:(d.nm||'').trim(),n:d.n,b:+d.b||0,mi:+d.mi||0,mk:mkey(),lim:+d.lim>0?+d.lim:LIM})})});
+if(a=='line')sheet('خط جديد',fld('nm','اسم الخط (اختياري)')+fld('n','رقم الخط','tel')+fld('b','الرصيد الحالي','number','0')+fld('mi','دخل الخط هذا الشهر','number','0')+fld('lim','الحد الشهري','number','200000'),function(d){if(!d.n)return 'اكتب رقم الخط.';var _dupL=lineByNum(d.n,null);if(_dupL)return dupLineMsg(_dupL);S.lines.push({id:newId(S.lines),nm:(d.nm||'').trim(),n:d.n,b:+d.b||0,mi:+d.mi||0,mk:mkey(),lim:+d.lim>0?+d.lim:LIM})})});
 var cur=0,view='act',sel={};
 /* v95: الترقيات دي كانت بتشتغل وقت تحميل السكريبت وهي بتفترض إن S موجود — بقت جوه bootMigrate
    وبتتنادى بعد التحميل بس. وكمان اتشال حقن حركتين وهميتين («سلفة شحن 500» و«دفعة تحت الحساب 200»)
@@ -572,7 +572,7 @@ if(a=='linearch'){lineArch=true;pendingAnim='fwd';render()}
 if(a=='linearchback'){lineArch=false;pendingAnim='back';render()}
 if(a=='linerestoreall'){okL='استرجاع الكل';sheet('استرجاع كل الخطوط','<p>كل خطوط الأرشيف هترجع للخطوط تاني.</p>',function(){S.lines.forEach(function(l){if(l.arch){l.arch=false;delete l.archUsed;delete l.archBal;delete l.archMk;delete l.archAt}});lineArch=false;pendingAnim='back'})}
 if(a=='linetog'){lineToggle(t.dataset.id);render()}
-if(a=='lineedit'){var le=S.lines.find(function(x){return x.id==+t.dataset.id});if(le){okL='حفظ';sheet('تعديل الخط',fld('nm','اسم الخط','text',esc(le.nm||''))+fld('n','رقم الخط','tel',esc(le.n))+fld('lim','الحد الشهري','number',String(limOf(le))),function(d){if(!String(d.n||'').trim())return 'اكتب رقم الخط.';var L2=+d.lim;if(!(L2>0))return 'اكتب حد شهري أكبر من صفر.';le.nm=String(d.nm||'').trim();le.n=String(d.n).trim();le.lim=L2;le.editedAt=Date.now()})}}
+if(a=='lineedit'){var le=S.lines.find(function(x){return x.id==+t.dataset.id});if(le){okL='حفظ';sheet('تعديل الخط',fld('nm','اسم الخط','text',esc(le.nm||''))+fld('n','رقم الخط','tel',esc(le.n))+fld('lim','الحد الشهري','number',String(limOf(le))),function(d){if(!String(d.n||'').trim())return 'اكتب رقم الخط.';var _dupE=lineByNum(d.n,le.id);if(_dupE)return dupLineMsg(_dupE);var L2=+d.lim;if(!(L2>0))return 'اكتب حد شهري أكبر من صفر.';le.nm=String(d.nm||'').trim();le.n=String(d.n).trim();le.lim=L2;le.editedAt=Date.now()})}}
 if(a=='linedel'){var ld=S.lines.find(function(x){return x.id==+t.dataset.id});if(ld){okL='حذف الخط';var nmL=esc(ph(ld.nm||ld.n)),numL=esc(ph(ld.n)),balL=ld.b;
 var bodyD="<p>هيتحذف الخط <b>"+nmL+"</b> ("+numL+") من قائمة الخطوط نهائيًا: مش هيظهر في الخطوط، ولا في إجمالي أرصدة الخطوط، ولا في تنبيهات الحد الشهري.</p><p>العمليات القديمة بتاعته هتفضل محفوظة في العمليات والتقارير باسم رقمه، ومفيش أي مبلغ قديم هيتغير.</p>"+(balL?"<p style='color:var(--bad);font-weight:700'>رصيد الخط "+f(balL)+" هيتشال من إجمالي أرصدة الخطوط ومن النقدية المحسوبة.</p>":"");
 sheet('حذف الخط',bodyD,function(){var i=S.lines.findIndex(function(x){return x.id==ld.id});if(i<0)return 'الخط مش موجود.';S.delLines=S.delLines||[];var dl=S.lines[i];dl.delAt=Date.now();S.delLines.push(dl);S.lines.splice(i,1);if(cur=='L'+dl.id){cur=0;curE=0}toast('الخط اتحذف من القائمة.')})}}
@@ -595,7 +595,7 @@ var cp=JSON.parse(JSON.stringify(x));cp.id=newId(c.e);cp.t=Date.now();delete cp.
 if(a=='cshowall'||a=='cfclear'){custF='all';render();return}if(a=='selmode'){selMode=!selMode;sel={};render()}if(a=='txback'){curE=0;pendingAnim='back';render()}if(a=='cdebt'){custF='gave';csQ='';render()}if(a=='crep0'){rp.t='all';tab='rep';render()}if(a=='repcust'){rp.t='custs';tab='rep';render()}if(a=='replines'){rp.t='lines';tab='rep';render()}if(a=='repexp'){rp.t='exp';tab='rep';render()}if(a=='repall'){rp.t='all';tab='rep';render()}
 if(a=='crep'&&c){rp.t=String(cur).charAt(0)=='L'?'line':'cust';rp.c=c.id;rp.p='all';tab='rep';cur=0;curE=0;render()}if(a=='cnophone')toast('مفيش رقم موبايل للعميل.');
 if(a=='cremind'&&c){var b=cb(c);if(b>0)shareText('السلام عليكم يا '+c.n+'، حسابك عندنا '+f(b)+'. برجاء السداد. '+shopN());else toast('العميل ملوش مديونية.')}
-if(a=='cinfo'&&c&&String(cur).charAt(0)=='L')sheet('بيانات الخط',fld('nm','اسم الخط','text',esc(c.nm||''))+fld('n','رقم الخط','tel',esc(c.n))+fld('lim','الحد الشهري','number',String(c.lim||LIM)),function(d){if(!d.n.trim())return 'اكتب رقم الخط.';var L2=+d.lim;if(!(L2>0))return 'اكتب حد شهري أكبر من صفر.';c.nm=d.nm.trim();c.n=d.n.trim();c.lim=L2});
+if(a=='cinfo'&&c&&String(cur).charAt(0)=='L')sheet('بيانات الخط',fld('nm','اسم الخط','text',esc(c.nm||''))+fld('n','رقم الخط','tel',esc(c.n))+fld('lim','الحد الشهري','number',String(c.lim||LIM)),function(d){if(!d.n.trim())return 'اكتب رقم الخط.';var _dupC=lineByNum(d.n,c.id);if(_dupC)return dupLineMsg(_dupC);var L2=+d.lim;if(!(L2>0))return 'اكتب حد شهري أكبر من صفر.';c.nm=d.nm.trim();c.n=d.n.trim();c.lim=L2});
 if(a=='cinfo'&&c&&String(cur).charAt(0)!='L')sheet('بيانات العميل',fld('n','الاسم','text',esc(c.n))+fld('p','رقم الموبايل','tel',esc(c.p=='—'?'':c.p)),function(d){if(!d.n.trim())return 'اكتب الاسم.';c.n=d.n.trim();c.p=d.p||'—'});
 if(a=='cnote'&&c)sheet('ملاحظة',fld('note','الملاحظة','text',esc(c.note||'')),function(d){c.note=d.note.trim()});
 if(a=='txshare'&&x)shareText(c.n+' · '+(x.k=='gave'?(cur=='P'?'ربح':'أعطيت'):(cur=='P'?'خصم من الربح':'أخذت'))+' '+f(x.a)+' · '+dtl(x.t)+(x.d?' · '+x.d:'')+' — '+shopN());
@@ -620,9 +620,13 @@ x.a=v;x.d=d.d;if(d.w){var _nt=dateTimeMs(d.w,d.wt);if(isNaN(_nt))return 'الت�
 function nf(n){return Number(n).toLocaleString('en-US')}
 function lineToggle(id){var lt=S.lines.find(function(x){return x.id==+id});if(!lt)return;lt.arch=!lt.arch;if(lt.arch){lt.archUsed=monthInc(lt);lt.archBal=lt.b;lt.archMk=mkey();lt.archAt=Date.now()}else{delete lt.archUsed;delete lt.archBal;delete lt.archMk;delete lt.archAt}save();toast(lt.arch?'الخط اتنقل للأرشيف':'الخط رجع للخطوط')}
 function arDigits(t){return String(t||'').replace(/[\u0660-\u0669]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-1632+48)}).replace(/[\u06F0-\u06F9]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-1776+48)})}
-function numNorm(v){var d=String(v||'').replace(/[^\d+]/g,'');if(!d)return '';
+function numNorm(v){var d=arDigits(String(v||'')).replace(/[^\d+]/g,'');if(!d)return '';
 if(d.indexOf('0020')===0)d='0'+d.slice(4);else if(d.indexOf('+20')===0)d='0'+d.slice(3);else if(d.indexOf('20')===0&&d.length===12)d='0'+d.slice(2);
 if(d.charAt(0)!=='0'&&d.length===10)d='0'+d;return d}
+/* v105: رقم الخط مش يتكرر — المقارنة بالرقم المطبَّع (نفس numNorm بتاع الاستيراد)،
+   فالمسافات والشرطات والأرقام العربي كلها بتتطابق. exceptId = الخط نفسه وقت التعديل. */
+function lineByNum(num,exceptId){var q=numNorm(num);if(!q)return null;var hit=null;(S.lines||[]).forEach(function(l){if(hit)return;if(exceptId!=null&&l.id==exceptId)return;if(numNorm(l.n)===q)hit=l});return hit}
+function dupLineMsg(l){var nm=(l.nm&&String(l.nm).trim())?String(l.nm).trim():String(l.n);return 'الرقم ده متسجل بالفعل باسم '+nm+'.'}
 function parseLineRows(txt){var out=[];arDigits(txt).split(/\r?\n/).forEach(function(raw){
 var line=String(raw);for(var i=0;i<3;i++)line=line.replace(/(\d)[\s\-](\d)/g,'$1$2');
 line=line.trim();if(!line)return;

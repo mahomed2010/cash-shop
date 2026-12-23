@@ -1676,6 +1676,96 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v105-duplicate-line-number-refused',async function(){
+      // v105: رقم خط موجود مش بيتسجل تاني — لا بإضافة يدوية ولا بتعديل، والاسم مش بيفرق
+      var bak=JSON.stringify(S.lines);
+      var l0=S.lines[0];
+      var n0=String(l0.n), nm0=(l0.nm&&String(l0.nm).trim())?String(l0.nm).trim():n0;
+      var before=S.lines.length;
+      // (1) إضافة بنفس الرقم واسم مختلف
+      tab='lines';cur=0;lineArch=false;render();
+      click('[data-a=line]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('the new-line sheet did not open');
+      f.querySelector('[name=nm]').value='اسم تاني';
+      f.querySelector('[name=n]').value=n0;
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var err=document.getElementById('err'),msg=err?String(err.textContent||''):'';
+      if(msg.indexOf('الرقم ده متسجل بالفعل باسم')<0)throw new Error('the duplicate number was not refused, message: "'+msg+'"');
+      if(msg.indexOf(nm0)<0)throw new Error('the message does not name the owner: "'+msg+'"');
+      eq('no line was created',S.lines.length,before);
+      // (2) نفس الرقم ونفس الاسم كمان بيترفض
+      f.querySelector('[name=nm]').value=nm0;
+      f.querySelector('[name=n]').value=n0;
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var err2=document.getElementById('err');
+      if(!err2||String(err2.textContent||'').indexOf('الرقم ده متسجل بالفعل')<0)throw new Error('the same number with the same name was accepted');
+      eq('still no line created',S.lines.length,before);
+      document.getElementById('sheet').innerHTML='';
+      // (3) الأرقام العربي والمسافات بتتطابق (نفس numNorm)
+      click('[data-a=line]');
+      var f3=document.querySelector('#sheet form');
+      var v3='';for(var ci=0;ci<String(n0).length;ci++){var ch3=String(n0).charAt(ci);v3+=(ch3>='0'&&ch3<='9')?String.fromCharCode(0x0660+(ch3.charCodeAt(0)-48)):ch3;if(ci==2)v3+=' ';}
+      f3.querySelector('[name=n]').value=v3;
+      f3.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var err3=document.getElementById('err');
+      if(!err3||String(err3.textContent||'').indexOf('الرقم ده متسجل بالفعل')<0)throw new Error('an Arabic-Indic / spaced variant of the same number was accepted');
+      eq('still no line created (variant)',S.lines.length,before);
+      document.getElementById('sheet').innerHTML='';
+      // (4) تعديل خط B على رقم الخط A — بيترفض وA ما بيتغيرش
+      var live=S.lines.filter(function(x){return !x.arch});
+      if(live.length<2)throw new Error('need two live lines for this test');
+      var A=live[0],B=live[1];
+      var aNumBefore=String(A.n),aNmBefore=String(A.nm||''),bNumBefore=String(B.n),bNmBefore=String(B.nm||'');
+      cur=0;tab='lines';render();
+      click('[data-a=linemenu][data-id="'+B.id+'"]');
+      click('[data-a=lineedit][data-id="'+B.id+'"]');
+      var f4=document.querySelector('#sheet form');
+      if(!f4)throw new Error('the edit sheet did not open');
+      f4.querySelector('[name=n]').value=String(A.n);
+      f4.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var err4=document.getElementById('err');
+      if(!err4||String(err4.textContent||'').indexOf('الرقم ده متسجل بالفعل')<0)throw new Error('editing a line onto another line number was accepted');
+      eq('line B number unchanged',String(B.n),bNumBefore);
+      eq('line A number unchanged',String(A.n),aNumBefore);
+      eq('line A name unchanged',String(A.nm||''),aNmBefore);
+      // (5) الخط اللي بيحتفظ برقمه بيتحفظ عادي
+      f4.querySelector('[name=nm]').value=bNmBefore+' ';
+      f4.querySelector('[name=n]').value=bNumBefore;
+      f4.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('keeping its own number still saves',String(B.nm||'').trim(),bNmBefore);
+      document.getElementById('sheet').innerHTML='';
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v105-import-still-skips-existing-numbers',async function(){
+      var bak=JSON.stringify(S.lines);
+      var l0=S.lines[0];
+      var nm0='خط موجود';
+      var before=S.lines.length;
+      tab='lines';cur=0;render();
+      click('[data-a=lineimp]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('the import sheet did not open');
+      f.querySelector('[name=imp]').value=nm0+' '+l0.n+String.fromCharCode(10)+'خط جديد 01099998888';
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var sh=document.getElementById('sheet');
+      var txt=sh?String(sh.textContent||''):'';
+      if(txt.indexOf('معاينة الاستيراد')<0){
+        // الشيت بيتمسح بعد الحفظ المؤجل، فبنتأكد من مسار المعاينة نفسه بدل الواجهة
+        var rows=parseLineRows(nm0+' '+l0.n+String.fromCharCode(10)+'خط جديد 01099998888');
+        importPreview(rows);
+        sh=document.getElementById('sheet');
+        txt=sh?String(sh.textContent||''):'';
+      }
+      if(txt.indexOf('موجود بالفعل')<0)throw new Error('the preview does not mark the existing number as skipped');
+      if(txt.indexOf(numNorm(l0.n))<0)throw new Error('the skipped row does not show the number');
+      var pf=document.querySelector('#sheet form');
+      if(!pf)throw new Error('the preview sheet is not there');
+      pf.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('only the new line was added',S.lines.length,before+1);
+      document.getElementById('sheet').innerHTML='';
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
     await step('v104-add-line-from-day-statement',async function(){
       // v104: زرار «إضافة سطر» جوه كشف اليوم — بيضيف لليوم المفتوح (حتى لو فات) وبيمشي على daySync
       var bak=JSON.stringify({days:S.days,profit:S.profit});
