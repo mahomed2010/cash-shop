@@ -282,9 +282,10 @@ else if(ty=='amount'){ty='text';ex='inputmode="decimal" pattern="[0-9+\\-.,]*" d
 return '<label for="'+k+'">'+l+'</label><input id="'+k+'" name="'+k+'" type="'+ty+'" '+ex+'value="'+(v||'')+'">'}
 function pick(k,l,o,cur){return '<label for="'+k+'">'+l+'</label><select id="'+k+'" name="'+k+'">'+o.map(function(x){return '<option value="'+x[0]+'"'+(cur!=null&&String(x[0])===String(cur)?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'}
 var SHEET_BIG=false;
-function sheet(title,body,ok){var _big=SHEET_BIG;SHEET_BIG=false;$('#sheet').innerHTML='<div class="sheet'+(_big?' big':'')+'"><form><h2 style="margin-top:0">'+title+'</h2>'+body+'<div class="err" id="err"></div><div class="grid" style="margin-top:8px"><button type="submit">'+okL+'</button><button type="button" class="ghost" id="x">إلغاء</button></div></form></div>';
+var SHEET_GEN=0;
+function sheet(title,body,ok){SHEET_GEN++;var _big=SHEET_BIG;SHEET_BIG=false;$('#sheet').innerHTML='<div class="sheet'+(_big?' big':'')+'"><form><h2 style="margin-top:0">'+title+'</h2>'+body+'<div class="err" id="err"></div><div class="grid" style="margin-top:8px"><button type="submit">'+okL+'</button><button type="button" class="ghost" id="x">إلغاء</button></div></form></div>';
 okL='حفظ';$('#x').onclick=function(){$('#sheet').innerHTML=''};
-$('#sheet form').onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),r=ok(Object.fromEntries(d));if(r){$('#err').textContent=r}else{save();$('#sheet').innerHTML='';render()}}}
+$('#sheet form').onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),g=SHEET_GEN,r=ok(Object.fromEntries(d));if(r){$('#err').textContent=r}else if(SHEET_GEN===g){save();$('#sheet').innerHTML='';render()}else{save()}}}
 var LO=function(){return S.lines.map(function(l){return [l.id,(l.nm?l.nm+' — ':'')+l.n+' — '+f(l.b)]})};
 /* v96: أي مكان بنختار فيه خط — الاسم تحت الرقم، والرصيد جنبه. الرقم لوحده مبيظهرش تاني. */
 function linePick(k,label,cur){
@@ -628,13 +629,32 @@ if(d.charAt(0)!=='0'&&d.length===10)d='0'+d;return d}
 function lineByNum(num,exceptId){var q=numNorm(num);if(!q)return null;var hit=null;(S.lines||[]).forEach(function(l){if(hit)return;if(exceptId!=null&&l.id==exceptId)return;if(numNorm(l.n)===q)hit=l});return hit}
 function dupLineMsg(l){var nm=(l.nm&&String(l.nm).trim())?String(l.nm).trim():String(l.n);return 'الرقم ده متسجل بالفعل باسم '+nm+'.'}
 function parseLineRows(txt){var out=[];arDigits(txt).split(/\r?\n/).forEach(function(raw){
-var line=String(raw);for(var i=0;i<3;i++)line=line.replace(/(\d)[\s\-](\d)/g,'$1$2');
-line=line.trim();if(!line)return;
+var line=String(raw).trim();if(!line)return;
 var toks=line.split(/[\s,:\t]+/).filter(function(t){return t!==''});if(!toks.length)return;
-var bi=-1,bd=-1;toks.forEach(function(t,i){var d=t.replace(/[^\d+]/g,'');if(d.length>bd){bd=d.length;bi=i}});
-if(bd<7)bi=-1;
-var num=bi>-1?numNorm(toks[bi]):'';
-var name=(bi>-1?toks.filter(function(t,i){return i!==bi}):toks).join(' ').replace(/^[\s,\-:]+|[\s,\-:]+$/g,'');
+/* v106: الرقم = آخر مجموعة خانات رقمية في السطر (7 أرقام أو أكتر)، والاسم = اللي قبلها.
+   كده «خط 1 010 1234 561» بيطلع الاسم «خط 1» والرقم 0101234561، بدل ما رقم الاسم يتلزق في رقم الخط. */
+var isNumTok=function(t){return /^[\d+\-()\/]+$/.test(t)&&/\d/.test(t)};
+var dg=function(t){return t.replace(/[^\d]/g,'').length};
+var gi=-1,i;
+for(i=toks.length-1;i>=0;i--){if(isNumTok(toks[i]))gi=i;else break}
+var num='',name='';
+if(gi>-1){
+ /* لو أول خانات الرقم رقم صغير ملزوق بالاسم («خط 1 010 …») بنشيله، المهم يفضل 7 أرقام على الأقل
+    والخانة مش بادئة بصفر (زي 010) عشان مناكلش بداية الرقم. */
+ while(gi<toks.length-1&&dg(toks[gi])<=2&&toks[gi].charAt(0)!=='0'&&dg(toks.slice(gi+1).join(''))>=7)gi++;
+ var joined=toks.slice(gi).join('');
+ if(dg(joined)>=7){num=numNorm(joined);name=toks.slice(0,gi).join(' ')}
+}
+if(!num){
+ /* الشكل القديم (رقم بعدين اسم، أو رقم متقطّع بشرطات): بنلزق الخانات وناخد أطول توكن رقمي. */
+ var line2=line;for(i=0;i<3;i++)line2=line2.replace(/(\d)[\s\-](\d)/g,'$1$2');
+ var toks2=line2.split(/[\s,:\t]+/).filter(function(t){return t!==''});
+ var bi=-1,bd=-1;toks2.forEach(function(t,k){var d=t.replace(/[^\d+]/g,'');if(d.length>bd){bd=d.length;bi=k}});
+ if(bd<7)bi=-1;
+ num=bi>-1?numNorm(toks2[bi]):'';
+ name=(bi>-1?toks2.filter(function(t,k){return k!==bi}):toks2).join(' ');
+}
+name=name.replace(/^[\s,\-:]+|[\s,\-:]+$/g,'');
 out.push({name:name,num:num})});
 var res=[];for(var i=0;i<out.length;i++){var r=out[i];
 if(!r.num&&r.name&&out[i+1]&&out[i+1].num&&!out[i+1].name){r={name:r.name,num:out[i+1].num,paired:true};i++}

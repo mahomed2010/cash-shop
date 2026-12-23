@@ -1676,6 +1676,52 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v106-import-parses-mixed-paste',async function(){
+      // v106: الرقم = آخر مجموعة خانات رقمية، والاسم = اللي قبلها
+      var NL=String.fromCharCode(10);
+      var l0=S.lines[0];
+      var existNum=numNorm(l0.n);
+      var existName=(l0.nm&&String(l0.nm).trim())?String(l0.nm).trim():existNum;
+      var paste=existName+' '+l0.n+NL+'محمد علي ٠١٠١٢٣٤٥٦٣'+NL+'شركة النور للتجارة 010 9999 8888'+NL+'رقم غلط 12345';
+      var rows=parseLineRows(paste);
+      eq('rows parsed',rows.length,4);
+      eq('name of the row whose name ends with a digit',rows[0].name,existName);
+      eq('number of that row',rows[0].num,existNum);
+      eq('name with spaces',rows[1].name,'محمد علي');
+      eq('Arabic-Indic digits normalised',rows[1].num,'0101234563');
+      eq('long name with spaces',rows[2].name,'شركة النور للتجارة');
+      eq('number split by spaces',rows[2].num,'01099998888');
+      eq('a short number stays unreadable',rows[3].num,'');
+      // رقم بعدين اسم (الشكل القديم) لازم يفضل شغال
+      var back=parseLineRows('010 1234 599 خط قديم');
+      eq('number-first form still parses (number)',back[0].num,'0101234599');
+      eq('number-first form still parses (name)',back[0].name,'خط قديم');
+    });
+    await step('v106-import-preview-survives-submit',async function(){
+      var NL=String.fromCharCode(10);
+      var bak=JSON.stringify(S.lines);
+      var before=S.lines.length;
+      var l0=S.lines[0];
+      var paste=(l0.nm||'خط')+' '+l0.n+NL+'اسم جديد 01099997777';
+      tab='lines';cur=0;render();
+      click('[data-a=lineimp]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('the import sheet did not open');
+      f.querySelector('[name=imp]').value=paste;
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      var sh=document.getElementById('sheet');
+      var txt=sh?String(sh.textContent||''):'';
+      if(txt.indexOf('معاينة الاستيراد')<0)throw new Error('the preview did not stay on screen after submit');
+      if(txt.indexOf('موجود بالفعل')<0)throw new Error('the skipped row is not marked');
+      if(txt.indexOf('هيتضاف')<0)throw new Error('the new row is not marked');
+      if(txt.indexOf('إضافة (1)')<0)throw new Error('the confirm action is not visible');
+      var pf=document.querySelector('#sheet form');
+      if(!pf)throw new Error('the preview form is not in the document');
+      pf.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
+      eq('only the new line was added',S.lines.length,before+1);
+      eq('the preview closed after confirming',!!document.querySelector('#sheet form'),false);
+      S.lines=JSON.parse(bak);save();flushSave();render();
+    });
     await step('v105-duplicate-line-number-refused',async function(){
       // v105: رقم خط موجود مش بيتسجل تاني — لا بإضافة يدوية ولا بتعديل، والاسم مش بيفرق
       var bak=JSON.stringify(S.lines);
