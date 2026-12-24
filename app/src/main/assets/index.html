@@ -1132,7 +1132,7 @@ var pRangeKind='',pRangeKey=null,pRangeDay=null,pStat=null,pStatFrom='';
 function pRangeBounds(){
  var from,to;
  if(pRangeKind=='month'){var q=String(pRangeKey).split('-'),y=+q[0],mo=+q[1]-1;from=new Date(y,mo,1).getTime();to=new Date(y,mo+1,1).getTime()}
- else {from=+pRangeKey;to=from+7*86400000}
+ else {from=+pRangeKey;var _wd=new Date(from);to=new Date(_wd.getFullYear(),_wd.getMonth(),_wd.getDate()+7).getTime()}
  return [from,to];
 }
 function pRangeOps(){var b=pRangeBounds();return (S.profit.e||[]).filter(function(x){return x.t>=b[0]&&x.t<b[1]}).sort(function(a,b){return b.t-a.t})}
@@ -1787,7 +1787,7 @@ else{while(i<tt.rows.length){var take=first?per1:perN,chunk=tt.rows.slice(i,i+ta
 pages.push(profitPage(opt,chunk,first,i>=tt.rows.length,tt));first=false}}
 if(lc>0&&!together){for(var j=0;j<lc;j+=18){pages.push(profitLinesPage(opt,opt.lines.slice(j,j+18)))}}
 return pages}
-function dayBounds(k){var q=String(k).split('-');var d=new Date(+q[0],(+q[1])-1,+q[2],0,0,0,0);return [d.getTime(),d.getTime()+86400000]}
+function dayBounds(k){var q=String(k).split('-');var d=new Date(+q[0],(+q[1])-1,+q[2],0,0,0,0);var e=new Date(+q[0],(+q[1])-1,(+q[2])+1,0,0,0,0);return [d.getTime(),e.getTime()]}
 async function shareDayPDF(k){
 if(!k)return;
 var b=dayBounds(k),es=pProfitEntries(b[0],b[1]),lines=dayGet(k).items.slice();
@@ -1893,9 +1893,11 @@ function profitDayOpts(){var have={};Object.keys(S.days||{}).forEach(function(k)
  var cur=rp.pd||dkey(Date.now()),out='',i,k,n=0;
  for(i=0;i<400;i++){k=dkey(Date.now()-i*864e5);out+=opt(k,dayLabel(k)+(have[k]?' · فيه بيانات':'')+(k===dkey(Date.now())?' · النهارده':''),cur);n++}
  return out}
-function profitRepRange(){var pp=rp.pp||'day',k=rp.pd||dkey(Date.now()),from,to;
- if(pp=='day'){from=dayStamp(k);to=from+864e5}
- else if(pp=='month'){var q=k.split('-');from=new Date(+q[0],+q[1]-1,1).getTime();to=new Date(+q[0],+q[1],1).getTime()}
+/* v108: حدود الفترة بالتقويم — نفس اليوم اللي dkey/dayGet بيعنوه بالظبط،
+   مش من 12 الظهر لـ12 الظهر (كانت حركات 2 و3 الفجر بتقع في تقرير اليوم اللي قبله). */
+function profitRepRange(){var pp=rp.pp||'day',k=rp.pd||dkey(Date.now()),from,to,q;
+ if(pp=='day'){q=k.split('-');from=new Date(+q[0],+q[1]-1,+q[2]).getTime();to=new Date(+q[0],+q[1]-1,(+q[2])+1).getTime()}
+ else if(pp=='month'){q=k.split('-');from=new Date(+q[0],+q[1]-1,1).getTime();to=new Date(+q[0],+q[1],1).getTime()}
  else{from=0;to=Date.now()+864e5}
  return {from:from,to:to}}
 function profitRepHTML(print){var R=profitRepRange(),pp=rp.pp||'day',k=rp.pd||dkey(Date.now());

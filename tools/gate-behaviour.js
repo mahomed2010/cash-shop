@@ -1679,6 +1679,88 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v108-report-range-is-the-calendar-day',async function(){
+      // v108: تقرير اليوم = اليوم التقويمي زي كشف اليوم، مش من 12 الظهر لـ12 الظهر
+      var bak=JSON.stringify({days:S.days,profit:S.profit});
+      var k=dkey(Date.now()-864e5), prev=dkey(Date.now()-2*864e5);
+      var at=function(day,h,m){var q=day.split('-');return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:300,t:at(k,12,0)},{id:2,n:'اسماعيل',a:100,t:at(k,13,0)}]};
+      S.profit.e=[
+        {id:9201,k:'gave',a:400,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:at(k,12,0),day:k},
+        {id:9202,k:'took',a:200,d:'حنفي',cat:'حر',t:at(k,18,59)},
+        {id:9203,k:'took',a:305,d:'عبد اللطيف',cat:'حر',t:at(k,18,59)},
+        {id:9204,k:'took',a:80,d:'باقة',cat:'شحن باقات',t:at(k,3,22)},
+        {id:9205,k:'took',a:280,d:'عصام',cat:'حر',t:at(k,2,16)},
+        {id:9206,k:'took',a:400,d:'حنفي',cat:'حر',t:at(k,2,16)},
+        {id:9207,k:'took',a:400,d:'عبد اللطيف',cat:'حر',t:at(k,2,15)},
+        {id:9208,k:'took',a:999,d:'حركة اليوم اللي قبله',cat:'حر',t:at(prev,18,0)}];
+      var tookSum=200+305+80+280+400+400, net=daySum(k)-tookSum;
+      // كشف اليوم
+      pStat=k;pStatFrom='';tab='profit';view='act';cur='P';curE=0;render();
+      var st=document.getElementById('app').textContent||'';
+      if(st.indexOf(pNum(-tookSum))<0)throw new Error('the day statement does not show '+tookSum);
+      // تقرير الأرباح لنفس اليوم
+      pStat=null;pStatFrom='';rp.t='profit';rp.pp='day';rp.pd=k;tab='rep';render();
+      var rp1=document.getElementById('app').textContent||'';
+      ['حنفي','عبد اللطيف','باقة','عصام'].forEach(function(nm){if(rp1.indexOf(nm)<0)throw new Error('a discount row is missing from the report: '+nm)});
+      var rh=profitRepHTML(true);
+      eq('the report discount total equals the day screen',tookSum,pTookOn(k));
+      if(rh.indexOf(f(tookSum))<0)throw new Error('the report discount total is wrong, expected '+tookSum);
+      if(rh.indexOf(f(net))<0)throw new Error('the report net is wrong, expected '+net);
+      if(rp1.indexOf('999')>=0)throw new Error('a row from the previous day leaked into the report');
+      // اليوم اللي قبله: مالوش غير حركته
+      rp.pd=prev;render();
+      var rp0=document.getElementById('app').textContent||'';
+      if(rp0.indexOf('حركة اليوم اللي قبله')<0)throw new Error('the previous day lost its own row');
+      if(rp0.indexOf('عصام')>=0)throw new Error('a 2 AM row landed in the previous day report');
+      // حدود الشهر: 00:30 أول الشهر و23:30 آخر الشهر
+      var nowD=new Date(),y=nowD.getFullYear(),mo=nowD.getMonth();
+      var first=dkey(new Date(y,mo,1,0,30).getTime()), last=dkey(new Date(y,mo+1,0,23,30).getTime());
+      var mk=first.slice(0,7);
+      S.profit.e.push({id:9301,k:'took',a:11,d:'أول الشهر',cat:'حر',t:new Date(y,mo,1,0,30).getTime()});
+      S.profit.e.push({id:9302,k:'took',a:22,d:'آخر الشهر',cat:'حر',t:new Date(y,mo+1,0,23,30).getTime()});
+      rp.pp='month';rp.pd=first;render();
+      var rm=document.getElementById('app').textContent||'';
+      if(rm.indexOf('أول الشهر')<0)throw new Error('the 00:30 row on the first is missing from the month');
+      if(rm.indexOf('آخر الشهر')<0)throw new Error('the 23:30 row on the last day is missing from the month');
+      rp.t='all';rp.pp='day';rp.pd=dkey(Date.now());pStat=null;
+      var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;save();flushSave();render();
+    });
+    await step('v108-reports-agree-with-their-screens',async function(){
+      // v108: تقارير العملاء/كشف اليوم بتستخدم نفس حدود اليوم التقويمي زي الشاشات
+      var bak=JSON.stringify({cust:S.cust,profit:S.profit,days:S.days});
+      var k=dkey(Date.now()), y=dkey(Date.now()-864e5);
+      var at=function(day,h,m){var q=day.split('-');return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      var c0=S.cust[0]||{id:1,n:'عميل',e:[]};
+      c0.e=[{id:1,k:'gave',a:100,d:'2 الفجر',t:at(k,2,16)},
+            {id:2,k:'took',a:40,d:'6:59 م',t:at(k,18,59)},
+            {id:3,k:'gave',a:7,d:'23:30 امبارح',t:at(y,23,30)}];
+      S.cust=[c0];
+      // كشف اليوم: نفس أرقام الشاشة (نفس حدود اليوم)
+      S.days[k]={items:[{id:1,n:'سطر',a:50,t:at(k,12,0)}]};
+      S.profit.e=[{id:11,k:'gave',a:50,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:at(k,12,0),day:k},
+                  {id:12,k:'took',a:20,d:'خصم',cat:'حر',t:at(k,2,16)}];
+      var b=dayBounds(k), es=pProfitEntries(b[0],b[1]);
+      var took=0;es.forEach(function(x){if(x.k=='took')took+=x.a});
+      eq('the day PDF sees the 02:16 discount',took,20);
+      eq('the day PDF does not see yesterday 23:30',es.filter(function(x){return x.a==7}).length,0);
+      // تقرير العملاء «اليوم»: 02:16 و18:59 مع بعض، ومش 23:30 امبارح
+      pStat=null;pStatFrom='';rp.t='cust';rp.c=c0.id;rp.p='today';tab='rep';render();
+      var t1=document.getElementById('app').textContent||'';
+      if(t1.indexOf('2 الفجر')<0)throw new Error('the 02:16 row is missing from today report');
+      if(t1.indexOf('6:59')<0)throw new Error('the 18:59 row is missing from today report');
+      if(t1.indexOf('23:30 امبارح')>=0)throw new Error('yesterday 23:30 leaked into today report');
+      // «هذا الشهر»: حدود الشهر بالتقويم
+      var nowD=new Date(),yy=nowD.getFullYear(),mm=nowD.getMonth();
+      c0.e.push({id:4,k:'gave',a:5,d:'أول الشهر 00:30',t:new Date(yy,mm,1,0,30).getTime()});
+      c0.e.push({id:5,k:'gave',a:6,d:'آخر الشهر 23:30',t:new Date(yy,mm+1,0,23,30).getTime()});
+      rp.p='month';render();
+      var t2=document.getElementById('app').textContent||'';
+      if(t2.indexOf('أول الشهر 00:30')<0)throw new Error('the 00:30 first-of-month row is missing');
+      if(t2.indexOf('آخر الشهر 23:30')<0)throw new Error('the 23:30 last-of-month row is missing');
+      rp.t='all';rp.p='month';
+      var saved=JSON.parse(bak);S.cust=saved.cust;S.profit=saved.profit;S.days=saved.days;save();flushSave();render();
+    });
     await step('v107-profit-report-on-screen',async function(){
       // v107: تقرير الأرباح بقى شاشة — مفيش مشاركة PDF تلقائية
       var bak=JSON.stringify({days:S.days,profit:S.profit});
@@ -1690,7 +1772,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
                   {id:9102,k:'took',a:25,d:'شيبسي',cat:'مصاريف شيبسي',t:dayStamp(past)},
                   {id:9103,k:'gave',a:90,d:'ربح يوم '+dayLabel(past2),cat:'ربح اليوم',t:dayStamp(past2),day:past2}];
       // (1) مدخل الأرباح بيفتح الشاشة
-      tab='cust';cur='P';view='act';pSub='more';pDay=null;pQ='';render();
+      pStat=null;pStatFrom='';tab='cust';cur='P';view='act';pSub='more';pDay=null;pQ='';render();
       click('[data-a=prep]');
       eq('the الأرباح report entry opened the reports screen',tab,'rep');
       eq('the report type is تقرير الأرباح',rp.t,'profit');
