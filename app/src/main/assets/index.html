@@ -1457,6 +1457,7 @@ function pTotals(){
  var net=g-k;
  return pBackBar('الإجماليات','إجمالي الربح والخصم والصافي')+pShareRow('pdftotals','مشاركة الإجماليات','PDF بنفس شكل كشف العميل')
   +"<div class='card' style='padding:18px'><div class='k'>الصافي</div><div class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:36px;font-weight:800;line-height:1.3'>"+f(net)+"</div><div class='row' style='margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><span class='sub'>ربح <b class='pos' style='font-size:16px'>"+f(g)+"</b></span><span class='sub'>خصم <b class='neg' style='font-size:16px'>"+f(k)+"</b></span></div><div class='sub' style='margin-top:8px'>"+n+" حركة"+(arN?" · منهم "+arN+" مؤرشفة (ربح "+f(ag)+" · خصم "+f(ak)+")":"")+"</div><div class='sub' style='margin-top:4px'>الإجماليات شاملة المؤرشف — الأرشيف عرض بس، مش بيشيل حركة من الحساب.</div></div>"
+  +"<div class='card' style='padding:16px' id='pTotArcCard'><div class='row'><b style='color:var(--sky)'>الإجمالي مع الأرشيف</b><span><b class='"+(net+ag-ak>0?'pos':net+ag-ak<0?'neg':'')+"' style='font-size:22px'>"+f(net+ag-ak)+"</b></span></div><div class='row sub' style='margin-top:6px'><span>الصافي "+f(net)+"</span><span>+ الأرشيف "+f(ag-ak)+"</span></div></div>"
   +"<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>رصيد الأرشيف</b><span><b class='"+(ag-ak>0?'pos':ag-ak<0?'neg':'')+"' style='font-size:24px'>"+f(Math.abs(ag-ak))+"</b></span></div><div class='row sub' style='margin-top:6px'><span>ربح "+f(ag)+"</span><span>خصم "+f(ak)+"</span><span>"+((S.profit.e||[]).filter(function(x){return !!x.arch}).length)+" معاملة</span></div></div>"
   +"<div style='height:24px'></div>";
 }
@@ -1961,18 +1962,25 @@ var b0=xBounds(xpPer),inB=function(x){return (+x.t)>=b0[0]&&(+x.t)<b0[1]};
 var cur=expPCur().filter(inB),arc=expPArc().filter(inB),tot=expPSum(cur)+expPSum(arc);
 var td=0,mo=0,n0=new Date(),ts0=n0.toDateString();
 expPCur().forEach(function(x){var d=new Date(x.t);if(d.toDateString()==ts0)td+=(+x.a||0);if(d.getMonth()==n0.getMonth()&&d.getFullYear()==n0.getFullYear())mo+=(+x.a||0)});
+var _paAll=expPAll(),_paArc=_paAll.filter(function(x){return !!x.arch}),_paArcSum=_paArc.reduce(function(a,x){return a+(+x.a||0)},0),_paGrand=_paAll.reduce(function(a,x){return a+(+x.a||0)},0),_paToday=0;
+_paAll.forEach(function(x){if(new Date(x.t).toDateString()==ts0)_paToday+=(+x.a||0)});
 var cards=expPBands().map(function(b){
  var rows=cur.filter(function(x){return expPBand(x)==b}),a=rows.reduce(function(s2,x){return s2+(+x.a||0)},0);
  var arR=arc.filter(function(x){return expPBand(x)==b}),ar=arR.reduce(function(s2,x){return s2+(+x.a||0)},0),g=a+ar;
  return "<button data-a='expcat' data-v='"+esc(b)+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0'><b style='font-size:16px'>"+esc(b)+"</b><div class='sub'>"+(rows.length?rows.length+" "+plur(rows.length,'حركة','حركتين','حركات'):'مفيش حركات')+(arR.length?' · '+arR.length+' مؤرشفة':'')+"</div></div><div style='display:flex;align-items:center;gap:6px;flex:none'>"+(g?"<b class='neg' style='font-size:17px;white-space:nowrap'>"+pNum(g)+"</b>":"<b style='color:var(--mute);font-size:17px;white-space:nowrap'>"+pNum(0)+"</b>")+"<span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
 var chips=xpChip('all','الكل')+xpChip('today','اليوم')+xpChip('week','الأسبوع')+xpChip('month','الشهر')+xpChip('year','السنة');
 return pSegs()+"<div style='display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px'>"+chips+"</div>"
- +"<div class='card' style='padding:18px'><div class='k'>خصم الفترة من الربح · "+esc(xpLabel())+"</div>"
+ +"<div class='card' id='pcard' style='padding:18px'><div class='k'>خصم الفترة من الربح · "+esc(xpLabel())+"</div>"
  +"<div class='neg' style='font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.5px'><span style='white-space:nowrap'>"+f(tot)+"</span></div>"
  +"<div class='sub' style='margin-top:4px'>"+cur.length+" "+plur(cur.length,'حركة','حركتين','حركات')+" حالية · "+arc.length+" في الأرشيف</div>"
  +(arc.length?"":"<div class='sub' style='margin-top:6px'>مفيش حركات مؤرشفة في الفترة دي — الحركات الحالية ظاهرة فوق.</div>")
  +"<div class='row' style='margin-top:14px;border-top:1px solid var(--line);padding-top:12px'><span class='k'>إجمالي خصم اليوم من الربح</span><b style='font-size:17px;white-space:nowrap'>"+f(td)+"</b></div>"
  +"<div class='row' style='margin-top:8px'><span class='k'>إجمالي الشهر</span><b style='font-size:17px;white-space:nowrap'>"+f(mo)+"</b></div></div>"
+ +"<div class='card' style='padding:16px' id='pArcCard'><div class='row'><b style='color:var(--sky)'>الأرشيف</b><span class='sub'>"+expPArc().length+" حركة</span></div>"
+ +"<div class='row' style='margin-top:10px'><span class='k'>إجمالي المؤرشف</span><b style='font-size:17px;white-space:nowrap'>"+f(_paArcSum)+"</b></div>"
+ +"<div class='row' style='margin-top:8px'><span class='k'>الإجمالي مع الأرشيف</span><b style='font-size:17px;white-space:nowrap'>"+f(_paGrand)+"</b></div>"
+ +"<div class='row' style='margin-top:8px'><span class='k'>خصم النهاردة مع الأرشيف</span><b style='font-size:17px;white-space:nowrap'>"+f(_paToday)+"</b></div>"
+ +"<div class='sub' style='margin-top:6px'>الرقم الكبير فوق (خصم الفترة) شامل المؤرشف زي ما هو؛ السطور دي بتفصّله.</div></div>"
  +"<div class='sub' style='margin:10px 2px;font-weight:700'>الخصم من الربح بيتخصم من الأرباح بس · ملهوش علاقة برأس المال ولا النقدية.</div>"
  +"<div class='card'>"+cards+"</div><div style='height:24px'></div>";
 }
@@ -1990,12 +1998,22 @@ var _eN=new Date().toDateString(),_eM=new Date().getMonth(),_eY=new Date().getFu
  _tdA=_exD.reduce(function(a,e){return a+e.a},0),
  _moA=S.exp.filter(function(e){var d=new Date(e.t);return d.getMonth()==_eM&&d.getFullYear()==_eY}).reduce(function(a,e){return a+e.a},0),
  _cn=_exD.length,_cnt=_cn==0?'مفيش مصاريف النهاردة':_cn==1?'مصروف واحد':_cn==2?'مصروفين':_cn<=10?_cn+' مصاريف':_cn+' مصروف';
+ var _arcAll=(S.exp||[]).filter(function(e){return !!e.arch}),_arcA=_arcAll.reduce(function(a,e){return a+(+e.a||0)},0),
+     _arcD=_exD.filter(function(e){return !!e.arch}).reduce(function(a,e){return a+(+e.a||0)},0),
+     _allA=(S.exp||[]).reduce(function(a,e){return a+(+e.a||0)},0);
 var head="<div style='display:flex;align-items:center;gap:6px;margin:2px 0 12px'><div style='flex:1'><b style='color:var(--sky);font-size:18px'>مصروفات عامة</b><div class='sub'>بتتخصم من رأس المال</div></div></div>";
 return head+'<div class="card" style="padding:18px"><div class="k">إجمالي اليوم</div>'
 +'<div class="neg" style="font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.5px"><span style="white-space:nowrap">'+(S.hideBal?mk(4):Number(_tdA).toLocaleString('en-US'))+'</span> <span style="font-size:15px;font-weight:600;letter-spacing:0">ج.م</span></div>'
 +'<div class="sub" style="margin-top:4px">'+_cnt+'</div>'
 +'<div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><span class="k">إجمالي الشهر</span><b style="font-size:17px">'+(S.hideBal?mk(3):f(_moA))+'</b></div>'
-+'</div>'+'<div class="acts"><button data-a="exp">+ مصروف</button><button class="ghost" data-a="repexp">تقارير</button></div><div class="card">'+(expLive().length?expLive().map(function(e){return '<div class="item" data-x="'+S.exp.indexOf(e)+'" style="cursor:pointer"><div><b>'+esc(e.n)+'</b><div class="sub">'+dt(e.t)+'</div></div><b class="neg">'+f(e.a)+'</b></div>'}).join(''):'<div class="empty">مفيش مصاريف. سجّل إيجار أو كهربا أو أي مصروف.</div>')+'</div>'
++'</div>'
+/* v109: كارت الأرشيف — المؤرشف مش بيختفي: عدده، وإجماليه، والإجمالي معاه، والنهاردة منه كام. */
++'<div class="card" style="padding:16px" id="expArcCard"><div class="row"><b style="color:var(--sky)">الأرشيف</b><span class="sub">'+_arcAll.length+' حركة</span></div>'
++'<div class="row" style="margin-top:10px"><span class="k">إجمالي المؤرشف</span><b style="font-size:17px">'+(S.hideBal?mk(2):f(_arcA))+'</b></div>'
++'<div class="row" style="margin-top:8px"><span class="k">الإجمالي مع الأرشيف</span><b style="font-size:17px">'+(S.hideBal?mk(2):f(_allA))+'</b></div>'
++(_arcD?'<div class="sub" style="margin-top:6px">من مصاريف النهاردة: '+f(_arcD)+' مؤرشف — أرقام فوق شايلاها، والقايمة تحت بتعرض الحالي بس.</div>':'<div class="sub" style="margin-top:6px">مفيش مصاريف مؤرشفة — كل المصاريف ظاهرة في القايمة.</div>')
++'</div>'
++'<div class="acts"><button data-a="exp">+ مصروف</button><button class="ghost" data-a="repexp">تقارير</button></div><div class="card">'+(expLive().length?expLive().map(function(e){return '<div class="item" data-x="'+S.exp.indexOf(e)+'" style="cursor:pointer"><div><b>'+esc(e.n)+'</b><div class="sub">'+dt(e.t)+'</div></div><b class="neg">'+f(e.a)+'</b></div>'}).join(''):'<div class="empty">مفيش مصاريف. سجّل إيجار أو كهربا أو أي مصروف.</div>')+'</div>'
 +'<div style="height:24px"></div>';
 }
 function expScreen(){return expGeneralView()}

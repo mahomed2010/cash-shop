@@ -1679,6 +1679,42 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
     });
+    await step('v109-archive-card-shows-everything',async function(){
+      // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
+      var bak=JSON.stringify({exp:S.exp,profit:S.profit});
+      var now=Date.now(),n0=new Date(),ms=new Date(n0.getFullYear(),n0.getMonth(),1).getTime();
+      S.exp=[{n:'إيجار',a:100,t:now,cat:'حر'},
+             {n:'كهربا مؤرشف',a:50,t:now,cat:'حر',arch:true},
+             {n:'قديم الشهر',a:70,t:ms+3600000,cat:'حر'},
+             {n:'قديم مؤرشف',a:30,t:ms+7200000,cat:'حر',arch:true}];
+      tab='exp';cur=0;render();
+      var card=document.getElementById('expArcCard');
+      if(!card)throw new Error('no archive card on مصروفات عامة');
+      var t=card.textContent||'';
+      if(t.indexOf(f(80))<0)throw new Error('archive total missing (expected 80): '+t.slice(0,80));
+      if(t.indexOf(f(250))<0)throw new Error('grand total with archive missing (expected 250): '+t.slice(0,80));
+      if(t.indexOf(f(50))<0)throw new Error('today archived amount missing (expected 50)');
+      // خصم من الربح
+      S.profit.e=[{id:1,k:'took',a:40,d:'شيبسي',cat:'حر',t:now},
+                  {id:2,k:'took',a:10,d:'مؤرشف',cat:'حر',t:now,arch:true},
+                  {id:3,k:'took',a:60,d:'قديم',cat:'حر',t:now-40*86400000}];
+      view='pexp';tab='profit';cur='P';expPCat='';render();
+      var c2=document.getElementById('pArcCard');
+      if(!c2)throw new Error('no archive card on خصم من الربح');
+      var t2=c2.textContent||'';
+      if(t2.indexOf(f(10))<0)throw new Error('archived profit-discount total missing (expected 10)');
+      if(t2.indexOf(f(110))<0)throw new Error('grand total with archive missing (expected 110)');
+      if(t2.indexOf(f(50))<0)throw new Error('today with archive missing (expected 50)');
+      // الإجماليات
+      view='act';pSub='totals';tab='profit';render();
+      var c3=document.getElementById('pTotArcCard');
+      if(!c3)throw new Error('no grand-total-with-archive card on الإجماليات');
+      var net=(-40-60)-0;
+      var t3=c3.textContent||'';
+      if(t3.indexOf(f(net-10))<0)throw new Error('the totals screen does not combine the archive (expected '+(net-10)+'): '+t3.slice(0,90));
+      view='act';pSub='';tab='home';
+      var saved=JSON.parse(bak);S.exp=saved.exp;S.profit=saved.profit;save();flushSave();render();
+    });
     await step('v108-report-range-is-the-calendar-day',async function(){
       // v108: تقرير اليوم = اليوم التقويمي زي كشف اليوم، مش من 12 الظهر لـ12 الظهر
       var bak=JSON.stringify({days:S.days,profit:S.profit});
@@ -2271,7 +2307,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(!chip)throw new Error('missing period chip: '+per);
         chip.click();
         if(xpPer!==per)throw new Error('the '+per+' chip did not apply');
-        var t=document.getElementById('app').textContent||'';
+        var card=document.getElementById('pcard');
+        if(!card)throw new Error('no period card');
+        var t=card.textContent||'';
         var w=want(per);
         if(t.indexOf(f(w))<0)throw new Error(per+': expected '+f(w)+' on the period card');
         // البند اللي مش في الفترة ميظهرش بمبلغ
@@ -2280,7 +2318,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       });
       // اليوم لازم يشمل حركة النهارده فقط
       var chipT=document.querySelector('[data-a=xp][data-v=today]');chipT.click();
-      var tt=document.getElementById('app').textContent||'';
+      var tt=(document.getElementById('pcard')||{}).textContent||'';
       if(tt.indexOf(f(100))<0)throw new Error('today must show the 100 entered today');
       if(tt.indexOf(f(200))>-1)throw new Error('today must not include the 200 from a previous day');
       if(tt.indexOf('مفيش حركات مؤرشفة')<0)throw new Error('the empty-archive line is missing when today has no archived rows');
