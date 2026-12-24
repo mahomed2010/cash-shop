@@ -884,13 +884,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       home0();pSub='more';render();
       var r=document.querySelector('[data-a=prep]');if(!r)throw new Error('no report row');
       r.click();
-      var sh=document.getElementById('sheet');
-      if(!sh||!sh.innerHTML.trim())throw new Error('the report sheet did not open');
+      if(tab!='rep')throw new Error('the report row did not open the reports screen');
       window.__androidBack();
-      if(document.getElementById('sheet').innerHTML.trim())throw new Error('phone back did not close the report sheet');
-      if(pSub!='more')throw new Error('phone back from the report left the المزيد screen');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from المزيد did not land on الأرباح');
+      if(tab=='rep'){window.__androidBack()}
+      if(tab=='rep')throw new Error('phone back did not leave the reports screen');
+      if(document.getElementById('sheet').innerHTML.trim())throw new Error('phone back left a sheet open');
     });
     await step('back-from-month-days',async function(){
       home0();pSub='months';render();
@@ -1055,6 +1053,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       b.click();
     });
     await step('profit-report-sheet',async function(){
+      // v107: تقرير الأرباح بقى شاشة؛ شيت التصدير القديم (PDF + Excel) بيتفتح منها
+      if(tab!='rep'||rp.t!='profit')throw new Error('the report screen did not open from the profits report row');
+      var x=document.querySelector('[data-a=prepSheet]');
+      if(!x)throw new Error('no Excel export on the report screen');
+      x.click();
       if(!document.querySelector('[data-a=prepPdf]'))throw new Error('report sheet did not open');
       if(!document.querySelector('[data-a=prepCsv]'))throw new Error('no Excel option in the report sheet');
     });
@@ -1675,6 +1678,53 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v107-profit-report-on-screen',async function(){
+      // v107: تقرير الأرباح بقى شاشة — مفيش مشاركة PDF تلقائية
+      var bak=JSON.stringify({days:S.days,profit:S.profit});
+      var past=dkey(Date.now()-2*864e5), past2=dkey(Date.now()-3*864e5), today=dkey(Date.now());
+      S.days={};S.days[past]={items:[{id:1,n:'ابراهيم',a:60,t:dayStamp(past)},{id:2,n:'اسماعيل',a:40,t:dayStamp(past)}]};
+      S.days[past2]={items:[{id:3,n:'مجدي',a:90,t:dayStamp(past2)}]};
+      S.days[today]={items:[{id:4,n:'سامي',a:10,t:dayStamp(today)}]};
+      S.profit.e=[{id:9101,k:'gave',a:100,d:'ربح يوم '+dayLabel(past),cat:'ربح اليوم',t:dayStamp(past),day:past},
+                  {id:9102,k:'took',a:25,d:'شيبسي',cat:'مصاريف شيبسي',t:dayStamp(past)},
+                  {id:9103,k:'gave',a:90,d:'ربح يوم '+dayLabel(past2),cat:'ربح اليوم',t:dayStamp(past2),day:past2}];
+      // (1) مدخل الأرباح بيفتح الشاشة
+      tab='cust';cur='P';view='act';pSub='more';pDay=null;pQ='';render();
+      click('[data-a=prep]');
+      eq('the الأرباح report entry opened the reports screen',tab,'rep');
+      eq('the report type is تقرير الأرباح',rp.t,'profit');
+      var sel=document.getElementById('rt');
+      if(!sel)throw new Error('no report-type selector on screen');
+      eq('the selector shows تقرير الأرباح',sel.value,'profit');
+      if(document.getElementById('rpp')==null)throw new Error('no period selector for the profit report');
+      // (2) يوم فات: الأرقام والسطور
+      rp.pp='day';rp.pd=past;render();
+      var t1=document.getElementById('app').textContent||'';
+      if(t1.indexOf('100')<0)throw new Error('the day profit is not shown');
+      if(t1.indexOf('25')<0)throw new Error('the day discount is not shown');
+      if(t1.indexOf('75')<0)throw new Error('the day net is not shown');
+      if(t1.indexOf('ابراهيم')<0||t1.indexOf('اسماعيل')<0)throw new Error('the day lines are not shown');
+      if(t1.indexOf('شيبسي')<0)throw new Error('the discount line is not shown');
+      if(t1.indexOf('سامي')>=0)throw new Error('another day leaked into the day report');
+      // (3) تغيير الفترة بيغيّر التقرير
+      rp.pp='month';render();
+      var t2=document.getElementById('app').textContent||'';
+      if(t2.indexOf('مجدي')<0)throw new Error('switching to الشهر did not bring the month rows');
+      var monthSum=daySum(past)+daySum(past2)+daySum(today);
+      if(t2.indexOf(String(Number(monthSum).toLocaleString('en-US')))<0)throw new Error('the month profit is not shown: expected '+monthSum);
+      rp.pp='all';render();
+      var t3=document.getElementById('app').textContent||'';
+      if(t3.indexOf('مجدي')<0)throw new Error('كل الفترات lost the month rows');
+      // (4) مصدر الـPDF حقيقي (نفس pdfFromBox بتاع باقي التقارير)
+      var box=boxFor(profitRepHTML(true));
+      if(!box.innerHTML||box.innerHTML.length<200)throw new Error('the PDF source is empty');
+      var bt=box.textContent||'';
+      var allSum=daySum(past)+daySum(past2)+daySum(today);
+      if(bt.indexOf(String(Number(allSum).toLocaleString('en-US')))<0||bt.indexOf('الصافي')<0)throw new Error('the PDF source does not carry the numbers');
+      if(document.querySelector('[data-a=repshare]')==null)throw new Error('the PDF button is missing at the top of the report');
+      rp.t='all';rp.pp='day';rp.pd=dkey(Date.now());
+      var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;save();flushSave();render();
     });
     await step('v106-import-parses-mixed-paste',async function(){
       // v106: الرقم = آخر مجموعة خانات رقمية، والاسم = اللي قبلها
