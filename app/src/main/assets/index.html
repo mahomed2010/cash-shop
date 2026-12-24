@@ -1961,7 +1961,11 @@ function expProfitView(){
 var b0=xBounds(xpPer),inB=function(x){return (+x.t)>=b0[0]&&(+x.t)<b0[1]};
 var cur=expPCur().filter(inB),arc=expPArc().filter(inB),tot=expPSum(cur)+expPSum(arc);
 var td=0,mo=0,n0=new Date(),ts0=n0.toDateString();
-expPCur().forEach(function(x){var d=new Date(x.t);if(d.toDateString()==ts0)td+=(+x.a||0);if(d.getMonth()==n0.getMonth()&&d.getFullYear()==n0.getFullYear())mo+=(+x.a||0)});
+/* v109: اليوم والشهر شاملين المؤرشف زي مصروفات عامة بالظبط، ومكتوب تحت كل رقم منه كام مؤرشف. */
+var tdArc=0,moArc=0;
+expPAll().forEach(function(x){var d=new Date(x.t),isT=d.toDateString()==ts0,isM=d.getMonth()==n0.getMonth()&&d.getFullYear()==n0.getFullYear();
+ if(isT){td+=(+x.a||0);if(x.arch)tdArc+=(+x.a||0)}
+ if(isM){mo+=(+x.a||0);if(x.arch)moArc+=(+x.a||0)}});
 var _paAll=expPAll(),_paArc=_paAll.filter(function(x){return !!x.arch}),_paArcSum=_paArc.reduce(function(a,x){return a+(+x.a||0)},0),_paGrand=_paAll.reduce(function(a,x){return a+(+x.a||0)},0),_paToday=0;
 _paAll.forEach(function(x){if(new Date(x.t).toDateString()==ts0)_paToday+=(+x.a||0)});
 var cards=expPBands().map(function(b){
@@ -1975,7 +1979,8 @@ return pSegs()+"<div style='display:flex;gap:6px;overflow-x:auto;padding:2px 0 1
  +"<div class='sub' style='margin-top:4px'>"+cur.length+" "+plur(cur.length,'حركة','حركتين','حركات')+" حالية · "+arc.length+" في الأرشيف</div>"
  +(arc.length?"":"<div class='sub' style='margin-top:6px'>مفيش حركات مؤرشفة في الفترة دي — الحركات الحالية ظاهرة فوق.</div>")
  +"<div class='row' style='margin-top:14px;border-top:1px solid var(--line);padding-top:12px'><span class='k'>إجمالي خصم اليوم من الربح</span><b style='font-size:17px;white-space:nowrap'>"+f(td)+"</b></div>"
- +"<div class='row' style='margin-top:8px'><span class='k'>إجمالي الشهر</span><b style='font-size:17px;white-space:nowrap'>"+f(mo)+"</b></div></div>"
+ +"<div class='row' style='margin-top:8px'><span class='k'>إجمالي الشهر</span><b style='font-size:17px;white-space:nowrap'>"+f(mo)+"</b></div>"
+ +"<div class='sub' style='margin-top:2px'>منه مؤرشف: النهاردة "+f(tdArc)+" · الشهر "+f(moArc)+"</div></div>"
  +"<div class='card' style='padding:16px' id='pArcCard'><div class='row'><b style='color:var(--sky)'>الأرشيف</b><span class='sub'>"+expPArc().length+" حركة</span></div>"
  +"<div class='row' style='margin-top:10px'><span class='k'>إجمالي المؤرشف</span><b style='font-size:17px;white-space:nowrap'>"+f(_paArcSum)+"</b></div>"
  +"<div class='row' style='margin-top:8px'><span class='k'>الإجمالي مع الأرشيف</span><b style='font-size:17px;white-space:nowrap'>"+f(_paGrand)+"</b></div>"

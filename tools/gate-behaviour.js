@@ -1682,6 +1682,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});
+      try{
       var now=Date.now(),n0=new Date(),ms=new Date(n0.getFullYear(),n0.getMonth(),1).getTime();
       S.exp=[{n:'إيجار',a:100,t:now,cat:'حر'},
              {n:'كهربا مؤرشف',a:50,t:now,cat:'حر',arch:true},
@@ -1705,6 +1706,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(t2.indexOf(f(10))<0)throw new Error('archived profit-discount total missing (expected 10)');
       if(t2.indexOf(f(110))<0)throw new Error('grand total with archive missing (expected 110)');
       if(t2.indexOf(f(50))<0)throw new Error('today with archive missing (expected 50)');
+      // نفس قاعدة مصروفات عامة: الشهر والنهاردة شاملين المؤرشف، ومكتوب منه كام
+      var pc=document.getElementById('pcard').textContent||'';
+      if(pc.indexOf(f(50))<0)throw new Error('the day figure on the period card does not include the archived row (expected 50)');
+      if(pc.indexOf(f(110))<0)throw new Error('the month figure does not include the archived row (expected 110)');
+      if(pc.indexOf('منه مؤرشف')<0)throw new Error('the card does not say how much of it is archived');
+      eq('month = today + the rest',110,50+60);
       // الإجماليات
       view='act';pSub='totals';tab='profit';render();
       var c3=document.getElementById('pTotArcCard');
@@ -1713,7 +1720,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var t3=c3.textContent||'';
       if(t3.indexOf(f(net-10))<0)throw new Error('the totals screen does not combine the archive (expected '+(net-10)+'): '+t3.slice(0,90));
       view='act';pSub='';tab='home';
-      var saved=JSON.parse(bak);S.exp=saved.exp;S.profit=saved.profit;save();flushSave();render();
+      }finally{
+        var saved=JSON.parse(bak);S.exp=saved.exp;S.profit=saved.profit;save();flushSave();render();
+      }
     });
     await step('v108-report-range-is-the-calendar-day',async function(){
       // v108: تقرير اليوم = اليوم التقويمي زي كشف اليوم، مش من 12 الظهر لـ12 الظهر
@@ -2276,6 +2285,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('period-buckets',async function(){
       // v95: اليوم/الأسبوع/الشهر/السنة/الكل — كل واحدة بتاخد الحركات اللي في مداها بس، والمؤرشف محسوب
       var bak=JSON.stringify(S.profit.e);
+      try{
       var now=Date.now(),n0=new Date();
       var dayMs=86400000;
       var s0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
@@ -2320,9 +2330,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var chipT=document.querySelector('[data-a=xp][data-v=today]');chipT.click();
       var tt=(document.getElementById('pcard')||{}).textContent||'';
       if(tt.indexOf(f(100))<0)throw new Error('today must show the 100 entered today');
-      if(tt.indexOf(f(200))>-1)throw new Error('today must not include the 200 from a previous day');
+      var hasTok=function(hay,num){return (' '+String(hay).replace(/[\u202A\u202C]/g,'')).indexOf(' '+f(num))>-1};
+      if(hasTok(tt,200))throw new Error('today must not include the 200 from a previous day');
       if(tt.indexOf('مفيش حركات مؤرشفة')<0)throw new Error('the empty-archive line is missing when today has no archived rows');
-      xpPer='all';S.profit.e=JSON.parse(bak);render();
+      }finally{xpPer='all';S.profit.e=JSON.parse(bak);render()}
     });
     await step('band-totals-in-weeks',async function(){
       S.profit.e.push({id:990950,k:'took',a:60,d:'شيبسي الأسبوع',cat:'مصاريف شيبسي',t:Date.now()});
