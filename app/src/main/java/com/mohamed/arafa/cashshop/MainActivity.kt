@@ -5,10 +5,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
@@ -127,15 +123,6 @@ class MainActivity : Activity() {
             webView.loadUrl("https://$APP_DOMAIN/assets/index.html?v=$ASSET_VERSION")
         } else {
             webView.restoreState(savedInstanceState)
-        }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC && srPending) {
-            srPending = false
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            if (granted) startListening(srOnDevice) else voiceEmit(JSONObject().put("ok", false).put("error", -2).put("message", "no_permission"))
         }
     }
 
@@ -258,132 +245,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /* ===== v111: التسجيل الصوتي ===== */
-    private var sr: SpeechRecognizer? = null
-    private var srPending: Boolean = false
-    private var srOnDevice: Boolean = false
-    private var voiceErr: Int = 0
-    private var voicePending: Boolean = false
-    private var ready: Boolean = false
-    private fun errName(e: Int): String = when (e) {
-        SpeechRecognizer.ERROR_AUDIO -> "خطأ تسجيل الصوت"
-        SpeechRecognizer.ERROR_CLIENT -> "خطأ في العميل"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "مفيش إذن المايك"
-        SpeechRecognizer.ERROR_NETWORK -> "مشكلة نت"
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "النت بطيء"
-        SpeechRecognizer.ERROR_NO_MATCH -> "مفيش كلام مفهوم"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "المحرك مشغول"
-        SpeechRecognizer.ERROR_SERVER -> "خطأ من السيرفر"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "مفيش كلام"
-        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "اللغة مش مدعومة"
-        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "موديل اللغة مش متنزّل"
-        else -> "خطأ $e"
-    }
-    private fun voiceEvent(ev: String, extra: JSONObject? = null) {
-        val o = JSONObject().put("ev", ev)
-        extra?.keys()?.forEach { k -> try { o.put(k, extra.get(k)) } catch (e: Exception) { } }
-        val js = "window.__voiceEvent&&window.__voiceEvent(" + JSONObject.quote(o.toString()) + ")"
-        ui.post { try { webView.evaluateJavascript(js, null) } catch (e: Exception) { } }
-    }
-
-    private fun voiceSupportEmit(json: JSONObject) {
-        val js = "window.__voiceSupport&&window.__voiceSupport(" + JSONObject.quote(json.toString()) + ")"
-        ui.post { try { webView.evaluateJavascript(js, null) } catch (e: Exception) { } }
-    }
-
-    private fun voiceEmit(json: JSONObject) {
-        val js = "window.__voiceResult&&window.__voiceResult(" + JSONObject.quote(json.toString()) + ")"
-        ui.post { try { webView.evaluateJavascript(js, null) } catch (e: Exception) { } }
-    }
-
-    private fun startListening(onDevice: Boolean) {
-        voicePending = true
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            srPending = true; srOnDevice = onDevice
-            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
-            return
-        }
-        try {
-            sr?.destroy()
-            sr = SpeechRecognizer.createSpeechRecognizer(this)
-            val it2 = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-EG")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                // v115: منع القطع المبكر — أقل مدة جلسة ومدد السكوت (توثيق RecognizerIntent)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                if (onDevice) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            }
-            voiceErr = 0
-            sr?.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    ready = true
-                    voiceEvent("ready", JSONObject().put("onDevice", onDevice))
-                }
-                override fun onBeginningOfSpeech() { voiceEvent("begin") }
-                override fun onRmsChanged(rmsdB: Float) {
-                    voiceEvent("rms", JSONObject().put("rms", rmsdB.toDouble()))
-                }
-                override fun onBufferReceived(buffer: ByteArray?) { }
-                override fun onEndOfSpeech() { voiceEvent("end") }
-                override fun onError(error: Int) {
-                    voicePending = false
-                    voiceErr = error
-                    voiceEvent("error", JSONObject().put("error", error).put("message", errName(error)).put("onDevice", onDevice))
-                    voiceEmit(JSONObject().put("ok", false).put("error", error).put("empty", true)
-                        .put("onDevice", onDevice).put("preferOffline", onDevice)
-                        .put("android", Build.VERSION.SDK_INT).put("message", errName(error)))
-                }
-                override fun onResults(results: Bundle?) {
-                    voicePending = false
-                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: ArrayList()
-                    val txt = list.firstOrNull() ?: ""
-                    if (txt.isBlank()) {
-                        voiceEmit(JSONObject().put("ok", false).put("error", if (voiceErr != 0) voiceErr else -5)
-                            .put("empty", true).put("onDevice", onDevice).put("preferOffline", onDevice)
-                            .put("android", Build.VERSION.SDK_INT).put("message", "نتيجة فاضية من المحرك"))
-                    } else {
-                        voiceEmit(JSONObject().put("ok", true).put("text", txt)
-                            .put("alts", JSONArray(list)).put("onDevice", onDevice).put("preferOffline", onDevice)
-                            .put("android", Build.VERSION.SDK_INT))
-                    }
-                }
-                override fun onPartialResults(partialResults: Bundle?) {
-                    val p = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
-                    if (p.isNotBlank()) voiceEvent("partial", JSONObject().put("text", p))
-                }
-                override fun onEvent(eventType: Int, params: Bundle?) { }
-            })
-            sr?.startListening(it2)
-            // v113: مهلة بدء — لو onReadyForSpeech مجاش في 5 ثواني، فشل بدء حقيقي
-            ready = false
-            ui.postDelayed({
-                if (voicePending && !ready) {
-                    voicePending = false
-                    voiceEvent("error", JSONObject().put("error", -6).put("message", "المحرك مابدأش يسمع").put("onDevice", onDevice))
-                    voiceEmit(JSONObject().put("ok", false).put("error", -6).put("empty", true).put("onDevice", onDevice))
-                    try { sr?.cancel() } catch (e: Exception) { }
-                }
-            }, 5000)
-            // v112: مهلة — لو المحرك مارجّعش حاجة خالص، بنبلّغ الصفحة بدل ما تفضل ساكتة
-            ui.postDelayed({
-                if (voicePending) {
-                    voicePending = false
-                    voiceEmit(JSONObject().put("ok", false).put("error", -3).put("empty", true)
-                        .put("onDevice", onDevice).put("preferOffline", onDevice)
-                        .put("android", Build.VERSION.SDK_INT).put("message", "مفيش رد من المحرك"))
-                    try { sr?.cancel() } catch (e: Exception) { }
-                }
-            }, 15000)
-        } catch (e: Exception) {
-            voiceEmit(JSONObject().put("ok", false).put("error", -1).put("message", e.message ?: ""))
-        }
-    }
-
     private fun backupInfoJson(): String {
         val p = bkPrefs()
         val dir = bkDir()
@@ -457,87 +318,6 @@ class MainActivity : Activity() {
                 Thread { writeLocalBackup(json) }.start()
             }
         }
-
-        /** v113: بنسأل المحرك: هل ar متنزّل على الجهاز؟ وبنبلّغ الصفحة عبر window.__voiceSupport. */
-        @JavascriptInterface
-        fun probe() {
-            ui.post {
-                val out = JSONObject()
-                out.put("available", SpeechRecognizer.isRecognitionAvailable(this@MainActivity))
-                out.put("onDevice", Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this@MainActivity))
-                out.put("android", Build.VERSION.SDK_INT)
-                out.put("installed", JSONArray())
-                out.put("ar", false)
-                if (Build.VERSION.SDK_INT >= 33) {
-                    try {
-                        val rec = SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
-                        val latch = java.util.concurrent.CountDownLatch(1)
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
-                        rec.checkRecognitionSupport(intent, java.util.concurrent.Executor { it.run() },
-                            object : android.speech.RecognitionSupportCallback {
-                                override fun onSupportResult(support: android.speech.RecognitionSupport) {
-                                    try {
-                                        val inst = support.installedOnDeviceLanguages
-                                        val arr = JSONArray()
-                                        var ar = false
-                                        for (l in inst) {
-                                            arr.put(l)
-                                            if (l.lowercase().startsWith("ar")) ar = true
-                                        }
-                                        out.put("installed", arr).put("ar", ar)
-                                    } catch (e: Exception) { }
-                                    latch.countDown()
-                                }
-                                override fun onError(error: Int) {
-                                    out.put("probeError", error); latch.countDown()
-                                }
-                            })
-                        latch.await(1200, java.util.concurrent.TimeUnit.MILLISECONDS)
-                        rec.destroy()
-                    } catch (e: Exception) { out.put("probeError", -1) }
-                }
-                voiceSupportEmit(out)
-            }
-        }
-
-        /** v113: فتح إعدادات الكلام عند جوجل عشان ينزّل العربي. */
-        @JavascriptInterface
-        fun openSpeechSettings() {
-            ui.post {
-                val tries = listOf(
-                    Intent("com.google.android.googlequicksearchbox.VOICE_SEARCH_SETTINGS"),
-                    Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
-                    Intent(Settings.ACTION_SETTINGS)
-                )
-                for (i in tries) {
-                    try { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); return@post } catch (e: Exception) { }
-                }
-                toast("افتح إعدادات جوجل › البحث والتحدث › التحميل دون اتصال")
-            }
-        }
-
-        /** v111: كلام — بيبدأ التسجيل ويرجّع النص للصفحة عن طريق window.__voiceResult(json). */
-        @JavascriptInterface
-        fun listen(onDevice: Boolean) {
-            ui.post { startListening(onDevice) }
-        }
-
-        /** v111: بيوقف التسجيل من غير نتيجة. */
-        @JavascriptInterface
-        fun stopListening() {
-            ui.post { try { sr?.stopListening() } catch (e: Exception) { } }
-        }
-
-        /** v111: محرك الكلام متاح ولا لأ، واللغة اللي هيستخدمها. */
-        @JavascriptInterface
-        fun speechSupport(): String = try {
-            val o = JSONObject()
-                .put("available", SpeechRecognizer.isRecognitionAvailable(this@MainActivity))
-                .put("onDevice", Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this@MainActivity))
-                .put("android", Build.VERSION.SDK_INT)
-            o.toString()
-        } catch (e: Exception) { "{\"available\":false,\"onDevice\":false,\"android\":0}" }
 
         /** نسخة محلية دلوقتي (من الواجهة) — بترجع حالة النسخ بعد المحاولة. */
         @JavascriptInterface
@@ -850,7 +630,6 @@ class MainActivity : Activity() {
         const val JS_BRIDGE = "Android"
         const val STATE_FILE = "webapp-state.json"
         const val REQ_IMPORT = 4711
-        const val REQ_MIC = 4712
         const val MAX_BACKUP_BYTES = 8 * 1024 * 1024
         const val UPDATE_APK = "cash-shop-update.apk"
         const val BACK_JS =
