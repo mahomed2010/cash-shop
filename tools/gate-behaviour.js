@@ -1990,6 +1990,87 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         tab='home';cur=0;save();flushSave();render();
       }
     });
+    await step('v110-smart-search',async function(){
+      // v110: البحث الذكي — تطبيع عربي، أرقام عربية، مبالغ، تواريخ، ترتيب، وبانّي الحقل
+      var n0=new Date(),D=function(d,h,m){return new Date(n0.getFullYear(),n0.getMonth(),d,h,m,0).getTime()};
+      var R=function(o){return {name:o.n||'',cat:o.cat||'حر',note:o.n||'',num:'',amount:o.a||0,t:o.t||0,dateLabel:''}};
+      var ahmed=R({n:'احمد علي',a:250,t:D(20,10,0)}), ibrahim=R({n:'ابراهيم',a:1500,t:D(21,10,0)}),
+          baka=R({n:'باقة محمد عرفه',a:80,cat:'شحن باقات',t:D(22,3,22)}), snack=R({n:'شيبسي',a:305,cat:'مصاريف شيبسي',t:D(23,5,0)});
+      var all=[ahmed,ibrahim,baka,snack];
+      var hits=function(q){var p=sParse(q);return all.filter(function(r){return sScoreRec(r,p)})};
+      // 1) تطبيع الهمزات والتاء المربوطة والى
+      if(hits('أحمد').length!==1)throw new Error('«أحمد» must match «احمد»');
+      if(hits('ابراهيم').length!==1)throw new Error('«ابراهيم» must match');
+      // 2) أرقام عربية
+      if(hits('٢٥٠').length!==1)throw new Error('Arabic-Indic ٢٥٠ must match 250');
+      // 3) مبالغ بكسور وفواصل
+      if(hits('250.00').length!==1)throw new Error('250.00 must match 250');
+      if(hits('1,500').length!==1)throw new Error('1,500 must match 1500');
+      // 4) جزء من الكلمة في أي مكان + كلمتين بأي ترتيب
+      if(hits('اهيم').length!==1)throw new Error('substring inside a word must match');
+      if(hits('عرفه باقة').length!==1)throw new Error('two words in any order must match');
+      // 5) البند والبيان
+      if(hits('شيبسي').length!==1)throw new Error('the بند must match');
+      // 6) مدى مبالغ
+      var rg=hits('من 200 لـ 400');
+      if(rg.length!==2)throw new Error('range من 200 لـ 400 must return 250 and 305, got '+rg.length);
+      // 7) تواريخ: 23/12 و23-12 وامبارح والنهاردة واسم الشهر
+      var day23=hits('23/12');if(day23.length!==1||day23[0]!==snack)throw new Error('23/12 must match the 23rd');
+      var day23b=hits('23-12');if(day23b.length!==1)throw new Error('23-12 must match too');
+      var yst=R({n:'امبارح سطر',a:10,t:Date.now()-86400000});
+      if(!sScoreRec(yst,sParse('امبارح')))throw new Error('«امبارح» must match yesterday');
+      var tod=R({n:'النهاردة سطر',a:10,t:Date.now()});
+      if(!sScoreRec(tod,sParse('النهاردة')))throw new Error('«النهاردة» must match today');
+      if(!sScoreRec(ahmed,sParse('ديسمبر')))throw new Error('a month name must match that month');
+      // 8) الترتيب: الاسم المطابق تمامًا قبل الاسم اللي جواه
+      var list=[R({n:'محمد عرفه',a:1,t:1}),R({n:'عرفه',a:1,t:2})];
+      var q=sParse('عرفه');
+      list.sort(function(a,b){return (sScoreRec(b,q).s-sScoreRec(a,q).s)||(b.t-a.t)});
+      if(list[0].name!=='عرفه')throw new Error('exact name must rank first');
+      // 9) الحقل المطابق بيظهر
+      if(sScoreRec(ibrahim,sParse('ابراهيم')).f!=='الاسم')throw new Error('the matched field must be الاسم');
+      if(sScoreRec(snack,sParse('305')).f!=='المبلغ')throw new Error('the matched field must be المبلغ');
+      if(sScoreRec(baka,sParse('شحن')).f!=='البند')throw new Error('the matched field must be البند');
+      // 10) في الشاشة: نتيجة بحث بتظهر وبانّي الحقل
+      var bak=JSON.stringify({profit:S.profit,days:S.days});
+      try{
+        S.profit.e=[{id:1,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:D(22,3,22)},
+                    {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:D(22,9,0)}];
+        tab='profit';view='act';pSub='';pStat=null;pDay=null;pQ='عرفه';cur='P';render();
+        var t=document.getElementById('app').textContent||'';
+        if(t.indexOf('باقة محمد عرفه')<0)throw new Error('the search box did not return the matching row');
+        if(t.indexOf('حنفي')>=0)throw new Error('the search box returned a row that does not match');
+        if(t.indexOf('مطابق في')<0)throw new Error('the matched field is not shown on the row');
+      }finally{var sv=JSON.parse(bak);S.profit=sv.profit;S.days=sv.days;pQ='';tab='home';cur=0;save();flushSave();render()}
+    });
+    await step('v110-modal-guard',async function(){
+      // v110: أي شيت مفتوح بيقفل الخلفية، وبيتقفل باللمس بره، ومش بيتقفل من جواه ولا بسحب لبره
+      var sEl=document.getElementById('sheet');
+      sheet('اختبار المودال','<div class="sub">محتوى</div>',function(){return ''});
+      if(!sEl.children.length)throw new Error('the sheet did not open');
+      if(!document.body.classList.contains('modal-open'))throw new Error('the background is not locked while the sheet is open');
+      if(!document.body.style.top)throw new Error('the background is not held in place');
+      var fire=function(el,type){el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:'touch'}))};
+      // لمسة جوه الشيت: مايتقفلش
+      var form=sEl.querySelector('form');
+      fire(form,'pointerdown');fire(form,'pointerup');
+      if(!sEl.children.length)throw new Error('tapping inside the sheet closed it');
+      // سحب من جوه لبره: مايتقفلش
+      fire(form,'pointerdown');fire(sEl,'pointerup');
+      if(!sEl.children.length)throw new Error('a drag from inside to outside closed the sheet');
+      // لمسة بره: تتقفل
+      fire(sEl,'pointerdown');fire(sEl,'pointerup');
+      if(sEl.children.length)throw new Error('tapping outside the sheet did not close it');
+      await new Promise(function(r){setTimeout(r,0)});
+      if(document.body.classList.contains('modal-open'))throw new Error('the background stayed locked after closing');
+      // ونفس الحارس على شيت تاني (منتقي الشكل)
+      S.pShape=2;pShapeSheet();
+      if(!document.body.classList.contains('modal-open'))throw new Error('the shape sheet does not lock the background');
+      fire(sEl,'pointerdown');fire(sEl,'pointerup');
+      if(sEl.children.length)throw new Error('the shape sheet did not close on an outside tap');
+      await new Promise(function(r){setTimeout(r,0)});
+      if(document.body.classList.contains('modal-open'))throw new Error('the background stayed locked after the shape sheet closed');
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});
