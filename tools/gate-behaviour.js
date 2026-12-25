@@ -1789,7 +1789,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     await step('v110-old-shape-toggle',async function(){
       // v110: «الشكل القديم» تبديل عرض على نفس البيانات — مش شاشة تانية ولا حساب تاني
-      var bak=JSON.stringify({days:S.days,profit:S.profit,pvOld:S.pvOld});
+      var bak=JSON.stringify({days:S.days,profit:S.profit,pShape:S.pShape});
       try{
       var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
       var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
@@ -1799,29 +1799,123 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
                   {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)},
                   {id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true}];
       // الشكل الجديد (الافتراضي)
-      S.pvOld=0;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
+      S.pShape=2;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
       if(!document.getElementById('pdayNet'))throw new Error('the new shape (ملخص اليوم) is not the default');
       if(digits(document.getElementById('pdayNet').textContent)!=='2620')throw new Error('the new shape day net is not 2,620');
-      if(!document.getElementById('pvoldBtn'))throw new Error('the «الشكل القديم» button is missing');
+      if(!document.getElementById('pshapeBtn'))throw new Error('the shape selector button is missing');
       // الشكل القديم
-      S.pvOld=1;render();
+      S.pShape=1;render();
       var old=document.getElementById('app').textContent||'';
       if(document.getElementById('pdayNet'))throw new Error('the new card still renders in the old shape');
       if(old.indexOf('إجمالي الأرباح')<0)throw new Error('the old shape is not showing its إجمالي الأرباح card');
       if(old.indexOf('الأرشيف')<0)throw new Error('the old shape lost its archive segment');
       if(digits(old).indexOf('2640')>=0)throw new Error('the old shape brought back the wrong 2,640');
-      if(!document.getElementById('pvnewBtn'))throw new Error('the «الشكل الجديد» button is missing');
+      if(!document.getElementById('pshapeBtn'))throw new Error('the shape selector is missing in the old shape');
       if(digits(old).indexOf('2900')<0)throw new Error('the old shape day card is short of the manual profit (expected 2,900)');
       // نفس البيانات في الشكلين: كشف اليوم لنفس اليوم
       pStat=k;pStatFrom='';view='act';cur='P';render();
       if(digits(document.getElementById('app').textContent).indexOf('2620')<0)throw new Error('كشف اليوم disagrees after toggling the shape');
       // الاختيار بيتحفظ
-      S.pvOld=1;save();flushSave();
+      S.pShape=1;save();flushSave();
       var raw=JSON.parse(localStorage.getItem('vcshop1')||'{}');
-      if(raw.pvOld!==1)throw new Error('the shape choice is not saved');
+      if(raw.pShape!==1)throw new Error('the shape choice is not saved');
       }finally{
-        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pvOld=saved.pvOld||0;
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pShape=saved.pShape||2;
         pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
+      }
+    });
+    await step('v110-one-month-number-in-every-shape',async function(){
+      // v110: رقم الشهر واحد في الشكل القديم والجديد وشاشة الشهور والإجماليات
+      var bak=JSON.stringify({days:S.days,profit:S.profit,pShape:S.pShape});
+      try{
+      var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
+      var app=function(){return document.getElementById('app').textContent||''};
+      var put=function(arch){
+        S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:1500,t:at(12,20)},{id:2,n:'اسماعيل',a:1340,t:at(13,5)}]};
+        S.profit.e=[{id:1,k:'gave',a:2840,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:dayStamp(k),day:k},
+                    {id:4,k:'gave',a:60,d:'عمولة تحويل',cat:'عمولات',t:at(15,10)},
+                    {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)}];
+        if(arch)S.profit.e.push({id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true});
+      };
+      var read=function(){
+        S.pShape=1;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
+        var old=digits(app()),oldArch=document.getElementById('pmArch')?digits(document.getElementById('pmArch').textContent):'';
+        S.pShape=2;render();
+        var nw=digits(app()),nwArch=document.getElementById('pdayArch')?digits(document.getElementById('pdayArch').textContent):'';
+        pSub='months';render();var months=digits(app());
+        pSub='totals';render();var totals=digits(app());
+        pSub='';return {old:old,oldArch:oldArch,nw:nw,nwArch:nwArch,months:months,totals:totals};
+      };
+      // (أ) فيه مؤرشف: الشهر 2,620 وخصم 280 في كل شكل
+      put(true);var A=read();
+      if(A.old.indexOf('2620')<0)throw new Error('the old shape month net is not 2,620');
+      if(A.old.indexOf('585')>=0)throw new Error('the old shape still shows the old 505/3,095 family numbers');
+      if(A.oldArch!=='80')throw new Error('the old shape month strip does not state the archived 80: '+A.oldArch);
+      if(A.months.indexOf('2620')<0)throw new Error('شاشة الشهور does not say 2,620');
+      if(A.totals.indexOf('2620')<0)throw new Error('الإجماليات does not say 2,620');
+      if(A.nwArch!=='80')throw new Error('the new shape day card does not state the archived 80');
+      // (ب) من غير مؤرشف: 2,640 في كل شكل ومفيش سطر «منه مؤرشف»
+      put(false);var B=read();
+      if(B.old.indexOf('2700')<0)throw new Error('without archived rows the old shape month must be 2,700 (2,900 - 200)');
+      if(B.oldArch!=='')throw new Error('the old shape shows «منه مؤرشف» with nothing archived');
+      if(B.months.indexOf('2700')<0)throw new Error('شاشة الشهور disagrees without archived rows');
+      if(B.totals.indexOf('2700')<0)throw new Error('الإجماليات disagrees without archived rows');
+      if(B.nwArch!=='')throw new Error('the new shape shows «منه مؤرشف» with nothing archived');
+      }finally{
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pShape=saved.pShape||2;
+        pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
+      }
+    });
+    await step('v110-expense-archive',async function(){
+      // v110: أرشفة مصروفات عامة — السطر يخرج للقايمة للأرشيف، الأرقام ترجع زي ما كانت، ومفيش حذف
+      var bak=JSON.stringify({exp:S.exp});
+      try{
+      var n0=new Date(),at=function(h,m){return new Date(n0.getFullYear(),n0.getMonth(),n0.getDate(),h,m,0).getTime()};
+      var ms=new Date(n0.getFullYear(),n0.getMonth(),1).getTime();
+      S.exp=[{n:'علاج',a:120,t:at(9,10),cat:'حر'},{n:'لحمة',a:300,t:at(11,0),cat:'حر'},
+             {n:'صيدلية',a:80,t:at(14,30),cat:'حر'},{n:'بضاعة أول الشهر',a:600,t:ms+3600000,cat:'حر'}];
+      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
+      var app=function(){return document.getElementById('app').textContent||''};
+      var card=function(){return document.getElementById('expArcCard').textContent||''};
+      tab='exp';cur=0;render();
+      var len0=S.exp.length,today0=500,all0=1100;
+      if(digits(app()).indexOf('500')<0)throw new Error('today total is not 500 before archiving');
+      if(digits(card()).indexOf('0')<0)throw new Error('the archive card does not start empty');
+      if(!document.querySelector("[data-a='earch']"))throw new Error('no «أرشفة» on a row');
+      // أرشفة سطر علاج
+      document.querySelector("[data-a='earch'][data-v='0']").click();
+      if(S.exp.length!==len0)throw new Error('archiving changed the number of rows (something got deleted)');
+      if(!S.exp[0].arch)throw new Error('the row was not archived');
+      var L=app();
+      if(L.indexOf('علاج')>=0)throw new Error('the archived row is still in the live list');
+      if(L.indexOf('لحمة')<0)throw new Error('the other rows disappeared');
+      if(digits(app()).indexOf('500')<0)throw new Error('today total changed by archiving');
+      var c1=card();
+      if(digits(c1).indexOf('120')<0)throw new Error('the archive card does not show the archived 120: '+c1);
+      if(digits(c1).indexOf('1100')<0)throw new Error('the archive card does not show the total-with-archive 1,100: '+c1);
+      // فتح الأرشيف واسترجاع
+      document.querySelector("[data-a='earcview']").click();
+      if(!document.querySelector("[data-a='erestore']"))throw new Error('no «استرجاع» in the archive view');
+      document.querySelector("[data-a='erestore']").click();
+      if(S.exp[0].arch)throw new Error('restore did not clear the archive flag');
+      if(S.exp.length!==len0)throw new Error('restore changed the number of rows');
+      document.querySelector("[data-a='earcback']").click();
+      if((app()||'').indexOf('علاج')<0)throw new Error('the restored row did not come back to the list');
+      if(digits(card()).indexOf('120')>=0)throw new Error('the archive card still counts the restored row');
+      if(digits(app()).indexOf('500')<0)throw new Error('today total changed after restoring');
+      // أرشفة بالجملة ثم استرجاع الكل
+      document.querySelector("[data-a='esels']").click();
+      document.querySelector("[data-a='eselall']").click();
+      document.querySelector("[data-a='earchsel']").click();
+      if(S.exp.filter(function(e){return !e.arch}).length!==0)throw new Error('«أرشفة المحدد» did not archive every live row');
+      if(S.exp.length!==len0)throw new Error('bulk archiving deleted rows');
+      document.querySelector("[data-a='earcview']").click();
+      document.querySelector("[data-a='erestoreall']").click();
+      if(S.exp.filter(function(e){return !!e.arch}).length!==0)throw new Error('«استرجاع الكل» did not bring everything back');
+      if(S.exp.length!==len0)throw new Error('rows were lost in the round trip');
+      }finally{
+        var saved=JSON.parse(bak);S.exp=saved.exp;eSelMode=false;eSel={};expArcView=false;tab='home';cur=0;save();flushSave();render();
       }
     });
     await step('v109-archive-card-shows-everything',async function(){
