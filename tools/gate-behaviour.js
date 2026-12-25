@@ -1787,6 +1787,43 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
       }
     });
+    await step('v110-old-shape-toggle',async function(){
+      // v110: «الشكل القديم» تبديل عرض على نفس البيانات — مش شاشة تانية ولا حساب تاني
+      var bak=JSON.stringify({days:S.days,profit:S.profit,pvOld:S.pvOld});
+      try{
+      var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
+      S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:1500,t:at(12,20)},{id:2,n:'اسماعيل',a:1340,t:at(13,5)}]};
+      S.profit.e=[{id:1,k:'gave',a:2840,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:dayStamp(k),day:k},
+                  {id:4,k:'gave',a:60,d:'عمولة تحويل',cat:'عمولات',t:at(15,10)},
+                  {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)},
+                  {id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true}];
+      // الشكل الجديد (الافتراضي)
+      S.pvOld=0;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
+      if(!document.getElementById('pdayNet'))throw new Error('the new shape (ملخص اليوم) is not the default');
+      if(digits(document.getElementById('pdayNet').textContent)!=='2620')throw new Error('the new shape day net is not 2,620');
+      if(!document.getElementById('pvoldBtn'))throw new Error('the «الشكل القديم» button is missing');
+      // الشكل القديم
+      S.pvOld=1;render();
+      var old=document.getElementById('app').textContent||'';
+      if(document.getElementById('pdayNet'))throw new Error('the new card still renders in the old shape');
+      if(old.indexOf('إجمالي الأرباح')<0)throw new Error('the old shape is not showing its إجمالي الأرباح card');
+      if(old.indexOf('الأرشيف')<0)throw new Error('the old shape lost its archive segment');
+      if(digits(old).indexOf('2640')>=0)throw new Error('the old shape brought back the wrong 2,640');
+      if(!document.getElementById('pvnewBtn'))throw new Error('the «الشكل الجديد» button is missing');
+      if(digits(old).indexOf('2900')<0)throw new Error('the old shape day card is short of the manual profit (expected 2,900)');
+      // نفس البيانات في الشكلين: كشف اليوم لنفس اليوم
+      pStat=k;pStatFrom='';view='act';cur='P';render();
+      if(digits(document.getElementById('app').textContent).indexOf('2620')<0)throw new Error('كشف اليوم disagrees after toggling the shape');
+      // الاختيار بيتحفظ
+      S.pvOld=1;save();flushSave();
+      var raw=JSON.parse(localStorage.getItem('vcshop1')||'{}');
+      if(raw.pvOld!==1)throw new Error('the shape choice is not saved');
+      }finally{
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pvOld=saved.pvOld||0;
+        pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
+      }
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});
