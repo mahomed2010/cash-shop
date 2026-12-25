@@ -25,7 +25,7 @@ Intl parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent es
 FileReader FormData URL URLSearchParams Image Event CustomEvent MutationObserver PerformanceObserver
 IntersectionObserver getComputedStyle matchMedia screen devicePixelRatio Audio Option Text Node Element
 HTMLElement SVGElement CSS btoa atob crypto indexedDB caches serviceWorker claude __androidBack
-__mirrorNow html2canvas jspdf jsPDF'''.split())
+__mirrorNow html2canvas jspdf jsPDF MediaRecorder Uint8Array Float32Array AudioContext webkitAudioContext'''.split())
 
 
 def inline_scripts(html):

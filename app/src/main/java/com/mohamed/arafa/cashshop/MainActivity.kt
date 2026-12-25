@@ -5,7 +5,9 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
+import android.Manifest
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,6 +21,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.PermissionRequest
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.annotation.RequiresApi
@@ -80,6 +84,18 @@ class MainActivity : Activity() {
         }
         webView.setBackgroundColor(getColor(R.color.window_bg))
         webView.addJavascriptInterface(Bridge(), JS_BRIDGE)
+
+        // v117: المايك بتاع جلسة الأوامر — WebView بيطلب الإذن من التطبيق، والتطبيق بيسمح بالصوت بس
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val audio = request.resources.any { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                if (audio && hasMic()) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    request.deny()
+                }
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
 
             override fun shouldInterceptRequest(
@@ -245,6 +261,15 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun hasMic(): Boolean =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun askMic(): Boolean {
+        if (hasMic()) return true
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+        return false
+    }
+
     private fun backupInfoJson(): String {
         val p = bkPrefs()
         val dir = bkDir()
@@ -291,6 +316,9 @@ class MainActivity : Activity() {
     inner class Bridge {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
+        @JavascriptInterface
+        fun askMic(): Boolean = this@MainActivity.askMic()
+
         @JavascriptInterface
         fun savePdf(fileName: String?, base64: String?) {
             if (base64.isNullOrEmpty()) return
@@ -625,6 +653,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        const val REQ_MIC = 4712
         const val APP_DOMAIN = "appassets.androidplatform.net"
         const val ASSET_VERSION = 70
         const val JS_BRIDGE = "Android"

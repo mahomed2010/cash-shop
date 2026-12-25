@@ -3166,6 +3166,43 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
       if(r2(S.exp.reduce(function(a,e){return a+e.a},0))!==r2(x0))throw new Error('the expenses total did not return after cleanup');
     });
+    await step('v117-timing',async function(){
+      // v117: قياس من طاقة الصوت — 4 ثواني حد أدنى، سكوت 2.5 ثانية يقفل، سقف 60
+      var S0=0.001,SP=0.2;
+      function rep(v,n){var a=[];for(var i=0;i<n;i++)a.push(v);return a}
+      function run(levels){var st={t0:100000,sil:0,speaking:false,floor:0,dt:100},t=100000,last='wait';
+        for(var i=0;i<levels.length;i++){t+=100;last=vAmpStep(st,levels[i],t);if(last=='stop')return {r:'stop',at:t-100000}}
+        return {r:last,at:t-100000}}
+      var a=run(rep(S0,30));
+      if(a.r=='stop')throw new Error('closed during the first 3 seconds of silence');
+      var b=run(rep(S0,50));
+      if(b.r=='stop')throw new Error('closed on silence before any speech');
+      var c=run(rep(SP,20).concat(rep(S0,60)));
+      if(c.r!='stop')throw new Error('did not close after 2.5s of silence');
+      if(Math.abs(c.at-4500)>200)throw new Error('closed at '+c.at+'ms instead of ~4500ms (2s speech + 2.5s silence)');
+      var d=run(rep(SP,20).concat(rep(S0,20)).concat(rep(SP,10)).concat(rep(S0,15)));
+      if(d.r=='stop')throw new Error('closed on a short pause under 2.5s');
+      var e=run(rep(SP,650));
+      if(e.r!='stop'||Math.abs(e.at-60000)>200)throw new Error('the 60s cap did not fire: '+JSON.stringify(e));
+      var f=run(rep(S0,10).concat(rep(SP,40)));
+      if(f.r=='stop')throw new Error('closed while he was still talking after the minimum');
+    });
+    await step('v117-five-commands',async function(){
+      var k=dkey(Date.now()),d0=daySum(k);
+      var items=vSessionRun('ربح عمرو 10 جنيه، ربح مصطفى 10، ربح خالد 5، خصم من الأرباح 20، خصم من المصروفات العامة 150');
+      try{
+        if(items.length!==5)throw new Error('5 commands in one session gave '+items.length);
+        items.forEach(function(it,i){if(!it.ok)throw new Error('command '+(i+1)+' did not run: '+(it.why||'')+' ['+(it.raw||'')+']')});
+        if(r2(daySum(k)-d0)!==25)throw new Error('the three profits should add 25 to the day, they added '+(daySum(k)-d0));
+        vSessionSheet();
+        if(document.querySelectorAll('[data-a=vundo]').length!==5)throw new Error('the list does not show 5 undo buttons');
+        if((document.getElementById('sheet').textContent||'').indexOf('اتنفّذ 5 من 5')<0)throw new Error('the 5/5 counter is missing');
+      } finally {
+        items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)});
+        document.getElementById('sheet').innerHTML='';render();
+      }
+      if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

@@ -631,6 +631,9 @@ if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.v
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
 if(a=='padsave'){padSave();return}
   if(a=='vsess'){VSESS.open=true;vSessionSheet();return}
+  if(a=='vmic'){vSessionStart();return}
+  if(a=='vstop'){vSessionStop('manual');return}
+  if(a=='vcancel'){vSessionCancel();return}
   if(a=='vrun'){var _ve=document.getElementById('vstext');vSessionRun(_ve?_ve.value:(VSESS.text||''));vSessionSheet();return}
   if(a=='vundo'){if(vSessionUndo(+t.dataset.v))toast('اتشال');vSessionSheet();return}if(a=='archpick'&&c)archPicker(c);if(a=='flt')filterSheet();
 if(a=='linearch'){lineArch=true;pendingAnim='fwd';render()}
@@ -1076,7 +1079,73 @@ function sRecCust(c){return {name:String(c.n||''),cat:'',note:'',num:String(c.p|
 /* ===== v117: جلسة أوامر — نص واحد للجلسة كلها، تقسيم لأوامر، تنفيذ، قايمة + تراجع =====
    القاعدة: مفيش تنفيذ ولا قرار ولا رسالة خطأ قبل ما الجلسة تخلص وتتحوّل نص مرة واحدة.
    vSplitCmds و vParse1 و vApply بيشتغلوا على النص النهائي بس. */
-var VMIN=10,VMAX=60;
+/* ===== v117: جلسة الاستماع — 4 ثواني حد أدنى · سكوت 2.5 ثانية يقفل · سقف 60 =====
+   القياس من الصوت نفسه (طاقة/amplitude)، مش مؤقت أعمى. مفيش أي تنفيذ ولا قرار قبل الإيقاف. */
+var VMIN=4000,VSIL=2500,VMAX=60000,VAMP=0.02;
+var VST={on:false,locked:false,t0:0,sil:0,speaking:false,floor:0,mr:null,chunks:[],ctx:null,an:null,stream:null,tick:0,ms:0,reason:'',dragX:0,dragY:0};
+function vAmpStep(st,level,now){
+ if(!st||!st.t0)return 'idle';
+ var el=now-st.t0,th=(+st.floor||0)+VAMP;
+ if(level>th){st.sil=0;st.speaking=true}
+ else if(st.speaking){st.sil+=(st.dt||100)}
+ if(el>=VMAX)return 'stop';
+ if(el<VMIN)return 'wait';
+ if(st.speaking&&st.sil>=VSIL)return 'stop';
+ return st.speaking?'speak':'wait';
+}
+function vSecs(ms){var s=Math.floor(ms/1000),m=Math.floor(s/60);s=s%60;return m+':'+(s<10?'0':'')+s}
+function vMicBars(n,hot){
+ var out='';for(var i=0;i<n;i++){var h=hot&&hot[i]!=null?hot[i]:2;out+="<span style='display:inline-block;width:3px;height:"+h+"px;background:"+(h>6?'#1d6fe0':'#9db8d6')+";border-radius:2px;margin:0 1px;vertical-align:middle'></span>"}
+ return out}
+function vSessionStart(){
+ var A=(window.Android&&window.Android.askMic)?window.Android.askMic():true;
+ if(A===false){toast('وافق على إذن المايك وبعدها دوس تاني',6000);return false}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('التسجيل مش متاح على الجهاز ده',5000);return false}
+ VST.on=true;VST.locked=false;VST.t0=Date.now();VST.sil=0;VST.speaking=false;VST.floor=0;VST.chunks=[];VST.ms=0;VST.reason='';VST.dragX=0;VST.dragY=0;
+ vSessionSheet();
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+  if(!VST.on){st.getTracks().forEach(function(t){t.stop()});return}
+  VST.stream=st;
+  try{VST.mr=new MediaRecorder(st);VST.mr.ondataavailable=function(e){if(e.data&&e.data.size)VST.chunks.push(e.data)};VST.mr.start(500)}catch(e){VST.mr=null}
+  try{var AC=window.AudioContext||window.webkitAudioContext;VST.ctx=new AC();var src=VST.ctx.createMediaStreamSource(st);VST.an=VST.ctx.createAnalyser();VST.an.fftSize=1024;src.connect(VST.an)}catch(e){VST.an=null}
+  var buf=null;if(VST.an)buf=new Uint8Array(VST.an.fftSize);
+  VST.tick=setInterval(function(){
+   if(!VST.on)return;
+   var lvl=0;
+   if(VST.an&&buf){VST.an.getByteTimeDomainData(buf);var s=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;s+=v*v}lvl=Math.sqrt(s/buf.length)}
+   var el=Date.now()-VST.t0;VST.ms=el;
+   if(el<400)VST.floor=Math.max(0,Math.min(lvl,0.05));
+   var r=vAmpStep(VST,lvl,Date.now());
+   var tEl=document.getElementById('vtimer');if(tEl)tEl.textContent=vSecs(el);
+   var bEl=document.getElementById('vbars');
+   if(bEl){var h=Math.max(2,Math.min(18,Math.round(lvl*160)));bEl.innerHTML=vMicBars(28,bEl.__h?bEl.__h.concat([h]).slice(-28):[h]);bEl.__h=bEl.__h?bEl.__h.concat([h]).slice(-28):[h]}
+   if(r=='stop')vSessionStop(VST.locked?'cap':'auto');
+  },100);
+  vSessionSheet();
+ }).catch(function(){VST.on=false;toast('مش عارفين نفتح المايك',5000);vSessionSheet()});
+ return true}
+function vSessionStop(reason){
+ if(!VST.on&&!VST.t0)return;
+ var ms=Date.now()-VST.t0;
+ VST.on=false;VST.ms=ms;VST.reason=reason||'manual';
+ if(VST.tick){clearInterval(VST.tick);VST.tick=0}
+ try{if(VST.mr&&VST.mr.state!='inactive')VST.mr.stop()}catch(e){}
+ try{if(VST.stream)VST.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+ try{if(VST.ctx&&VST.ctx.state!='closed')VST.ctx.close()}catch(e){}
+ VST.mr=null;VST.stream=null;VST.ctx=null;VST.an=null;
+ var txt=(typeof window.__vText=='string')?window.__vText:'';
+ if(txt)VSESS.text=txt;
+ vSessionSheet();
+ return ms}
+function vSessionCancel(){
+ if(VST.tick){clearInterval(VST.tick);VST.tick=0}
+ VST.on=false;VST.t0=0;VST.sil=0;VST.speaking=false;VST.ms=0;VST.reason='cancel';
+ try{if(VST.mr&&VST.mr.state!='inactive')VST.mr.stop()}catch(e){}
+ try{if(VST.stream)VST.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+ try{if(VST.ctx&&VST.ctx.state!='closed')VST.ctx.close()}catch(e){}
+ VST.mr=null;VST.stream=null;VST.ctx=null;VST.an=null;VST.chunks=[];
+ vSessionSheet();toast('اتلغت الجلسة')}
+
 var VN1={'صفر':0,'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'تنين':2,'تلاته':3,'ثلاثه':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'تمانيه':8,'تسعه':9,'عشره':10};
 var VN2={'حداشر':11,'اتناشر':12,'تلاتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19};
 var VN10={'عشرين':20,'تلاتين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'تسعين':90};
@@ -1178,14 +1247,43 @@ function vSessionSheet(){
   var btn=it.ok?(it.undone?'<span class="sub">اتشال</span>':'<button type="button" class="ghost" data-a="vundo" data-v="'+i+'" style="padding:8px 14px;flex:none">تراجع</button>'):'';
   return '<div class="row" style="border-bottom:1px solid var(--line);padding:10px 0"><span style="flex:1;min-width:0;text-align:right">'+lab+'</span>'+btn+'</div>'}).join('');
  var head=VSESS.items.length?('<div class="sub" style="margin:10px 2px;font-weight:700">اتنفّذ '+done+' من '+VSESS.items.length+'</div>'):'';
+ var rec='';
+ if(VST.on){
+  rec='<div id="vrec" style="background:#0f2742;border-radius:16px;padding:14px;color:#fff;margin-bottom:10px;touch-action:none">'
+   +'<div class="row" style="align-items:center"><b id="vtimer" style="font-size:22px;font-variant-numeric:tabular-nums">'+vSecs(Date.now()-VST.t0)+'</b>'
+   +'<span style="flex:1;text-align:left;font-size:12px;color:#9db8d6">'+(VST.locked?'مثبّت — بيسجل لحد ما تدوس إرسال':'اسحب لفوق للتثبيت · اسحب شمال للإلغاء')+'</span></div>'
+   +'<div id="vbars" style="height:22px;margin:8px 0 10px;white-space:nowrap;overflow:hidden">'+vMicBars(28)+'</div>'
+   +'<div class="row" style="gap:8px"><button type="button" class="ok" data-a="vstop" style="flex:1;padding:12px">إرسال</button>'
+   +'<button type="button" class="ghost" data-a="vcancel" style="padding:12px 16px;color:#fff;border-color:#3d5a7d">إلغاء</button></div>'
+   +'<div style="font-size:11px;color:#7f9ec2;margin-top:8px;text-align:center">حد أدنى 4 ثواني · بيقفل لوحده بعد 2.5 ثانية سكوت · سقف 60 ثانية</div></div>';
+ } else {
+  rec='<button type="button" class="ok" data-a="vmic" style="width:100%;padding:14px;margin-bottom:10px">🎙 دوس واتكلم — جلسة واحدة</button>'
+   +'<div class="sub" style="margin:0 2px 10px;text-align:center">مفيش إيقاف قبل 4 ثواني · بيقفل بعد 2.5 ثانية سكوت · سقف 60 · ارفع صباعك = إرسال فوري</div>';
+  if(VST.ms)rec+='<div class="sub" style="margin:0 2px 8px;text-align:center;color:#1d6fe0">اتسجلت جلسة '+vSecs(VST.ms)+(VST.reason=='auto'?' (قفلت لوحدها بالسكوت)':VST.reason=='cap'?' (وصلت السقف)':' (إرسال يدوي)')+'</div>';
+ }
  $('#sheet').innerHTML='<div class="sheet"><div class="card" style="width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">'
   +'<div class="row" style="margin-bottom:8px"><b style="color:var(--sky);font-size:18px">جلسة أوامر</b><button type="button" class="ghost" data-a="sheetclose" aria-label="إغلاق" style="border:0;padding:6px">×</button></div>'
-  +'<div class="sub" style="margin-bottom:8px">اكتب أو الصق كل اللي هتقوله مرة واحدة — أمر واحد أو كذا أمر. مفيش تنفيذ قبل ما تدوس «نفّذ».</div>'
-  +'<textarea id="vstext" rows="4" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:right">'+esc(VSESS.text||'')+'</textarea>'
+  +rec
+  +'<div class="sub" style="margin-bottom:8px">نص الجلسة — أمر واحد أو كذا أمر. مفيش تنفيذ قبل «نفّذ».</div>'
+  +'<textarea id="vstext" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:right">'+esc(VSESS.text||'')+'</textarea>'
   +'<button type="button" class="ok" data-a="vrun" style="width:100%;margin-top:10px;padding:12px">نفّذ</button>'
   +head+rows
-  +'</div></div>'}
-
+  +'</div></div>';
+ var box=document.getElementById('vrec');
+ if(box){
+  var x0=0,y0=0;
+  box.addEventListener('pointerdown',function(e){x0=e.clientX;y0=e.clientY});
+  box.addEventListener('pointermove',function(e){
+   if(!x0&&!y0)return;
+   var dx=e.clientX-x0,dy=e.clientY-y0;
+   if(dx<-60){vSessionCancel();return}
+   if(dy<-60&&!VST.locked){VST.locked=true;vSessionSheet()}
+  });
+  box.addEventListener('pointerup',function(){
+   if(VST.on&&!VST.locked)vSessionStop('manual');
+   x0=0;y0=0});
+ }
+}
 function pMatch(x,q){return !!sScoreRec(sRecProfit(x),sParse(q))}
 var DEF_CATS=['تسييل','شحن باقات'];
 var PAD_CATS=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر'];
