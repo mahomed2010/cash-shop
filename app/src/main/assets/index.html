@@ -1854,20 +1854,21 @@ return pages}
 function dayBounds(k){var q=String(k).split('-');var d=new Date(+q[0],(+q[1])-1,+q[2],0,0,0,0);var e=new Date(+q[0],(+q[1])-1,(+q[2])+1,0,0,0,0);return [d.getTime(),e.getTime()]}
 async function shareDayPDF(k){
 if(!k)return;
-var b=dayBounds(k),es=pProfitEntries(b[0],b[1]),lines=dayGet(k).items.slice();
+var b=dayBounds(k),es=(S.profit.e||[]).filter(function(x){return x.t>=b[0]&&x.t<b[1]}).sort(function(p,q){return p.t-q.t}),lines=dayGet(k).items.slice();
 if(!es.length&&!lines.length){toast('مفيش حركات في اليوم ده.');return}
 var tot=0;lines.forEach(function(x){tot+=(+x.a||0)});
-var took=0;es.forEach(function(x){if(x.k=='took')took+=x.a;if(x.k=='gave'&&!x.day)tot+=x.a});
-var opt={title:dayLabel(k),period:dayLabel(k),sub:'ربح '+f(tot)+' · خصم '+f(took)+' · صافي '+f(tot-took),lines:lines,linesTot:tot};
+var took=0,archT=0;es.forEach(function(x){if(x.k=='took'){took+=x.a;if(x.arch)archT+=x.a}if(x.k=='gave'&&!x.day)tot+=x.a});
+var opt={title:dayLabel(k),period:dayLabel(k),sub:'ربح '+f(tot)+' · خصم '+f(took)+' · صافي '+f(tot-took)+(archT?' · منه '+f(archT)+' مؤرشف':''),lines:lines,linesTot:tot};
 await pdfFromPages(profitParts(opt,es),'كشف-اليوم-'+String(k).split('-').reverse().join('-')+'.pdf','كشف يوم '+dayLabel(k))}
 async function shareRangePDF(){
 if(!pRangeKey)return;
-var b=pRangeBounds(),es=pProfitEntries(b[0],b[1]);
+var b=pRangeBounds(),es=pRangeOps().slice().sort(function(p,q){return p.t-q.t});
 if(!es.length){toast('مفيش حركات في الفترة دي.');return}
-var o=pSum(es),title,period,name;
+var o=pSum(es),archA=0;es.forEach(function(x){if(x.arch)archA+=(x.k=='gave'?x.a:-x.a)});
+var title,period,name;
 if(pRangeKind=='month'){var q=String(pRangeKey).split('-');period=MN[(+q[1])-1]+' '+q[0];title='شهر '+period;name='تقرير-الشهر-'+period.replace(/ /g,'-')+'.pdf'}
 else {period=dayLabel(dkey(+pRangeKey))+' — '+dayLabel(dkey(+pRangeKey+6*86400000));title='أسبوع '+period;name='تقرير-الأسبوع-'+dkey(+pRangeKey)+'.pdf'}
-await pdfFromPages(profitParts({title:title,period:period,sub:'ربح '+f(o.g)+' · خصم '+f(o.k)+' · صافي '+f(o.net)},es),name,'تقرير '+title)}
+await pdfFromPages(profitParts({title:title,period:period,sub:'ربح '+f(o.g)+' · خصم '+f(o.k)+' · صافي '+f(o.net)+(archA?' · منه '+f(Math.abs(archA))+' مؤرشف':'')},es),name,'تقرير '+title)}
 
 function stmtParts(c,kind){
 var tt=stmtRows(c,kind),rows=tt.rows,per1=17,perN=24,pages=[],i=0,first=true;

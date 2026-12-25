@@ -1918,6 +1918,78 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var saved=JSON.parse(bak);S.exp=saved.exp;eSelMode=false;eSel={};expArcView=false;tab='home';cur=0;save();flushSave();render();
       }
     });
+    await step('v110-report-equals-screen',async function(){
+      // v110: كل تقرير PDF لازم يطلع نفس رقم الشاشة اللي بيخصها، وشامل المؤرشف ومكتوب منه كام
+      var bak=JSON.stringify({days:S.days,profit:S.profit,capital:S.capital});
+      var oldPdf=window.pdfFromPages;
+      try{
+      var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
+      S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:1500,t:at(12,20)},{id:2,n:'اسماعيل',a:1340,t:at(13,5)}]};
+      S.profit.e=[{id:1,k:'gave',a:2840,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:dayStamp(k),day:k},
+                  {id:4,k:'gave',a:60,d:'عمولة تحويل',cat:'عمولات',t:at(15,10)},
+                  {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)},
+                  {id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true}];
+      window.pdfFromPages=function(pages,name){window.__cap={pages:pages,name:name};return Promise.resolve()};
+      // كشف اليوم
+      var dayNet=daySum(k)+pGaveManual(k)-pTookAll(k);
+      await shareDayPDF(k);
+      var cap=digits((window.__cap.pages||[]).join(' '));
+      if(cap.indexOf(String(dayNet))<0)throw new Error('كشف اليوم PDF does not say the screen net '+dayNet);
+      if(cap.indexOf('80')<0)throw new Error('كشف اليوم PDF does not state the archived 80');
+      // تقرير الشهر
+      pRangeKind='month';pRangeKey=q[0]+'-'+q[1];pRangeDay=null;
+      var mo=pSum(pRangeOps());
+      await shareRangePDF();
+      var cap2=digits((window.__cap.pages||[]).join(' '));
+      if(cap2.indexOf(String(Math.round(mo.net*100)/100).replace('.',''))<0&&cap2.indexOf(String(mo.net).replace(/[^0-9]/g,''))<0)throw new Error('تقرير الشهر PDF does not say the screen net '+mo.net);
+      if(cap2.indexOf('80')<0)throw new Error('تقرير الشهر PDF does not state the archived 80');
+      }finally{
+        window.pdfFromPages=oldPdf;
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.capital=saved.capital;
+        pRangeKind='';pRangeKey=null;tab='home';cur=0;save();flushSave();render();
+      }
+    });
+    await step('v110-accounting-invariants',async function(){
+      // v110: ثوابت المحاسبة — النقدية، اليوم = سطوره، فرق الأرشيف = المؤرشف، حدود اليوم والشهر
+      var bak=JSON.stringify({capital:S.capital,cust:S.cust,lines:S.lines,exp:S.exp,profit:S.profit,days:S.days});
+      try{
+      var n0=new Date(),D=function(d,h,m){return new Date(n0.getFullYear(),n0.getMonth(),d,h,m,0).getTime()};
+      var cents=function(x){return Math.round(x*100)};
+      S.capital=45000;
+      S.cust=[{id:1,n:'ابراهيم',e:[{id:1,k:'gave',a:1500,t:D(1,10,0)}]},{id:2,n:'اسماعيل',e:[{id:1,k:'gave',a:1340,t:D(2,11,0)},{id:2,k:'took',a:340,t:D(2,12,0)}]}];
+      S.lines=[{id:1,n:'0100',b:2000,e:[]}];
+      S.exp=[{n:'إيجار',a:900,t:D(1,9,0),cat:'حر'},{n:'كهربا',a:150.5,t:D(1,9,30),cat:'حر'}];
+      var k=dkey(n0.getTime());
+      S.days={};S.days[k]={items:[{id:1,n:'سطر1',a:1000.1,t:D(n0.getDate(),12,0)},{id:2,n:'سطر2',a:2333.35,t:D(n0.getDate(),13,0)}]};
+      S.profit.e=[{id:1,k:'gave',a:3333.45,d:'ربح يوم',cat:'ربح اليوم',t:dayStamp(k),day:k},
+                  {id:2,k:'took',a:80.15,d:'باقة',cat:'شحن باقات',t:D(n0.getDate(),14,0)},
+                  {id:3,k:'took',a:200.05,d:'حنفي',cat:'حر',t:D(n0.getDate(),15,0),arch:true}];
+      // 1) النقدية = رأس المال − (العملاء + الخطوط + المصاريف)
+      var cu=0;(S.cust||[]).forEach(function(c){cu+=cb(c)});
+      var ex=0;(S.exp||[]).forEach(function(e){ex+=e.a});
+      var ln=0;(S.lines||[]).forEach(function(l){ln+=l.b});
+      if(cents(cashNow())!==cents(S.capital-(cu+ln+ex)))throw new Error('النقدية لا تساوي رأس المال − (عملاء + خطوط + مصاريف): '+cashNow());
+      // 2) اليوم = مجموع سطوره، بالسنت
+      var ds=0;dayGet(k).items.forEach(function(x){ds+=x.a});
+      if(cents(daySum(k))!==cents(ds))throw new Error('مجموع اليوم لا يساوي سطوره');
+      var tk=0;(S.profit.e||[]).forEach(function(x){if(x.k=='took'&&dkey(x.t)==k)tk+=x.a});
+      if(cents(pTookAll(k))!==cents(tk))throw new Error('خصم اليوم لا يساوي سطوره');
+      // 3) فرق الأرشيف = المؤرشف بالظبط
+      var withA=0,withoutA=0,arch=0;(S.profit.e||[]).forEach(function(x){var v=x.k=='gave'?x.a:-x.a;withA+=v;if(x.arch)arch+=v;else withoutA+=v});
+      if(cents(withA-withoutA)!==cents(arch))throw new Error('فرق الأرشيف لا يساوي المؤرشف');
+      if(cents(pMonthStats().net)!==cents(withA))throw new Error('الشهر لا يساوي الإجماليات لنفس البيانات');
+      // 4) حدود الشهر ومنتصف الليل والتوقيت الصيفي
+      var y=n0.getFullYear(),mo=n0.getMonth();
+      if(pInMonth(new Date(y,mo+1,0,23,59,0).getTime())!==true)throw new Error('آخر لحظة في الشهر مش داخلة في الشهر');
+      if(pInMonth(new Date(y,mo+1,1,0,1,0).getTime())!==false)throw new Error('أول لحظة في الشهر اللي بعده داخلة غلط');
+      if(dkey(new Date(y,mo,15,0,30,0).getTime())!==y+'-'+String(mo+1).padStart(2,'0')+'-15')throw new Error('حركة بعد منتصف الليل راحت ليوم غلط');
+      if(dkey(new Date(2027,3,30,0,30,0).getTime())!=='2027-04-30')throw new Error('يوم تغيير التوقيت الصيفي راح ليوم غلط');
+      }finally{
+        var saved=JSON.parse(bak);S.capital=saved.capital;S.cust=saved.cust;S.lines=saved.lines;S.exp=saved.exp;S.profit=saved.profit;S.days=saved.days;
+        tab='home';cur=0;save();flushSave();render();
+      }
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});
