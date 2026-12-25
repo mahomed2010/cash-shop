@@ -1632,10 +1632,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('archive-includes-all',async function(){
       // v95: أيام/أسابيع/شهور/الإجماليات بتشمل الحالي + المؤرشف
       var bak=JSON.stringify(S.profit.e),now=Date.now();
+      // الأساس: أول الأسبوع + ساعات، عشان السطور تفضل جوه الأسبوع مهما كان وقت التشغيل
+      var ws=pWeekStart(now)+3600000;
       S.profit.e=[
-        {id:9601,k:'gave',a:1000,d:'ربح',cat:'ربح اليوم',t:now-3600000},
-        {id:9602,k:'took',a:300,d:'شيبسي حالي',cat:'مصاريف شيبسي',t:now-1800000},
-        {id:9603,k:'took',a:200,d:'شيبسي مؤرشف',cat:'مصاريف شيبسي',t:now-7200000,arch:true}
+        {id:9601,k:'gave',a:1000,d:'ربح',cat:'ربح اليوم',t:ws},
+        {id:9602,k:'took',a:300,d:'شيبسي حالي',cat:'مصاريف شيبسي',t:ws+60000},
+        {id:9603,k:'took',a:200,d:'شيبسي مؤرشف',cat:'مصاريف شيبسي',t:ws+120000,arch:true}
       ];
       tab='cust';cur='P';view='act';pStat=null;
       ['weeks','months','days'].forEach(function(v){
@@ -1650,7 +1652,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(tt.indexOf('منهم 1 مؤرشفة')<0)throw new Error('الإجماليات must name the archived count');
       pSub='wview';pRangeKind='week';pRangeKey=pWeekStart(now);render();
       var tw=document.getElementById('app').textContent||'';
-      if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row');
+      if(tw.indexOf('حركة مؤرشفة')<0)throw new Error('the week detail must say it includes an archived row :: '+tw.slice(0,160));
       S.profit.e=JSON.parse(bak);pSub='';render();
     });
     await step('move-line-op-across-months',async function(){
@@ -2144,6 +2146,67 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var sv=JSON.parse(bak);S.profit=sv.profit;S.cust=sv.cust;S.lines=sv.lines;S.ops=sv.ops;S.vlog=sv.vlog;
         window.Android=oldA;var vb=document.getElementById('vbar');if(vb)vb.remove();
         vMode='search';pQ='';pSub='';tab='home';cur=0;save();flushSave();render();
+      }
+    });
+    await step('v112-device-transcripts',async function(){
+      // v112: العشر جمل اللي رجعت من محرك الكلام على تليفونه — كل واحدة لازم تتنفذ صح أو تسأل،
+      // وممنوع أي واحدة تتنفذ غلط بصمت.
+      var bak=JSON.stringify({profit:S.profit,cust:S.cust,lines:S.lines,ops:S.ops,vlog:S.vlog});
+      var oldA=window.Android;
+      try{
+      var n0=new Date(),D=function(h,m){return new Date(n0.getFullYear(),n0.getMonth(),n0.getDate(),h,m,0).getTime()};
+      var fresh=function(){S.profit.e=[];S.cust=[{id:1,n:'عمرو',e:[]},{id:2,n:'محمد',e:[]},{id:3,n:'ابراهيم',e:[]},{id:4,n:'سيد',e:[]}];
+        S.lines=[{id:1,n:'0100',nm:'محمد',b:5000,e:[]},{id:2,n:'0101',nm:'احمد',b:0,e:[]}];S.ops=[];S.vlog=[];vMode='command';vPending=null;
+        window.Android={speechSupport:function(){return JSON.stringify({available:true,onDevice:true,android:37})},listen:function(){}}};
+      var heard=function(txt){window.__voiceResult(JSON.stringify({ok:true,text:txt,onDevice:false,android:37}))};
+      var sheetOpen=function(){var el=document.getElementById('sheet');return !!(el&&el.children.length)};
+      var closeSheet=function(){var el=document.getElementById('sheet');if(el)el.innerHTML=''};
+      // 1) «10 جنيه ربح عمر» — الاسم قريب من «عمرو»: ممنوع ينفّذ، لازم يسأل
+      fresh();heard('10 جنيه ربح عمر');
+      if(S.profit.e.length)throw new Error('sentence 1: executed a profit with an approximate name');
+      if(!sheetOpen())throw new Error('sentence 1: did not ask which customer');
+      closeSheet();
+      // 2) «150 جنيه ربح محمد» — تنفيذ صح
+      fresh();heard('150 جنيه ربح محمد');
+      if(S.profit.e.length!==1||S.profit.e[0].a!==150)throw new Error('sentence 2: 150 profit was not recorded');
+      // 3) «فين ربح ابراهيم» — المبلغ ضاع: ممنوع تنفيذ، ويسأل باقتراح «ألفين»
+      fresh();heard('فين ربح ابراهيم');
+      if(S.profit.e.length)throw new Error('sentence 3: executed with a missing amount');
+      if(!sheetOpen())throw new Error('sentence 3: did not ask about the amount');
+      var st=document.getElementById('sheet').textContent||'';
+      if(st.indexOf('الفين')<0)throw new Error('sentence 3: the amount suggestion «الفين» is not offered');
+      closeSheet();
+      // 4) «ربح 250 لسيد» — تنفيذ صح
+      fresh();heard('ربح 250 لسيد');
+      if(S.profit.e.length!==1||S.profit.e[0].a!==250||S.profit.e[0].k!=='gave')throw new Error('sentence 4: 250 profit for سيد failed');
+      // 5) «مصروف 150 بقاله» — خصم ببند
+      fresh();heard('مصروف 150 بقاله');
+      if(S.profit.e.length!==1||S.profit.e[0].k!=='took'||S.profit.e[0].a!==150)throw new Error('sentence 5: the 150 expense failed');
+      if(S.profit.e[0].cat!=='بقاله')throw new Error('sentence 5: the category is wrong');
+      // 6) «صرفت 200 جنيه صيدليه»
+      fresh();heard('صرفت 200 جنيه صيدليه');
+      if(S.profit.e.length!==1||S.profit.e[0].a!==200||S.profit.e[0].cat!=='صيدليه')throw new Error('sentence 6: the pharmacy expense failed');
+      // 7) «حول 2000 من خط محمد لخط احمد»
+      fresh();heard('حول 2000 من خط محمد لخط احمد');
+      if(S.lines[0].b!==3000||S.lines[1].b!==2000)throw new Error('sentence 7: the 2000 transfer failed');
+      // 8) «400 من عمرو» — مفيش فعل: ممنوع تنفيذ، يسأل النوع
+      fresh();heard('400 من عمرو');
+      if(S.profit.e.length||(S.cust[0].e||[]).length)throw new Error('sentence 8: executed a verbless command');
+      if(!sheetOpen())throw new Error('sentence 8: did not ask what type it is');
+      var st8=document.getElementById('sheet').textContent||'';
+      if(st8.indexOf('تحصيل')<0)throw new Error('sentence 8: the type question does not offer تحصيل');
+      closeSheet();
+      // 9) «ارشف مصروف بقاله» — الأرشفة لسه مؤجلة: لازم تقول كده، ممنوع تنفيذ غلط
+      fresh();heard('ارشف مصروف بقاله');
+      if(S.profit.e.length)throw new Error('sentence 9: archiving voice command wrote a row');
+      // 10) «كم صافي النهارده» — يروح على التقارير
+      fresh();heard('كم صافي النهارده');
+      if(S.profit.e.length)throw new Error('sentence 10: the report question wrote a row');
+      if(S.vlog[0].res.indexOf('تقرير')<0)throw new Error('sentence 10: the report intent was not recognised: '+S.vlog[0].res);
+      }finally{
+        var sv=JSON.parse(bak);S.profit=sv.profit;S.cust=sv.cust;S.lines=sv.lines;S.ops=sv.ops;S.vlog=sv.vlog;
+        window.Android=oldA;var el2=document.getElementById('sheet');if(el2)el2.innerHTML='';var vb=document.getElementById('vbar');if(vb)vb.remove();
+        vPending=null;vMode='search';pSub='';tab='home';cur=0;save();flushSave();render();
       }
     });
     await step('v109-archive-card-shows-everything',async function(){

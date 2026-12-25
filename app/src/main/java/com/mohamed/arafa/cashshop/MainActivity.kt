@@ -262,12 +262,29 @@ class MainActivity : Activity() {
     private var sr: SpeechRecognizer? = null
     private var srPending: Boolean = false
     private var srOnDevice: Boolean = false
+    private var voiceErr: Int = 0
+    private var voicePending: Boolean = false
+    private fun errName(e: Int): String = when (e) {
+        SpeechRecognizer.ERROR_AUDIO -> "خطأ تسجيل الصوت"
+        SpeechRecognizer.ERROR_CLIENT -> "خطأ في العميل"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "مفيش إذن المايك"
+        SpeechRecognizer.ERROR_NETWORK -> "مشكلة نت"
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "النت بطيء"
+        SpeechRecognizer.ERROR_NO_MATCH -> "مفيش كلام مفهوم"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "المحرك مشغول"
+        SpeechRecognizer.ERROR_SERVER -> "خطأ من السيرفر"
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "مفيش كلام"
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "اللغة مش مدعومة"
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "موديل اللغة مش متنزّل"
+        else -> "خطأ $e"
+    }
     private fun voiceEmit(json: JSONObject) {
         val js = "window.__voiceResult&&window.__voiceResult(" + JSONObject.quote(json.toString()) + ")"
         ui.post { try { webView.evaluateJavascript(js, null) } catch (e: Exception) { } }
     }
 
     private fun startListening(onDevice: Boolean) {
+        voicePending = true
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             srPending = true; srOnDevice = onDevice
             requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
@@ -284,6 +301,7 @@ class MainActivity : Activity() {
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 if (onDevice) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             }
+            voiceErr = 0
             sr?.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) { }
                 override fun onBeginningOfSpeech() { }
@@ -291,19 +309,38 @@ class MainActivity : Activity() {
                 override fun onBufferReceived(buffer: ByteArray?) { }
                 override fun onEndOfSpeech() { }
                 override fun onError(error: Int) {
-                    voiceEmit(JSONObject().put("ok", false).put("error", error)
-                        .put("onDevice", onDevice).put("android", Build.VERSION.SDK_INT))
+                    voiceErr = error
+                    voiceEmit(JSONObject().put("ok", false).put("error", error).put("empty", true)
+                        .put("onDevice", onDevice).put("preferOffline", onDevice)
+                        .put("android", Build.VERSION.SDK_INT).put("message", errName(error)))
                 }
                 override fun onResults(results: Bundle?) {
                     val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: ArrayList()
-                    voiceEmit(JSONObject().put("ok", true).put("text", list.firstOrNull() ?: "")
-                        .put("alts", JSONArray(list)).put("onDevice", onDevice)
-                        .put("android", Build.VERSION.SDK_INT))
+                    val txt = list.firstOrNull() ?: ""
+                    if (txt.isBlank()) {
+                        voiceEmit(JSONObject().put("ok", false).put("error", if (voiceErr != 0) voiceErr else -5)
+                            .put("empty", true).put("onDevice", onDevice).put("preferOffline", onDevice)
+                            .put("android", Build.VERSION.SDK_INT).put("message", "نتيجة فاضية من المحرك"))
+                    } else {
+                        voiceEmit(JSONObject().put("ok", true).put("text", txt)
+                            .put("alts", JSONArray(list)).put("onDevice", onDevice).put("preferOffline", onDevice)
+                            .put("android", Build.VERSION.SDK_INT))
+                    }
                 }
                 override fun onPartialResults(partialResults: Bundle?) { }
                 override fun onEvent(eventType: Int, params: Bundle?) { }
             })
             sr?.startListening(it2)
+            // v112: مهلة — لو المحرك مارجّعش حاجة خالص، بنبلّغ الصفحة بدل ما تفضل ساكتة
+            ui.postDelayed({
+                if (voicePending) {
+                    voicePending = false
+                    voiceEmit(JSONObject().put("ok", false).put("error", -3).put("empty", true)
+                        .put("onDevice", onDevice).put("preferOffline", onDevice)
+                        .put("android", Build.VERSION.SDK_INT).put("message", "مفيش رد من المحرك"))
+                    try { sr?.cancel() } catch (e: Exception) { }
+                }
+            }, 15000)
         } catch (e: Exception) {
             voiceEmit(JSONObject().put("ok", false).put("error", -1).put("message", e.message ?: ""))
         }
@@ -398,11 +435,11 @@ class MainActivity : Activity() {
         /** v111: محرك الكلام متاح ولا لأ، واللغة اللي هيستخدمها. */
         @JavascriptInterface
         fun speechSupport(): String = try {
-            JSONObject()
+            val o = JSONObject()
                 .put("available", SpeechRecognizer.isRecognitionAvailable(this@MainActivity))
                 .put("onDevice", Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this@MainActivity))
                 .put("android", Build.VERSION.SDK_INT)
-                .toString()
+            o.toString()
         } catch (e: Exception) { "{\"available\":false,\"onDevice\":false,\"android\":0}" }
 
         /** نسخة محلية دلوقتي (من الواجهة) — بترجع حالة النسخ بعد المحاولة. */

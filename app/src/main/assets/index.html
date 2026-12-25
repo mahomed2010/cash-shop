@@ -991,7 +991,10 @@ var a=t.dataset.a,c=getC();
 if(a=='back'){perfMark('back');if(cur=='P')tab='home';cur=0;curE=0;selMode=false;sel={};pendingAnim='back';render()}if(a=='vact'){view='act';sel={};render()}if(a=='varch'){perfMark('arch');view='arch';sel={};render()}
 if(a=='psub'){var _v=t.dataset.v||'more';
 if(_v=='expcats'){pSub='';view='pexp';expPCat='';tab='profit';cur='P';pDay=null;pQ='';sel={};selMode=false;render();return}
-pSub=_v;view=(_v=='arch'?'arch':'act');pDay=null;pQ='';sel={};selMode=false;render();return}if(a=='pback'){pSub='';view='act';pDay=null;pQ='';dayInline=false;sel={};selMode=false;render();return}if(a=='pv'){view=t.dataset.v||'act';pDay=null;pQ='';sel={};selMode=false;if(typeof expPCat!=='undefined')expPCat='';render();return}if(a=='vsearch'){voiceStart('search');return}
+pSub=_v;view=(_v=='arch'?'arch':'act');pDay=null;pQ='';sel={};selMode=false;render();return}if(a=='pback'){pSub='';view='act';pDay=null;pQ='';dayInline=false;sel={};selMode=false;render();return}if(a=='pv'){view=t.dataset.v||'act';pDay=null;pQ='';sel={};selMode=false;if(typeof expPCat!=='undefined')expPCat='';render();return}if(a=='vtype'){var pv=vPending;if(pv){var o2=pv.o;o2.intent=t.dataset.v;o2.missing=o2.missing.filter(function(m){return m!=='intent'});vPending=null;$('#sheet').innerHTML='';vExec2(o2,pv.text)}return}
+if(a=='vpick'){var pn=vPending;if(pn){var o3=pn.o;o3.name=pn.cand[+t.dataset.v].n;vPending=null;$('#sheet').innerHTML='';vExec2(o3,pn.text)}return}
+if(a=='vamount'){var pa=vPending;if(pa){$('#sheet').innerHTML='';if(t.dataset.v==='1'){var o4=pa.o;o4.amount=pa.o.suggest.val;o4.missing=o4.missing.filter(function(m){return m!=='amount'});vPending=null;vExec2(o4,pa.text)}else{vPending=null;toast('تمام — قول المبلغ تاني',6000)}}return}
+if(a=='vsearch'){voiceStart('search');return}
 if(a=='vcmd'){voiceStart('command');return}
 if(a=='vmeas'){vMeasReset();pSub='vmeasure';render();return}
 if(a=='vmeasreset'){vMeasReset();render();return}
@@ -1019,6 +1022,7 @@ function arNorm(v){return String(v==null?'':v).replace(/[\u064B-\u0652\u0640\u06
 function sNorm(v){return String(v==null?'':v)
  .replace(/[\u064B-\u0652\u0640\u0670\u06D6-\u06ED]/g,'')
  .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ئ/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه')
+ .replace(/(^|\s)كم(?=\s)/g,'$1كام')
  .replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x0660)})
  .replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
  .replace(/[,٬\u200e\u200f\u202a-\u202e]/g,'')
@@ -1123,12 +1127,31 @@ function vParse(u){
  var cats=['بقاله','خضار','لحمه','فراخ','صيدليه','علاج','كهربا','ايجار','بضاعه','بنزين','شاي','سجاير'];
  for(var c of cats){if(n.indexOf(c)>=0){o.cat=c;break}}
  if((o.intent==='expense'||o.intent==='expense_general')&&!o.cat)o.cat='حر';
+ if(!o.intent&&o.amount!=null&&o.name)o.intent='ask_type';
+ if(o.amount==null&&['profit','expense','expense_general','collect','line_transfer'].indexOf(o.intent)>-1){var sg=vSuggestAmount(toks);if(sg)o.suggest=sg}
  if(['profit','expense','expense_general','collect','line_transfer','archive','restore'].indexOf(o.intent)>-1&&o.amount==null)o.missing.push('amount');
  if(['profit','collect'].indexOf(o.intent)>-1&&!o.name)o.missing.push('name');
  if(o.intent==='line_transfer'&&(!o.from||!o.to))o.missing.push('lines');
  if(!o.intent)o.missing.push('intent');
  return o}
 function vLog(heard,cmd,res){S.vlog=S.vlog||[];S.vlog.unshift({t:Date.now(),heard:String(heard||''),cmd:cmd?{intent:cmd.intent,amount:cmd.amount,name:cmd.name,from:cmd.from,to:cmd.to,cat:cmd.cat}:null,res:String(res||'')});if(S.vlog.length>50)S.vlog.length=50;save()}
+function vEdit1(a,b){a=String(a||'');b=String(b||'');if(a===b)return true;
+ if(Math.abs(a.length-b.length)>1)return false;
+ var i=0,j=0,miss=0;
+ while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}miss++;if(miss>1)return false;
+  if(a.length>b.length)i++;else if(a.length<b.length)j++;else{i++;j++}}
+ return miss+(a.length-i)+(b.length-j)<=1}
+function vSuggestAmount(toks){
+ var words=[].concat(Object.keys(VONES),Object.keys(VTEENS),Object.keys(VTENS),Object.keys(VHUND),['الف','الفين','الاف']);
+ for(var i=0;i<toks.length;i++){var t=toks[i];if(t.length<3)continue;
+  for(var w=0;w<words.length;w++){var cand=words[w];if(cand.length<3||cand===t)continue;
+   var bare=cand.replace(/^ال/,'');
+   if(vEdit1(t,cand)||(bare!==cand&&vEdit1(t,bare))){var val=vWords([cand]);if(val>0)return {heard:t,word:cand,val:val}}}}
+ return null}
+function vCustCandidates(name){
+ var q=sNorm(name);if(!q)return [];
+ var out=(S.cust||[]).filter(function(c){var n=sNorm(c.n);return n===q||vEdit1(n,q)||n.indexOf(q)===0});
+ return out}
 function vFindCust(name){var q=sNorm(name);if(!q)return {none:true};
  var hit=(S.cust||[]).filter(function(c){return sNorm(c.n)===q});if(hit.length===1)return {one:hit[0]};
  if(hit.length>1)return {many:hit};
@@ -1149,6 +1172,14 @@ function vAddProfit(kind,amount,desc,cat,ts){
  return {id:nid,kind:kind,amount:r2(amount),t:ts}}
 function vUndo(id){var c=S.profit.e||[];var i=-1;for(var k=0;k<c.length;k++){if(c[k].id==id){i=k;break}}
  if(i<0)return false;c.splice(i,1);save();return true}
+var vPending=null;
+function vAskType(o,text){vPending={type:'intent',o:o,text:text};
+ sheet('ده إيه؟','<div class="sub" style="margin-bottom:10px">سمعت '+f(o.amount)+(o.name?' لـ '+esc(o.name):'')+' — ده تحصيل ولا ربح ولا مصروف؟</div><div class="grid" style="grid-template-columns:1fr"><button type="button" class="ghost" data-a="vtype" data-v="collect">تحصيل من عميل</button><button type="button" class="ghost" data-a="vtype" data-v="profit">ربح</button><button type="button" class="ghost" data-a="vtype" data-v="expense">مصروف</button></div>',function(){return ''});
+ vLog(text,o,'سؤال: نوع الأمر')}
+function vAskName(o,text,cand){vPending={type:'name',o:o,text:text,cand:cand};
+ var b=cand.slice(0,6).map(function(c,i){return '<button type="button" class="ghost" data-a="vpick" data-v="'+i+'" style="margin-bottom:6px">'+esc(c.n)+'</button>'}).join('');
+ sheet('مين؟','<div class="sub" style="margin-bottom:10px">الاسم مش مطابق بالظبط — مين تقصد؟</div><div class="grid" style="grid-template-columns:1fr">'+b+'</div>',function(){return ''});
+ vLog(text,o,'سؤال: العميل')}
 function vBar(txt,undoId){var el=document.getElementById('vbar');if(!el){el=document.createElement('div');el.id='vbar';document.body.appendChild(el)}
  el.style.cssText='position:fixed;left:10px;right:10px;bottom:74px;z-index:40;background:#0f2742;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.25)';
  el.innerHTML='<div style="flex:1;min-width:0;font-size:14px;font-weight:700">'+esc(txt)+'</div>'+(undoId?'<button id="vundo" style="flex:none;background:#fff;color:#0f2742;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800">تراجع</button>':'');
@@ -1172,7 +1203,7 @@ function voiceStart(mode){vMode=mode||'search';
  if(!sp.available){toast('مفيش محرك كلام متاح على الجهاز — جرّب تكتب باليد',7000);return}
  if(!(window.Android&&window.Android.listen)){toast('التسجيل شغال جوه التطبيق بس',5000);return}
  toast('اتكلم دلوقتي…',3000);
- try{window.Android.listen(false)}catch(e){toast('تعذّر تشغيل المايك',5000)}}
+ try{window.Android.listen(!!sp.onDevice)}catch(e){toast('تعذّر تشغيل المايك',5000)}}
 setTimeout(function(){try{vMicMount()}catch(e){}},800);
 window.__voiceResult=function(raw){
  var r={};try{r=JSON.parse(raw)}catch(e){return}
@@ -1184,11 +1215,22 @@ window.__voiceResult=function(raw){
   VRES[ix]={i:ix,s:VSENT[ix].s,kind:VSENT[ix].t,text:text,onDevice:!!r.onDevice,android:r.android||0,err:''};
   pSub='vmeasure';render();toast('اتسجلت ('+(ix+1)+'/'+VSENT.length+')',3000);return}
  vExec(text)}
-function vExec(text){
- var heard=Date.now(),o=vParse(text);
- if(o.missing.length){var why={amount:'المبلغ ناقص',name:'الاسم ناقص أو مش واضح',lines:'الخط مش واضح',intent:'الأمر مش مفهوم'}[o.missing[0]]||'ناقص';
+function vExec(text){var o=vParse(text);vRun(o,text)}
+function vExec2(o,text){vRun(o,text)}
+function vRun(o,text){
+ var heard=Date.now();
+ if(o.intent==='ask_type'){vAskType(o,text);return}
+ if(o.missing.length){
+  if(o.missing[0]==='amount'&&o.suggest){
+   var sg=o.suggest;vPending={type:'amount',o:o,text:text};
+   sheet('المبلغ مش واضح','<div class="sub" style="margin-bottom:10px">سمعت «'+esc(sg.heard)+'» — تقصد <b>'+esc(sg.word)+'</b> ('+f(sg.val)+')؟</div><div class="grid" style="grid-template-columns:1fr 1fr"><button type="button" class="ghost" data-a="vamount" data-v="1">أيوه، '+f(sg.val)+'</button><button type="button" class="ghost" data-a="vamount" data-v="0">لأ</button></div>',function(){return ''});
+   vLog(text,o,'سؤال: المبلغ '+sg.word);return}
+  var why={amount:'المبلغ ناقص',name:'الاسم ناقص أو مش واضح',lines:'الخط مش واضح',intent:'الأمر مش مفهوم'}[o.missing[0]]||'ناقص';
   toast('مش هنفّذ: '+why+' — قول تاني أو سجّل باليد',7000);vLog(text,o,'مرفوض: '+why);return}
  if(o.intent==='profit'){
+  // v112: الاسم القريب من عميل موجود = سؤال، ممنوع الاختيار التلقائي
+  if(o.name&&!(S.cust||[]).some(function(c){return sNorm(c.n)===sNorm(o.name)})){
+   var candP=vCustCandidates(o.name);if(candP.length){vAskName(o,text,candP);return}}
   var r=vAddProfit('gave',o.amount,o.name||'ربح صوت',null,heard);
   if(r.err){toast(r.err,6000);vLog(text,o,'فشل: '+r.err);return}
   vBar('اتسجل ربح '+f(r.amount)+(o.name?' لـ '+o.name:''),r.id);vLog(text,o,'ربح '+r.amount+(o.name?' · '+o.name:''));render();return}
@@ -1197,8 +1239,11 @@ function vExec(text){
   if(r2o.err){toast(r2o.err,6000);vLog(text,o,'فشل: '+r2o.err);return}
   vBar('اتسجل خصم '+f(r2o.amount)+' · '+(o.cat||'حر'),r2o.id);vLog(text,o,'خصم '+r2o.amount+' · '+(o.cat||'حر'));render();return}
  if(o.intent==='collect'){
-  var fc=vFindCust(o.name);
-  if(!fc.one){toast(fc.many?'الاسم ده فيه أكتر من عميل — حدد مين':'مفيش عميل بالاسم ده — ضيفه الأول',7000);vLog(text,o,'مرفوض: العميل مش واضح');return}
+  var exact=(S.cust||[]).filter(function(c){return sNorm(c.n)===sNorm(o.name)});
+  if(exact.length!==1){var cand=vCustCandidates(o.name);
+   if(cand.length){vAskName(o,text,cand);return}
+   toast('مفيش عميل بالاسم ده — ضيفه الأول',7000);vLog(text,o,'مرفوض: العميل مش موجود');return}
+  var fc={one:exact[0]};
   var c=fc.one;c.e=c.e||[];var nid=newId(c.e);
   c.e.unshift({id:nid,k:'took',a:r2(o.amount),d:'تحصيل صوت',t:heard,src:'voice'});c.e.sort(function(x,y){return y.t-x.t});save();
   vBar('اتحصل '+f(o.amount)+' من '+esc(c.n),null);vLog(text,o,'تحصيل '+o.amount+' · '+c.n);render();return}
