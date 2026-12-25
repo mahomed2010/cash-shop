@@ -1694,7 +1694,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
                   {id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true},
                   {id:4,k:'took',a:305,d:'تسييل قديم',cat:'تسييل',t:at(2,0)-86400000}];
       var txt=function(id){var e=document.getElementById(id);return e?e.textContent:''};
-      var gave=daySum(k),took=280,arch=80,net=gave-took;
+      var gave=daySum(k)+60,took=280,arch=80,net=gave-took;
       tab='day';cur=0;curE=0;render();
       if(txt('dayGave').indexOf(pNum(gave))<0)throw new Error('ربح اليوم on يومي is wrong: expected '+pNum(gave)+' got '+txt('dayGave'));
       if(txt('dayTook').indexOf(pNum(took))<0)throw new Error('خصم اليوم on يومي is wrong: expected '+pNum(took)+' got '+txt('dayTook'));
@@ -1722,7 +1722,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var L=txt('dayList');
       ['ابراهيم','اسماعيل','حنفي','باقة محمد عرفه'].forEach(function(n){if(L.indexOf(n)<0)throw new Error('a row is missing from يومي: '+n)});
       if(L.indexOf('شحن باقات')<0)throw new Error('the بند is not shown on a discount row');
-      if(L.indexOf('عمولة تحويل')>=0)throw new Error('a manual profit entry leaked into the day list');
+      if(L.indexOf('عمولة تحويل')<0)throw new Error('the manual profit row (عمولة تحويل) is missing from the day list');
       if(L.indexOf('حسن')>=0||L.indexOf('تسييل قديم')>=0)throw new Error('a row from another day leaked into يومي');
       if(L.indexOf('ربح يوم')>=0)throw new Error('the day-synced ledger row is listed twice');
       if(!document.querySelector("[data-a=daygave]")||!document.querySelector("[data-a=daytook]"))throw new Error('the + ربح / + مصروف buttons are missing');
@@ -1731,46 +1731,58 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       }
     });
     await step('v110-one-day-number-on-all-three',async function(){
-      // v110: نفس اليوم لازم يطلع نفس الرقم في ملخص اليوم وكشف اليوم وصفحة يومي
+      // v110: نفس اليوم لازم يطلع نفس الرقم في ملخص اليوم وكشف اليوم وصفحة يومي،
+      // والربح اليدوي (زرار + ربح) داخل في ربح اليوم في التلاتة — زي شاشة الشهور
       var bak=JSON.stringify({days:S.days,profit:S.profit});
       try{
       var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
       var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
       var el=function(id){return document.getElementById(id)};
-      var put=function(arch){
+      var put=function(arch,man){
         S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:1500,t:at(12,20)},{id:2,n:'اسماعيل',a:1340,t:at(13,5)}]};
         S.profit.e=[{id:1,k:'gave',a:2840,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:dayStamp(k),day:k},
                     {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)}];
         if(arch)S.profit.e.push({id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true});
+        if(man)S.profit.e.push({id:4,k:'gave',a:60,d:'عمولة تحويل',cat:'عمولات',t:at(15,10)});
       };
       var read=function(){
         pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
-        var home={took:digits(el('pdayTook').textContent),net:digits(el('pdayNet').textContent),
-                  arch:el('pdayArch')?digits(el('pdayArch').textContent):''};
-        var ht=document.getElementById('app').textContent||'';
-        home.profit=digits((ht.match(/ربح اليوم/)||[''])[0]);
+        var home={profit:digits((el('prday')||{}).textContent),took:digits((el('pdayTook')||{}).textContent),
+                  net:digits((el('pdayNet')||{}).textContent),arch:el('pdayArch')?digits(el('pdayArch').textContent):''};
         pStat=k;pStatFrom='';view='act';cur='P';tab='profit';render();
         var st=document.getElementById('app').textContent||'';
+        var stMan=el('statManual')?digits(el('statManual').textContent):'';
         pStat=null;pStatFrom='';pSub='';cur=0;tab='day';render();
-        var day={took:digits(el('dayTook').textContent),net:digits(el('dayNet').textContent),gave:digits(el('dayGave').textContent)};
-        return {home:home,statement:st,day:day};
+        var day={gave:digits((el('dayGave')||{}).textContent),took:digits((el('dayTook')||{}).textContent),net:digits((el('dayNet')||{}).textContent)};
+        var L=(el('dayList')||{}).textContent||'';
+        return {home:home,st:st,stMan:stMan,day:day,L:L};
       };
-      // (أ) فيه حركة مؤرشفة: الثلاثة لازم يقولوا خصم 280 وصافي 2,560
-      put(true);var A=read();
-      if(A.home.took!=='280')throw new Error('ملخص اليوم says خصم '+A.home.took+' instead of 280');
-      if(A.home.net!=='2560')throw new Error('ملخص اليوم says صافي '+A.home.net+' instead of 2560');
-      if(A.home.arch!=='80')throw new Error('ملخص اليوم does not state the archived part: '+A.home.arch);
-      if(A.day.took!=='280')throw new Error('يومي says خصم '+A.day.took);
-      if(A.day.net!=='2560')throw new Error('يومي says صافي '+A.day.net);
-      if(A.day.gave!=='2840')throw new Error('يومي says ربح '+A.day.gave);
-      if(digits(A.statement).indexOf('2560')<0)throw new Error('كشف اليوم does not say 2,560 for the same day');
-      if(digits(A.statement).indexOf('280')<0)throw new Error('كشف اليوم does not say 280 for the same day');
-      // (ب) من غير مؤرشف: الثلاثة 200 / 2,640 ومفيش سطر «منه مؤرشف»
-      put(false);var B=read();
-      if(B.home.took!=='200'||B.day.took!=='200')throw new Error('without archived rows the discount must be 200: home '+B.home.took+' day '+B.day.took);
-      if(B.home.net!=='2640'||B.day.net!=='2640')throw new Error('without archived rows the net must be 2,640: home '+B.home.net+' day '+B.day.net);
-      if(B.home.arch!=='')throw new Error('the «منه مؤرشف» line shows when nothing is archived');
-      if(digits(B.statement).indexOf('2640')<0)throw new Error('كشف اليوم disagrees without archived rows');
+      var chk=function(label,r,gave,took,net,arch){
+        if(r.home.profit!==String(gave))throw new Error(label+': ملخص اليوم ربح '+r.home.profit+' expected '+gave);
+        if(r.day.gave!==String(gave))throw new Error(label+': يومي ربح '+r.day.gave+' expected '+gave);
+        if(r.home.took!==String(took)||r.day.took!==String(took))throw new Error(label+': خصم home '+r.home.took+' day '+r.day.took+' expected '+took);
+        if(r.home.net!==String(net)||r.day.net!==String(net))throw new Error(label+': صافي home '+r.home.net+' day '+r.day.net+' expected '+net);
+        var d=digits(r.st);
+        if(d.indexOf(String(net))<0)throw new Error(label+': كشف اليوم لا يقول '+net);
+        if(d.indexOf(String(took))<0)throw new Error(label+': كشف اليوم لا يقول خصم '+took);
+        if(d.indexOf(String(gave))<0)throw new Error(label+': كشف اليوم لا يقول ربح '+gave);
+        if(arch&&r.home.arch!==String(arch))throw new Error(label+': سطر «منه مؤرشف» غلط '+r.home.arch);
+        if(!arch&&r.home.arch!=='')throw new Error(label+': سطر «منه مؤرشف» ظاهر من غير مؤرشف');
+      };
+      // (أ) مؤرشف + ربح يدوي: 2,900 / 280 / 2,620
+      put(true,true);var A=read();
+      chk('archived+manual',A,2900,280,2620,80);
+      if(A.stMan.indexOf('60')!==0)throw new Error('كشف اليوم does not show the manual profit block: '+A.stMan);
+      if(A.L.indexOf('عمولة تحويل')<0)throw new Error('the manual profit row is missing from يومي');
+      // (ب) ربح يدوي بس: 2,900 / 200 / 2,700
+      put(false,true);var B=read();
+      chk('manual only',B,2900,200,2700,0);
+      // (ج) مؤرشف بس: 2,840 / 280 / 2,560
+      put(true,false);var C=read();
+      chk('archived only',C,2840,280,2560,80);
+      // (د) ولا حاجة: 2,840 / 200 / 2,640
+      put(false,false);var D=read();
+      chk('plain',D,2840,200,2640,0);
       }finally{
         var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
       }
