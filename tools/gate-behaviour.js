@@ -3132,6 +3132,40 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(e2&&getComputedStyle(e2).display!='none')throw new Error('the card did not close');
       cur=0;tab='cust';render();
     });
+    await step('v117-session-multi',async function(){
+      // v117: جلسة واحدة فيها 4 أوامر مختلفة — كلهم لازم يتنفذوا ويظهروا في القايمة، وكل واحد ليه تراجع
+      var k=dkey(Date.now());
+      var d0=daySum(k),x0=S.exp.reduce(function(a,e){return a+e.a},0);
+      var t0=(S.profit.e||[]).filter(function(x){return x.k=='took'&&!x.arch}).reduce(function(a,x){return a+x.a},0);
+      var c0=cashNow();
+      var items=vSessionRun('ضيفت 10 جنيه ربح عمرو، ضيفت 10 جنيه ربح مصطفى، خصم من الأرباح 20، خصم من المصروفات العامة 150');
+      try{
+        if(items.length!==4)throw new Error('split gave '+items.length+' commands instead of 4');
+        items.forEach(function(it,i){if(!it.ok)throw new Error('command '+(i+1)+' did not run: '+(it.why||'')+' ['+(it.raw||'')+']')});
+        if(items[0].kind!=='ربح'||items[1].kind!=='ربح')throw new Error('the two profit commands were not read as profit');
+        if(items[2].kind!=='خصم من الأرباح')throw new Error('the deduction was not read as خصم من الأرباح');
+        if(items[3].kind!=='مصروفات عامة')throw new Error('the expense was not read as مصروفات عامة');
+        var d1=daySum(k),x1=S.exp.reduce(function(a,e){return a+e.a},0);
+        var t1=(S.profit.e||[]).filter(function(x){return x.k=='took'&&!x.arch}).reduce(function(a,x){return a+x.a},0);
+        if(r2(d1-d0)!==20)throw new Error('named profits: day total moved by '+(d1-d0)+' instead of 20');
+        if(r2(t1-t0)!==20)throw new Error('deduction: خصم من الأرباح moved by '+(t1-t0)+' instead of 20');
+        if(r2(x1-x0)!==150)throw new Error('general expense: expenses moved by '+(x1-x0)+' instead of 150');
+        if(r2(cashNow()-c0)!==-150)throw new Error('general expense must hit cash only: cash moved '+(cashNow()-c0));
+        vSessionSheet();
+        var btns=document.querySelectorAll('[data-a=vundo]');
+        if(btns.length!==4)throw new Error('the list shows '+btns.length+' undo buttons instead of 4');
+        if((document.getElementById('sheet').textContent||'').indexOf('اتنفّذ 4 من 4')<0)throw new Error('the executed count is missing from the list');
+        if(!vSessionUndo(0))throw new Error('undo failed on the first profit line');
+        if(r2(daySum(k)-d0)!==10)throw new Error('after undo the day total should be 10, it is '+(daySum(k)-d0));
+        vSessionSheet();
+        if(document.querySelectorAll('[data-a=vundo]').length!==3)throw new Error('after undo the list should show 3 undo buttons');
+      } finally {
+        items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)});
+        document.getElementById('sheet').innerHTML='';render();
+      }
+      if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
+      if(r2(S.exp.reduce(function(a,e){return a+e.a},0))!==r2(x0))throw new Error('the expenses total did not return after cleanup');
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

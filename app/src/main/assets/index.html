@@ -629,7 +629,10 @@ if(a=='linearchq'){var lq=S.lines.find(function(x){return x.id==+t.dataset.id});
 if(a=='padkey'){padKey(t.dataset.k);return}
 if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null}pendingAnim='back';render();return}
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
-if(a=='padsave'){padSave();return}if(a=='archpick'&&c)archPicker(c);if(a=='flt')filterSheet();
+if(a=='padsave'){padSave();return}
+  if(a=='vsess'){VSESS.open=true;vSessionSheet();return}
+  if(a=='vrun'){var _ve=document.getElementById('vstext');vSessionRun(_ve?_ve.value:(VSESS.text||''));vSessionSheet();return}
+  if(a=='vundo'){if(vSessionUndo(+t.dataset.v))toast('اتشال');vSessionSheet();return}if(a=='archpick'&&c)archPicker(c);if(a=='flt')filterSheet();
 if(a=='linearch'){lineArch=true;pendingAnim='fwd';render()}
 if(a=='linearchback'){lineArch=false;pendingAnim='back';render()}
 if(a=='linerestoreall'){okL='استرجاع الكل';sheet('استرجاع كل الخطوط','<p>كل خطوط الأرشيف هترجع للخطوط تاني.</p>',function(){S.lines.forEach(function(l){if(l.arch){l.arch=false;delete l.archUsed;delete l.archBal;delete l.archMk;delete l.archAt}});lineArch=false;pendingAnim='back'})}
@@ -1070,6 +1073,119 @@ function sScoreRec(rec,q){
 function sRecProfit(x){return {name:String(x.d||''),cat:catOf(x),note:String(x.d||''),num:'',amount:x.a,t:x.t,dateLabel:''}}
 function sRecCust(c){return {name:String(c.n||''),cat:'',note:'',num:String(c.p||''),amount:0,t:0,dateLabel:''}}
 
+/* ===== v117: جلسة أوامر — نص واحد للجلسة كلها، تقسيم لأوامر، تنفيذ، قايمة + تراجع =====
+   القاعدة: مفيش تنفيذ ولا قرار ولا رسالة خطأ قبل ما الجلسة تخلص وتتحوّل نص مرة واحدة.
+   vSplitCmds و vParse1 و vApply بيشتغلوا على النص النهائي بس. */
+var VMIN=10,VMAX=60;
+var VN1={'صفر':0,'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'تنين':2,'تلاته':3,'ثلاثه':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'تمانيه':8,'تسعه':9,'عشره':10};
+var VN2={'حداشر':11,'اتناشر':12,'تلاتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19};
+var VN10={'عشرين':20,'تلاتين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'تسعين':90};
+var VN100={'ميه':100,'مايه':100,'ميتين':200,'متين':200,'تلتميه':300,'تلاتميه':300,'ربعميه':400,'خمسميه':500,'ستميه':600,'سبعميه':700,'تمانميه':800,'تسعميه':900};
+function vNumOf(toks){
+ toks=toks.map(function(t){return String(t).replace(/^و(?=[\u0600-\u06FF0-9])/,'')});
+ var total=0,cur=0,seen=false;
+ for(var i=0;i<toks.length;i++){var t=toks[i];
+  if(VN100[t]!=null){cur+=VN100[t];seen=true}
+  else if(t=='الف'||t=='الفين'){total+=(cur||1)*1000*(t=='الفين'?2:1);cur=0;seen=true}
+  else if(VN2[t]!=null){cur+=VN2[t];seen=true}
+  else if(VN10[t]!=null){cur+=VN10[t];seen=true}
+  else if(VN1[t]!=null){cur+=VN1[t];seen=true}
+  else if(/^[0-9]+(\.[0-9]+)?$/.test(t)){cur+=parseFloat(t);seen=true}
+  else if(seen)break;
+ }
+ return seen?(total+cur):null}
+var VVERB='(?:^|\\s)(ضيف|ضيفت|اضيف|اضف|اضفت|ضفت|زود|زودت|خصم|خصمت|نقص|اطرح|سجل|سجلت|حصلت|قبضت|استلمت|مصروف|صرفت|اشتريت|دفعت)(?=\\s|$)';
+function vSplitCmds(text){
+ var out=[];
+ String(text||'').replace(/\r/g,'').split(/[\n؛;.،]+/).forEach(function(p){
+  p=String(p||'').trim();if(!p)return;
+  var idxs=[],re=new RegExp(VVERB,'g'),m;
+  while((m=re.exec(p))!==null){var at=m.index+(/^\s/.test(m[0])?1:0);idxs.push(at);if(re.lastIndex<=at)re.lastIndex=at+1}
+  if(idxs.length>1){for(var i=0;i<idxs.length;i++)out.push(p.slice(idxs[i],i+1<idxs.length?idxs[i+1]:undefined))}
+  else out.push(p);
+ });
+ return out.map(function(x){return x.trim()}).filter(function(x){return x.length>1})}
+var VSTOP={'جنيه':1,'جنية':1,'ج':1,'من':1,'في':1,'علي':1,'الي':1,'عن':1,'ربح':1,'خصم':1,'مصروف':1,'مصاريف':1,'مصروفات':1,'عامه':1,'عام':1,'الارباح':1,'ارباح':1,'النهارده':1,'امبارح':1,'كمان':1,'تاني':1,'كان':1,'بقى':1,'ده':1,'دي':1,'بس':1,'و':1,'ثم':1,'يعني':1};
+function vParse1(seg){
+ var raw=String(seg||'').trim(),n=sNorm(raw);
+ var toks=n.split(/\s+/).filter(Boolean);
+ var amount=null;
+ for(var i=0;i<toks.length;i++){var v=vNumOf(toks.slice(i));if(v!=null&&v>0){amount=v;break}}
+ var has=function(re){return re.test(n)};
+ var intent='unknown';
+ if(has(/مصروف(ات)?\s*عام|مصاريف\s*عام|عامه/))intent='exp_general';
+ else if(has(/خصم|خصمت|نقص|اطرح|طرح|شيل/)&&has(/ربح|الارباح/))intent='profit_minus';
+ else if(has(/ربح|كسبت|ضيف|ضفت|اضف|اضفت|زود|زودت/))intent='profit';
+ else if(has(/مصروف|صرفت|مصاريف|اشتريت|دفعت/))intent='expense';
+ else if(has(/حصلت|قبضت|استلمت/))intent='collect';
+ var name=null;
+ for(var k=0;k<toks.length;k++){
+  var t=toks[k].replace(/^و(?=[\u0600-\u06FF])/,'').replace(/^ل(?=[\u0600-\u06FF]{2,})/,'');
+  if(t.length<2)continue;
+  if(VSTOP[t])continue;
+  if(/^[0-9]/.test(t))continue;
+  if(vNumOf([t])!=null)continue;
+  name=t;break;
+ }
+ var cat=null;
+ var PAD=(typeof PAD_CATS!=='undefined'&&PAD_CATS)?PAD_CATS:[];
+ for(var c=0;c<PAD.length;c++){if(n.indexOf(sNorm(PAD[c]))>-1){cat=PAD[c];break}}
+ return {intent:intent,amount:amount,name:name,cat:cat,raw:raw}}
+function vApply(c){
+ var now=Date.now(),k=dkey(now),a=r2(c.amount||0);
+ if(!(a>0))return {ok:false,why:'المبلغ مش واضح'};
+ if(c.intent=='profit'){
+  var r=dayGet(k),id=newId(r.items);
+  r.items.push({id:id,n:(c.name||'ربح'),a:a,t:now});
+  daySync(k);save();
+  return {ok:true,kind:'ربح',label:'ربح '+f(a)+(c.name?' · '+c.name:''),undo:{type:'day',day:k,id:id}}}
+ if(c.intent=='profit_minus'){
+  if(!S.profit)S.profit={id:'P',n:'الأرباح',p:'تسجيل يدوي',e:[]};
+  var id2=newId(S.profit.e);
+  S.profit.e.unshift({id:id2,k:'took',a:a,d:'خصم من الأرباح (صوت)',cat:c.cat||'حر',t:now,src:'voice'});
+  S.profit.e.sort(function(x,y){return y.t-x.t});save();
+  return {ok:true,kind:'خصم من الأرباح',label:'خصم من الأرباح '+f(a),undo:{type:'profit',id:id2}}}
+ if(c.intent=='exp_general'||c.intent=='expense'){
+  var id3=newId(S.exp);
+  S.exp.push({id:id3,n:(c.name||(c.intent=='exp_general'?'مصروف عام':'مصروف')),a:a,t:now,cat:c.cat||'حر',src:'voice'});
+  save();
+  return {ok:true,kind:'مصروفات عامة',label:'مصروفات عامة '+f(a),undo:{type:'exp',id:id3}}}
+ return {ok:false,why:'مش فاهم ده'}}
+function vUndoApply(u){
+ if(!u)return false;
+ if(u.type=='day'){var r=dayGet(u.day),i=-1;for(var q=0;q<r.items.length;q++){if(r.items[q].id==u.id){i=q;break}}if(i<0)return false;r.items.splice(i,1);daySync(u.day);save();return true}
+ if(u.type=='profit'){var e=S.profit.e||[],j=-1;for(var z=0;z<e.length;z++){if(e[z].id==u.id){j=z;break}}if(j<0)return false;e.splice(j,1);save();return true}
+ if(u.type=='exp'){var x=-1;for(var y=0;y<S.exp.length;y++){if(S.exp[y].id==u.id){x=y;break}}if(x<0)return false;S.exp.splice(x,1);save();return true}
+ return false}
+var VSESS={open:false,text:'',items:[],at:0};
+function vSessionUndo(i){var it=VSESS.items[i];if(!it||!it.undo||it.undone)return false;if(!vUndoApply(it.undo))return false;it.undone=true;return true}
+function vSessionRun(text){
+ var segs=vSplitCmds(text),items=[];
+ segs.forEach(function(sg){
+  var c=vParse1(sg);
+  if(c.intent=='collect'){items.push({ok:false,raw:sg,why:'التحصيل من عميل لسه باليد'});return}
+  if(!c.amount){items.push({ok:false,raw:sg,why:'المبلغ مش واضح'});return}
+  if(c.intent=='unknown'){items.push({ok:false,raw:sg,why:'مش فاهم ده'});return}
+  var r=vApply(c);
+  items.push({ok:!!r.ok,raw:sg,label:r.label,kind:r.kind,amount:c.amount,name:c.name,undo:r.undo,why:r.why,at:Date.now()});
+ });
+ VSESS={open:true,text:String(text||''),items:items,at:Date.now()};
+ return items}
+function vSessionSheet(){
+ var done=VSESS.items.filter(function(x){return x.ok}).length;
+ var rows=VSESS.items.map(function(it,i){
+  var lab=it.ok?('<b>'+esc(it.label||'')+'</b><div class="sub">'+esc(it.raw||'')+'</div>'):('<b style="color:#b00020">'+esc(it.why||'مش فاهم ده')+'</b><div class="sub">'+esc(it.raw||'')+'</div>');
+  var btn=it.ok?(it.undone?'<span class="sub">اتشال</span>':'<button type="button" class="ghost" data-a="vundo" data-v="'+i+'" style="padding:8px 14px;flex:none">تراجع</button>'):'';
+  return '<div class="row" style="border-bottom:1px solid var(--line);padding:10px 0"><span style="flex:1;min-width:0;text-align:right">'+lab+'</span>'+btn+'</div>'}).join('');
+ var head=VSESS.items.length?('<div class="sub" style="margin:10px 2px;font-weight:700">اتنفّذ '+done+' من '+VSESS.items.length+'</div>'):'';
+ $('#sheet').innerHTML='<div class="sheet"><div class="card" style="width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">'
+  +'<div class="row" style="margin-bottom:8px"><b style="color:var(--sky);font-size:18px">جلسة أوامر</b><button type="button" class="ghost" data-a="sheetclose" aria-label="إغلاق" style="border:0;padding:6px">×</button></div>'
+  +'<div class="sub" style="margin-bottom:8px">اكتب أو الصق كل اللي هتقوله مرة واحدة — أمر واحد أو كذا أمر. مفيش تنفيذ قبل ما تدوس «نفّذ».</div>'
+  +'<textarea id="vstext" rows="4" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:right">'+esc(VSESS.text||'')+'</textarea>'
+  +'<button type="button" class="ok" data-a="vrun" style="width:100%;margin-top:10px;padding:12px">نفّذ</button>'
+  +head+rows
+  +'</div></div>'}
+
 function pMatch(x,q){return !!sScoreRec(sRecProfit(x),sParse(q))}
 var DEF_CATS=['تسييل','شحن باقات'];
 var PAD_CATS=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر'];
@@ -1260,6 +1376,7 @@ function pMoreView(){
  var archN=(S.profit.e||[]).filter(function(x){return !!x.arch}).length;
  var row=function(ic,t,sub,act,v){return "<button "+(act?("data-a='"+act+"'"+(v?" data-v='"+v+"'":'')):'')+" style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin:0 0 10px;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+ic+"</span><span style='flex:1;min-width:0'><b>"+t+"</b><div class='sub'>"+sub+"</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"};
  return pBackBar('الأرباح · المزيد','من هنا كل حاجة غير ملخص اليوم')
+  +row(IC.box,'جلسة أوامر','اكتب أو الصق أوامرك مرة واحدة','vsess','')
   +row(IC.box,'الأرشيف',(archN?archN+' حركة مؤرشفة':'مفيش أرشيف'),'psub','arch')
   +row(IC.dn,'المصروفات','كل مصروف بصنفه وفترة','psub','expcats')
   +row(IC.cal,'شهور','إجمالي كل شهر وصافي كل شهر','psub','months')
