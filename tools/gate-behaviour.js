@@ -185,9 +185,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('home-nav-four',async function(){
       tab='home';cur=0;curE=0;menuOpen=false;render();
       var btns=[].map.call(document.querySelectorAll('#nav button'),function(b){return b.getAttribute('data-t')||(b.hasAttribute('data-mn2')?'more':null)});
-      if(btns.join(',')!=='home,cust,lines,more')throw new Error('nav order is wrong: '+btns.join(','));
+      if(btns.join(',')!=='home,cust,lines,day,more')throw new Error('nav order is wrong: '+btns.join(','));
       var t=document.getElementById('nav').textContent||'';
-      ['الرئيسية','عملاء','الخطوط','المزيد'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('nav label missing: '+l)});
+      ['الرئيسية','عملاء','الخطوط','يومي','المزيد'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('nav label missing: '+l)});
       var h=document.querySelector('#nav [data-t=home]');
       if(!h)throw new Error('no الرئيسية button');
       if(h.querySelectorAll('svg').length!==1)throw new Error('الرئيسية has no icon');
@@ -1678,6 +1678,57 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
       if(monthInc(l)!==700)throw new Error('monthly usage after moving it back: '+monthInc(l));
       S.lines=JSON.parse(bak);save();flushSave();render();
+    });
+    await step('v110-daily-page-reconciles',async function(){
+      // v110: صفحة «يومي» — كل رقم فيها لازم يطابق الشاشة اللي بتملكه
+      var bak=JSON.stringify({days:S.days,profit:S.profit});
+      try{
+      var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      var yk=dkey(at(9,0)-86400000);
+      S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:1500,t:at(12,20)},{id:2,n:'اسماعيل',a:1340,t:at(13,5)}]};
+      S.days[yk]={items:[{id:9,n:'حسن',a:700,t:at(9,0)-86400000}]};
+      S.profit.e=[{id:1,k:'gave',a:2840,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:dayStamp(k),day:k},
+                  {id:5,k:'gave',a:700,d:'ربح يوم '+dayLabel(yk),cat:'ربح اليوم',t:dayStamp(yk),day:yk},
+                  {id:6,k:'gave',a:60,d:'عمولة تحويل',cat:'عمولات',t:at(15,10)},
+                  {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)},
+                  {id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true},
+                  {id:4,k:'took',a:305,d:'تسييل قديم',cat:'تسييل',t:at(2,0)-86400000}];
+      var txt=function(id){var e=document.getElementById(id);return e?e.textContent:''};
+      var gave=daySum(k),took=280,arch=80,net=gave-took;
+      tab='day';cur=0;curE=0;render();
+      if(txt('dayGave').indexOf(pNum(gave))<0)throw new Error('ربح اليوم on يومي is wrong: expected '+pNum(gave)+' got '+txt('dayGave'));
+      if(txt('dayTook').indexOf(pNum(took))<0)throw new Error('خصم اليوم on يومي is wrong: expected '+pNum(took)+' got '+txt('dayTook'));
+      if(txt('dayArch').indexOf(f(arch))<0)throw new Error('the «منه مؤرشف» line is wrong: expected '+f(arch)+' got '+txt('dayArch'));
+      if(txt('dayNet').indexOf(pNum(net))<0)throw new Error('صافي النهاردة is wrong: expected '+pNum(net)+' got '+txt('dayNet'));
+      // 1) كشف اليوم لنفس اليوم لازم يقول نفس الثلاثة أرقام
+      pStat=k;pStatFrom='';view='act';cur='P';tab='profit';render();
+      var st=document.getElementById('app').textContent||'';
+      if(st.indexOf(f(net))<0)throw new Error('كشف اليوم disagrees on صافي اليوم: expected '+f(net));
+      if(st.indexOf(f(gave))<0)throw new Error('كشف اليوم disagrees on ربح اليوم: expected '+f(gave));
+      if(st.indexOf(pNum(-took))<0)throw new Error('كشف اليوم disagrees on الخصم من الربح: expected '+pNum(-took));
+      // 2) كارت «ربح اليوم» في الأرباح — سلوك قائم، لازم يفضل سطور اليوم
+      pStat=null;pStatFrom='';pSub='';view='act';tab='profit';render();
+      if((document.getElementById('app').textContent||'').indexOf(pNum(daySum(k)))<0)throw new Error('the ربح اليوم card no longer shows the day lines total');
+      // 3) شاشة الشهور لنفس الشهر — الشهر لحد النهاردة لازم يطابقها
+      pSub='';cur=0;tab='day';render();
+      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
+      var mVal=digits(txt('dayMonth'));
+      pSub='months';tab='profit';view='act';cur='P';render();
+      var mo=document.getElementById('app').textContent||'';
+      if(!mVal)throw new Error('الشهر لحد النهاردة is empty');
+      if(digits(mo).indexOf(mVal)<0)throw new Error('the months screen disagrees on الشهر لحد النهاردة: يومي says '+mVal);
+      pSub='';cur=0;tab='day';render();
+      // 4) السطور والبنود
+      var L=txt('dayList');
+      ['ابراهيم','اسماعيل','حنفي','باقة محمد عرفه'].forEach(function(n){if(L.indexOf(n)<0)throw new Error('a row is missing from يومي: '+n)});
+      if(L.indexOf('شحن باقات')<0)throw new Error('the بند is not shown on a discount row');
+      if(L.indexOf('عمولة تحويل')>=0)throw new Error('a manual profit entry leaked into the day list');
+      if(L.indexOf('حسن')>=0||L.indexOf('تسييل قديم')>=0)throw new Error('a row from another day leaked into يومي');
+      if(L.indexOf('ربح يوم')>=0)throw new Error('the day-synced ledger row is listed twice');
+      if(!document.querySelector("[data-a=daygave]")||!document.querySelector("[data-a=daytook]"))throw new Error('the + ربح / + مصروف buttons are missing');
+      }finally{
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;pStat=null;pStatFrom='';pSub='';view='act';tab='home';save();flushSave();render();
+      }
     });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
