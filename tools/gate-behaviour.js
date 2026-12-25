@@ -2209,6 +2209,68 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         vPending=null;vMode='search';pSub='';tab='home';cur=0;save();flushSave();render();
       }
     });
+    await step('v113-listen-overlay-and-retry',async function(){
+      // v113: ضغط ← شريط استماع ← فشل فوري 11 ← إعادة محاولة صامتة على النت ← استماع حقيقي ← تنفيذ
+      var bak=JSON.stringify({profit:S.profit,cust:S.cust,vlog:S.vlog});
+      var oldA=window.Android;
+      try{
+      S.profit.e=[];S.cust=[{id:1,n:'عمرو',e:[]}];S.vlog=[];vMode='command';
+      var calls=[];
+      window.Android={
+        probe:function(){setTimeout(function(){window.__voiceSupport(JSON.stringify({available:true,onDevice:true,ar:false,android:37}))},10)},
+        listen:function(onDev){calls.push(!!onDev)},
+        stopListening:function(){},openSpeechSettings:function(){window.__opened=1}
+      };
+      // ضغط المايك
+      voiceStart('command');
+      await new Promise(function(r){setTimeout(r,60)});
+      var ov=document.getElementById('vov');
+      if(!ov)throw new Error('no listening overlay appeared');
+      if(ov.textContent.indexOf('بيسمع')<0)throw new Error('the overlay does not say it is listening');
+      if(ov.textContent.indexOf('بالنت')<0)throw new Error('the mode indicator does not say «بالنت» when ar is not on-device');
+      if(calls.length!==1||calls[0]!==false)throw new Error('it did not use the network engine when ar is not installed on-device');
+      // مفيش رسالة خطأ قبل onError
+      if(ov.textContent.indexOf('مش سامع')>=0)throw new Error('an error was shown before onError');
+      // فشل فوري 11 → إعادة محاولة صامتة على النت
+      window.__voiceEvent(JSON.stringify({ev:'error',error:11}));
+      await new Promise(function(r){setTimeout(r,320)});
+      if(calls.length!==2)throw new Error('the instant failure did not trigger exactly one silent retry (calls='+calls.length+')');
+      if(document.getElementById('vovErr').style.display==='block')throw new Error('the first failure was shown to the user instead of retrying silently');
+      // استماع حقيقي بعد المحاولة
+      window.__voiceEvent(JSON.stringify({ev:'ready',onDevice:false}));
+      window.__voiceEvent(JSON.stringify({ev:'begin'}));
+      window.__voiceEvent(JSON.stringify({ev:'rms',rms:6}));
+      window.__voiceEvent(JSON.stringify({ev:'end'}));
+      var st=document.getElementById('vovState').textContent||'';
+      if(st.indexOf('خلص')<0)throw new Error('the state text does not follow the real callbacks: '+st);
+      // نتيجة → تنفيذ + الشريط بيتقفل
+      window.__voiceResult(JSON.stringify({ok:true,text:'عشرة جنيه ربح عمرو',onDevice:false,android:37}));
+      if(document.getElementById('vov'))throw new Error('the overlay stayed open after the result (open='+vState.open+' rows='+S.profit.e.length+')');
+      if(S.profit.e.length!==1||S.profit.e[0].a!==10)throw new Error('the command after retry was not executed');
+      // فشل متكرر → رسالة الكود الحقيقي + زرار جرّب تاني + زرار الإعدادات
+      vStartListen('command');
+      await new Promise(function(r){setTimeout(r,60)});
+      window.__voiceEvent(JSON.stringify({ev:'error',error:11}));
+      await new Promise(function(r){setTimeout(r,320)});
+      window.__voiceEvent(JSON.stringify({ev:'error',error:11}));
+      var msg=document.getElementById('vovErr').textContent||'';
+      if(msg.indexOf('قطعت الاتصال')<0)throw new Error('the error message is not the real one for code 11: '+msg);
+      if(document.getElementById('vovActs').style.display!=='flex')throw new Error('no retry/settings actions after the final failure');
+      if(document.getElementById('vovSettings').style.display!=='block')throw new Error('no «نزّل العربي» button for code 11');
+      vCloseOverlay();
+      // إلغاء بيسد من غير أي تنفيذ
+      var n0=S.profit.e.length;vStartListen('command');
+      await new Promise(function(r){setTimeout(r,60)});
+      document.getElementById('vovCancel').click();
+      if(document.getElementById('vov'))throw new Error('cancel did not close the overlay');
+      if(S.profit.e.length!==n0)throw new Error('cancel executed something');
+      // كل الأكواد 1..13 ليها رسالة عربية مش عامة
+      for(var c2=1;c2<=13;c2++){if(!VERR[c2]||VERR[c2].length<6)throw new Error('code '+c2+' has no real Arabic message')}
+      }finally{
+        var sv=JSON.parse(bak);S.profit=sv.profit;S.cust=sv.cust;S.vlog=sv.vlog;
+        window.Android=oldA;vCloseOverlay();vMode='search';tab='home';cur=0;save();flushSave();render();
+      }
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});

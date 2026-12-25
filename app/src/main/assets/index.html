@@ -1197,8 +1197,81 @@ function vMicMount(){
  document.body.appendChild(b);
 }
 function voiceSupported(){try{if(window.Android&&window.Android.speechSupport)return JSON.parse(window.Android.speechSupport())}catch(e){}return {available:false,onDevice:false,android:0}}
+
+/* ===== v113: شريط الاستماع + حالات حقيقية + رجوع تلقائي للنت + رسائل أكواد ===== */
+var VERR={1:'انتهت مهلة الشبكة',2:'مشكلة في الشبكة',3:'مشكلة في المايك',4:'خطأ من خدمة الكلام',5:'خطأ في التطبيق',
+ 6:'مسمعتش حاجة',7:'مش فاهم الكلام',8:'المحرك مشغول',9:'إذن المايك مرفوض',10:'طلبات كتير، استنى شوية',
+ 11:'خدمة الكلام قطعت الاتصال',12:'اللغة مش مدعومة',13:'موديل اللغة مش متنزّل'};
+var vState={open:false,mode:'net',state:'',t0:0,timer:null,rms:0,bars:[],retried:false,mode2:'command'};
+function vModeTxt(){return vState.mode==='device'?'على الجهاز':'بالنت'}
+function vOverlay(){
+ var el=document.getElementById('vov');
+ if(!el){el=document.createElement('div');el.id='vov';document.body.appendChild(el)}
+ el.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(6,18,34,.55);display:flex;align-items:flex-end;justify-content:center;touch-action:none';
+ el.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));font-family:inherit">'
+  +'<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;color:var(--sky);font-size:17px">بيسمع…</b><span id="vovMode" class="tag">'+vModeTxt()+'</span><span id="vovSec" class="sub">0 ث</span></div>'
+  +'<div id="vovWave" style="display:flex;align-items:flex-end;gap:3px;height:56px;margin:14px 0 6px"></div>'
+  +'<div id="vovState" class="sub" style="text-align:center;font-weight:700;margin-bottom:12px">جاهز…</div>'
+  +'<div style="display:flex;gap:8px"><button type="button" id="vovStop" style="flex:1;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:800;background:var(--sky);color:#fff">إيقاف وإرسال</button>'
+  +'<button type="button" id="vovCancel" style="flex:1;border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;font-weight:800;background:var(--card);color:var(--ink)">إلغاء</button></div>'
+  +'<div id="vovErr" class="sub" style="margin-top:10px;color:var(--bad);display:none"></div>'
+  +'<div id="vovActs" style="display:none;gap:8px;margin-top:10px"><button type="button" id="vovRetry" style="flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;background:var(--sky);color:#fff">جرّب تاني</button>'
+  +'<button type="button" id="vovSettings" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-weight:800;background:var(--card);color:var(--sky)">نزّل العربي</button></div></div>';
+ var w=document.getElementById('vovWave');
+ for(var i=0;i<22;i++){var b=document.createElement('div');b.style.cssText='flex:1;background:var(--sky);border-radius:3px;height:6px;opacity:.55';w.appendChild(b)}
+ document.getElementById('vovStop').onclick=function(){try{window.Android.stopListening()}catch(e){};vSetState('خلص — بجمع النتيجة…')};
+ document.getElementById('vovCancel').onclick=function(){vCloseOverlay();try{window.Android.stopListening()}catch(e){}};
+ document.getElementById('vovRetry').onclick=function(){vStartListen(vState.mode2)};
+ document.getElementById('vovSettings').onclick=function(){try{if(window.Android&&window.Android.openSpeechSettings)window.Android.openSpeechSettings();else toast('إعدادات جوجل › البحث والتحدث › التحميل دون اتصال',8000)}catch(e){}};
+ vState.open=true;vState.t0=Date.now();vState.retried=false;
+ clearInterval(vState.timer);
+ vState.timer=setInterval(function(){var s2=Math.floor((Date.now()-vState.t0)/1000);var e=document.getElementById('vovSec');if(e)e.textContent=s2+' ث'},500);
+}
+function vSetState(txt){var e=document.getElementById('vovState');if(e)e.textContent=txt}
+function vSetMode(){var e=document.getElementById('vovMode');if(e)e.textContent=vModeTxt()}
+function vWave(rms){var w=document.getElementById('vovWave');if(!w)return;
+ var lvl=Math.max(0,Math.min(1,(rms+2)/12));
+ var bars=w.children;for(var i=0;i<bars.length;i++){var h=6+Math.round(lvl*46*Math.abs(Math.sin((Date.now()/120)+(i*0.7))));bars[i].style.height=h+'px'}}
+function vCloseOverlay(){var el=document.getElementById('vov');if(el)el.remove();clearInterval(vState.timer);vState.open=false}
+function vShowErr(code){
+ var msg=VERR[code]||('خطأ '+code);
+ var e=document.getElementById('vovErr');if(e){e.style.display='block';e.textContent=msg+' (كود '+code+')'}
+ var acts=document.getElementById('vovActs');if(acts)acts.style.display='flex';
+ var st=document.getElementById('vovState');if(st)st.textContent='ماحصلش استماع';
+ vSetState('ماحصلش استماع');
+ var setb=document.getElementById('vovSettings');if(setb)setb.style.display=(code===11||code===13||code===12)?'block':'none';
+ return msg}
+window.__voiceEvent=function(raw){
+ var e={};try{e=JSON.parse(raw)}catch(x){return}
+ if(e.ev==='ready'){vSetState('جاهز — اتكلم');return}
+ if(e.ev==='begin'){vSetState('بيتكلم…');return}
+ if(e.ev==='rms'){vWave(+e.rms||0);return}
+ if(e.ev==='end'){vSetState('خلص — بجمع النتيجة…');return}
+ if(e.ev==='error'){
+  var code=+e.error||0;
+  // v113: الفشل الفوري (5/8/11) → محاولة واحدة صامتة على المحرك الشبكي
+  if([5,8,11].indexOf(code)>=0&&!vState.retried){vState.retried=true;vState.mode='net';vSetMode();vSetState('بيحاول تاني…');
+   setTimeout(function(){try{window.Android.listen(false)}catch(x){}},250);return}
+  var msg=vShowErr(code);vLog('',null,'فشل: '+msg+' (كود '+code+')');return}
+}
+function vProbe(cb){
+ var done=false;
+ window.__voiceSupport=function(raw){if(done)return;done=true;var o={};try{o=JSON.parse(raw)}catch(e){}cb(o)};
+ try{if(window.Android&&window.Android.probe)window.Android.probe();else{cb({available:false})}}catch(e){cb({available:false})}
+ setTimeout(function(){if(!done){done=true;cb({available:!!(window.Android&&window.Android.listen),onDevice:false,ar:false})}},1300);
+}
+function vStartListen(mode){
+ vState.mode2=mode||'command';
+ vProbe(function(sp){
+  if(!sp.available){toast('مفيش محرك كلام متاح على الجهاز',7000);return}
+  vState.mode=(sp.onDevice&&sp.ar)?'device':'net';
+  vOverlay();vSetMode();vSetState('جاهز…');
+  try{window.Android.listen(vState.mode==='device')}catch(e){vShowErr(5)}
+ });
+}
 var vMode='search';
 function voiceStart(mode){vMode=mode||'search';
+ if(window.Android&&window.Android.listen){vStartListen(mode);return}
  var sp=voiceSupported();
  if(!sp.available){toast('مفيش محرك كلام متاح على الجهاز — جرّب تكتب باليد',7000);return}
  if(!(window.Android&&window.Android.listen)){toast('التسجيل شغال جوه التطبيق بس',5000);return}
@@ -1206,13 +1279,14 @@ function voiceStart(mode){vMode=mode||'search';
  try{window.Android.listen(!!sp.onDevice)}catch(e){toast('تعذّر تشغيل المايك',5000)}}
 setTimeout(function(){try{vMicMount()}catch(e){}},800);
 window.__voiceResult=function(raw){
+ if(typeof vState!=='undefined'&&vState.open)vCloseOverlay();
  var r={};try{r=JSON.parse(raw)}catch(e){return}
  if(!r.ok){var msg=(r.error===-2)?'المايك مش مسموح بيه':'مش سمعت كلام واضح ('+(r.error)+')';toast(msg,6000);vLog('',null,'فشل: '+msg);return}
  var text=String(r.text||'').trim();
  if(!text){toast('مفيش كلام اتسمع',5000);vLog('',null,'مفيش نص');return}
  if(vMode==='search'){pQ=text;tab='profit';view='act';pSub='';pStat=null;pDay=null;cur='P';render();toast('بحث: '+text,4000);vLog(text,{intent:'search'},'بحث');return}
  if(vMode==='measure'){if(!VRES)vMeasReset();var ix=window.__vMeasIdx||0;
-  VRES[ix]={i:ix,s:VSENT[ix].s,kind:VSENT[ix].t,text:text,onDevice:!!r.onDevice,android:r.android||0,err:''};
+  VRES[ix]={i:ix,s:VSENT[ix].s,kind:VSENT[ix].t,text:text,onDevice:!!r.onDevice,mode:(r.onDevice?'على الجهاز':'بالنت'),android:r.android||0,err:''};
   pSub='vmeasure';render();toast('اتسجلت ('+(ix+1)+'/'+VSENT.length+')',3000);return}
  vExec(text)}
 function vExec(text){var o=vParse(text);vRun(o,text)}
@@ -1448,7 +1522,7 @@ function pVoiceMeasure(){
  var sp=voiceSupported();
  var rows=VRES.map(function(r){
   var got=r.text?('«'+esc(r.text)+'»'):(r.err?('<span style="color:var(--bad)">'+esc(r.err)+'</span>'):'<span class="sub">لسه</span>');
-  return "<div class='item' style='align-items:flex-start;gap:10px'><div style='flex:1;min-width:0'><b style='font-size:15px'>"+(r.i+1)+'. '+esc(r.s)+"</b><div class='sub'>"+esc(r.kind)+"</div><div class='sub' style='margin-top:2px'>"+got+"</div>"+(r.text?"<div class='sub'>"+(r.onDevice?'on-device':'online')+" · أندرويد "+(r.android||'?')+"</div>":'')+"</div><button data-a='vmeasmic' data-v='"+r.i+"' style='flex:none;border:1px solid var(--sky);background:var(--card);color:var(--sky);border-radius:10px;padding:8px 10px;display:flex;align-items:center'>"+MIC_ICON()+"</button></div>"}).join('');
+  return "<div class='item' style='align-items:flex-start;gap:10px'><div style='flex:1;min-width:0'><b style='font-size:15px'>"+(r.i+1)+'. '+esc(r.s)+"</b><div class='sub'>"+esc(r.kind)+"</div><div class='sub' style='margin-top:2px'>"+got+"</div>"+(r.text?"<div class='sub'>"+(r.mode||(r.onDevice?'على الجهاز':'بالنت'))+" · أندرويد "+(r.android||'?')+"</div>":'')+"</div><button data-a='vmeasmic' data-v='"+r.i+"' style='flex:none;border:1px solid var(--sky);background:var(--card);color:var(--sky);border-radius:10px;padding:8px 10px;display:flex;align-items:center'>"+MIC_ICON()+"</button></div>"}).join('');
  return pBackBar('قياس الكلام','10 جمل · نفس الكلام اللي بتقوله','pback')
   +"<div class='card' style='padding:14px'><div class='row'><b style='color:var(--sky)'>حالة المحرك</b><span class='sub'>"+(sp.available?'متاح':'مش متاح')+" · "+(sp.onDevice?'on-device متاح':'on-device مش متاح')+" · أندرويد "+(sp.android||'?')+"</span></div><div class='sub' style='margin-top:6px'>اقرا الجملة بصوتك، وبعد كل واحدة اضغط المايك. النص اللي رجع بيتحفظ بالحرف — مفيش أي بيانات عملاء حقيقية في الجمل.</div></div>"
   +"<div class='card' style='padding:6px 14px'>"+rows+"</div>"
