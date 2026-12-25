@@ -310,7 +310,11 @@ class MainActivity : Activity() {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-EG")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                // v115: منع القطع المبكر — أقل مدة جلسة ومدد السكوت (توثيق RecognizerIntent)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 if (onDevice) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             }
@@ -348,7 +352,10 @@ class MainActivity : Activity() {
                             .put("android", Build.VERSION.SDK_INT))
                     }
                 }
-                override fun onPartialResults(partialResults: Bundle?) { }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val p = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+                    if (p.isNotBlank()) voiceEvent("partial", JSONObject().put("text", p))
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) { }
             })
             sr?.startListening(it2)
