@@ -1089,6 +1089,9 @@ function pTime(t){var d=new Date(t),h=d.getHours(),m=d.getMinutes(),h12=h%12;if(
 function pNum(v){return '\u202A'+f(v)+'\u202C'}
 function pToday(){return dkey(Date.now())}
 function pTookOn(k){var s=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
+/* v110: إجمالي «الخصم من الربح» لليوم شامل المؤرشف — نفس قاعدة كشف اليوم وصفحة يومي */
+function pTookAll(k){var s=0;(S.profit.e||[]).forEach(function(x){if(x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
+function pTookArch(k){var s=0;(S.profit.e||[]).forEach(function(x){if(x.arch&&x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
 function pDayRows(k){return (S.profit.e||[]).filter(function(x){return dkey(x.t)==k}).sort(function(a,b){return b.t-a.t})}
 function pChev13(){return "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='vertical-align:-1px;opacity:.65'><path d='M9 6l6 6-6 6'/></svg>"}
 function pRowIt(x){var gv=x.k=='gave',nm;
@@ -1097,15 +1100,16 @@ function pRowIt(x){var gv=x.k=='gave',nm;
  if(gv&&x.day)return "<button id='prdayrow' data-a='dayopen' aria-label='سطور اليوم' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+nm+"</b><div class='sub'>"+pTime(x.t)+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='pos'>"+pNum(x.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>";
  return "<div class='item' style='padding:12px 2px'><div><b>"+nm+"</b><div class='sub'>"+((!gv&&x.cat)?"<span class='tag'>"+esc(catOf(x))+"</span> · ":'')+pTime(x.t)+"</div></div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"'>"+pNum(gv?x.a:-x.a)+"</b></div></div>"}
 function pHome(){
- var tk=pToday(),pr=daySum(tk),ex=pTookOn(tk),net=pr-ex,rows=pDayRows(tk);
- var card="<div class='card' style='padding:18px'>"
+ var tk=pToday(),pr=daySum(tk),ex=pTookAll(tk),exA=pTookArch(tk),net=pr-ex,rows=pDayRows(tk);
+ var card="<div class='card' id='pdayCard' style='padding:18px'>"
   +"<div class='row' style='align-items:stretch;gap:0'>"
   +"<button id='prday' data-a='dayopen' aria-label='سطور اليوم' style='flex:1;min-width:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:4px 0;text-align:center'><div class='k'>ربح اليوم<span style='display:inline-block;margin-inline-start:4px;vertical-align:-1px;opacity:.65'>"+pChev13()+"</span></div><div class='pos' style='font-size:26px;font-weight:800;line-height:1.3'>"+pNum(pr)+"</div></button>"
   +"<div style='width:1px;background:var(--line)'></div>"
-  +"<div style='flex:1;text-align:center'><div class='k'>خصم من الربح</div><div class='neg' style='font-size:26px;font-weight:800;line-height:1.3'>"+pNum(ex)+"</div></div>"
+  +"<div style='flex:1;text-align:center'><div class='k'>خصم من الربح</div><div id='pdayTook' class='neg' style='font-size:26px;font-weight:800;line-height:1.3'>"+pNum(ex)+"</div></div>"
   +"</div>"
   +"<div style='height:1px;background:var(--line);margin:14px 0 12px'></div>"
-  +"<div style='text-align:center'><div class='k'>صافي اليوم</div><div class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:40px;font-weight:800;line-height:1.2'>"+pNum(net)+"</div><div class='sub'>ربح اليوم ناقص الخصم من الربح</div></div>"
+  +"<div style='text-align:center'><div class='k'>صافي اليوم</div><div id='pdayNet' class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:40px;font-weight:800;line-height:1.2'>"+pNum(net)+"</div><div class='sub'>ربح اليوم ناقص الخصم من الربح</div></div>"
+  +(exA?"<div id='pdayArch' class='sub' style='text-align:center;margin-top:8px'>منه "+f(exA)+" مؤرشف</div>":"")
   +"</div>";
  var btns="<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0'>"
   +"<button data-a='day' style='background:#e7f5ee;color:var(--ok);border:1px solid #bfe6d2;border-radius:14px;padding:16px;font-weight:800;font-size:17px'>+ ربح</button>"

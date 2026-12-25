@@ -1730,6 +1730,51 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;pStat=null;pStatFrom='';pSub='';view='act';tab='home';save();flushSave();render();
       }
     });
+    await step('v110-one-day-number-on-all-three',async function(){
+      // v110: نفس اليوم لازم يطلع نفس الرقم في ملخص اليوم وكشف اليوم وصفحة يومي
+      var bak=JSON.stringify({days:S.days,profit:S.profit});
+      try{
+      var k=dkey(Date.now()),q=k.split('-'),at=function(h,m){return new Date(+q[0],+q[1]-1,+q[2],h,m,0).getTime()};
+      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
+      var el=function(id){return document.getElementById(id)};
+      var put=function(arch){
+        S.days={};S.days[k]={items:[{id:1,n:'ابراهيم',a:1500,t:at(12,20)},{id:2,n:'اسماعيل',a:1340,t:at(13,5)}]};
+        S.profit.e=[{id:1,k:'gave',a:2840,d:'ربح يوم '+dayLabel(k),cat:'ربح اليوم',t:dayStamp(k),day:k},
+                    {id:2,k:'took',a:200,d:'حنفي',cat:'حر',t:at(18,59)}];
+        if(arch)S.profit.e.push({id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true});
+      };
+      var read=function(){
+        pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
+        var home={took:digits(el('pdayTook').textContent),net:digits(el('pdayNet').textContent),
+                  arch:el('pdayArch')?digits(el('pdayArch').textContent):''};
+        var ht=document.getElementById('app').textContent||'';
+        home.profit=digits((ht.match(/ربح اليوم/)||[''])[0]);
+        pStat=k;pStatFrom='';view='act';cur='P';tab='profit';render();
+        var st=document.getElementById('app').textContent||'';
+        pStat=null;pStatFrom='';pSub='';cur=0;tab='day';render();
+        var day={took:digits(el('dayTook').textContent),net:digits(el('dayNet').textContent),gave:digits(el('dayGave').textContent)};
+        return {home:home,statement:st,day:day};
+      };
+      // (أ) فيه حركة مؤرشفة: الثلاثة لازم يقولوا خصم 280 وصافي 2,560
+      put(true);var A=read();
+      if(A.home.took!=='280')throw new Error('ملخص اليوم says خصم '+A.home.took+' instead of 280');
+      if(A.home.net!=='2560')throw new Error('ملخص اليوم says صافي '+A.home.net+' instead of 2560');
+      if(A.home.arch!=='80')throw new Error('ملخص اليوم does not state the archived part: '+A.home.arch);
+      if(A.day.took!=='280')throw new Error('يومي says خصم '+A.day.took);
+      if(A.day.net!=='2560')throw new Error('يومي says صافي '+A.day.net);
+      if(A.day.gave!=='2840')throw new Error('يومي says ربح '+A.day.gave);
+      if(digits(A.statement).indexOf('2560')<0)throw new Error('كشف اليوم does not say 2,560 for the same day');
+      if(digits(A.statement).indexOf('280')<0)throw new Error('كشف اليوم does not say 280 for the same day');
+      // (ب) من غير مؤرشف: الثلاثة 200 / 2,640 ومفيش سطر «منه مؤرشف»
+      put(false);var B=read();
+      if(B.home.took!=='200'||B.day.took!=='200')throw new Error('without archived rows the discount must be 200: home '+B.home.took+' day '+B.day.took);
+      if(B.home.net!=='2640'||B.day.net!=='2640')throw new Error('without archived rows the net must be 2,640: home '+B.home.net+' day '+B.day.net);
+      if(B.home.arch!=='')throw new Error('the «منه مؤرشف» line shows when nothing is archived');
+      if(digits(B.statement).indexOf('2640')<0)throw new Error('كشف اليوم disagrees without archived rows');
+      }finally{
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
+      }
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});
