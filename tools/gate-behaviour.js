@@ -2071,6 +2071,81 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       await new Promise(function(r){setTimeout(r,0)});
       if(document.body.classList.contains('modal-open'))throw new Error('the background stayed locked after the shape sheet closed');
     });
+    await step('v111-backup-screen',async function(){
+      // v111: شاشة النسخ الاحتياطي — بتشتغل من غير جسر أندرويد، وبتقول حالة درايف بصراحة
+      tab='profit';view='act';pSub='backup';cur='P';pStat=null;pDay=null;pQ='';render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('النسخ الاحتياطي')<0)throw new Error('the backup screen did not render');
+      if(t.indexOf('جوجل درايف')<0)throw new Error('the Drive section is missing');
+      if(t.indexOf('drive.file')<0)throw new Error('the Drive section does not state the scope');
+      if(t.indexOf('مش متصل')<0)throw new Error('Drive must show as not connected');
+      if(!document.querySelector("[data-a='bknow']"))throw new Error('the «نسخة دلوقتي» button is missing');
+      // من غير جسر أندرويد الشاشة مابتقعش
+      var bak=window.Android;try{window.Android=undefined;render();var t2=document.getElementById('app').textContent||'';if(t2.indexOf('النسخ الاحتياطي')<0)throw new Error('the screen broke without the Android bridge')}finally{window.Android=bak}
+      // ولو الجسر رجّع حالة، الأرقام تظهر
+      var bak2=window.Android;
+      try{window.Android={backupInfo:function(){return JSON.stringify({ok:true,lastOk:Date.now()-60000,lastFile:'citycash-20261225-234500.json',lastSize:20480,lastFail:0,lastErr:'',count:3,keep:10,dir:'files/backups',drive:'not_configured'})},backupNow:function(){return '{}'}};
+        render();var t3=document.getElementById('app').textContent||'';
+        if(t3.indexOf('citycash-20261225-234500.json')<0)throw new Error('the last backup file name is not shown');
+        if(t3.indexOf('3 من 10')<0)throw new Error('the retention count is not shown');
+      }finally{window.Android=bak2;pSub='';tab='home';cur=0;save();flushSave();render()}
+    });
+    await step('v111-voice-commands',async function(){
+      // v111: الأوامر الصوتية — نفس محرّك الفهم، مفيش تنفيذ عند الغموض، تراجع، وسجل
+      var bak=JSON.stringify({profit:S.profit,cust:S.cust,lines:S.lines,ops:S.ops,vlog:S.vlog});
+      var oldA=window.Android;
+      try{
+      var n0=new Date(),D=function(h,m){return new Date(n0.getFullYear(),n0.getMonth(),n0.getDate(),h,m,0).getTime()};
+      S.profit.e=[];S.cust=[{id:1,n:'عمرو',e:[]},{id:2,n:'محمد',e:[]}];
+      S.lines=[{id:1,n:'0100',nm:'محمد',b:5000,e:[]},{id:2,n:'0101',nm:'احمد',b:0,e:[]}];
+      S.ops=[];S.vlog=[];
+      window.Android={speechSupport:function(){return JSON.stringify({available:true,onDevice:false,android:33})},listen:function(){},stopListening:function(){}};
+      // 1) أمر ربح بالكلام: بيتنفذ فورًا على نفس مسار الإضافة، ومعلّم src:'voice'
+      var t0=Date.now();vMode='command';
+      window.__voiceResult(JSON.stringify({ok:true,text:'عشرة جنيه ربح عمرو',onDevice:false,android:33}));
+      if(S.profit.e.length!==1)throw new Error('the profit command did not add a row');
+      var row=S.profit.e[0];
+      if(row.k!=='gave'||row.a!==10)throw new Error('wrong row: '+JSON.stringify(row));
+      if(row.src!=='voice')throw new Error('the row is not marked as voice');
+      if(!(row.t>0))throw new Error('the row has no timestamp');
+      if(!document.getElementById('vbar'))throw new Error('no undo bar after executing');
+      // 2) التراجع بيشيل نفس السطر
+      document.getElementById('vundo').click();
+      if(S.profit.e.length!==0)throw new Error('undo did not remove the row');
+      // 3) مبلغ ناقص = مفيش تنفيذ
+      window.__voiceResult(JSON.stringify({ok:true,text:'ربح عمرو',onDevice:false,android:33}));
+      if(S.profit.e.length!==0)throw new Error('a command with no amount was executed');
+      // 4) اسم مش موجود = مفيش تنفيذ (تحصيل)
+      window.__voiceResult(JSON.stringify({ok:true,text:'قبضت ٤٠٠ من حد مش موجود',onDevice:false,android:33}));
+      if((S.cust[0].e||[]).length||(S.cust[1].e||[]).length)throw new Error('a collection with an unknown customer was executed');
+      // 5) تحصيل من عميل موجود
+      window.__voiceResult(JSON.stringify({ok:true,text:'قبضت ٤٠٠ من عمرو',onDevice:false,android:33}));
+      if((S.cust[0].e||[]).length!==1||S.cust[0].e[0].a!==400)throw new Error('the collection did not post to the customer');
+      // 6) تحويل بين خطين
+      window.__voiceResult(JSON.stringify({ok:true,text:'حول ألفين من خط محمد لخط احمد',onDevice:false,android:33}));
+      if(S.lines[0].b!==3000||S.lines[1].b!==2000)throw new Error('the transfer did not move the balances: '+S.lines[0].b+' / '+S.lines[1].b);
+      // 7) تحويل أكبر من رصيد الخط = مفيش تنفيذ
+      var b0=S.lines[0].b;
+      window.__voiceResult(JSON.stringify({ok:true,text:'حول عشر الاف من خط محمد لخط احمد',onDevice:false,android:33}));
+      if(S.lines[0].b!==b0)throw new Error('a transfer above the line balance was executed');
+      // 8) وضع البحث: النص بيروح خانة البحث
+      vMode='search';pQ='';
+      window.__voiceResult(JSON.stringify({ok:true,text:'عمولة تحويل',onDevice:false,android:33}));
+      if(pQ!=='عمولة تحويل')throw new Error('voice search did not fill the search box');
+      // 9) السجل بيسجل اللي اتسمع والنتيجة
+      if(!(S.vlog||[]).length)throw new Error('the voice log is empty');
+      if(!S.vlog[0].heard)throw new Error('the voice log does not keep what was heard');
+      // 10) شاشة القياس
+      vMeasReset();pSub='vmeasure';tab='profit';cur='P';render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('قياس الكلام')<0)throw new Error('the measurement screen did not render');
+      if(t.indexOf('عشرة جنيه ربح عمرو')<0)throw new Error('the measurement sentences are missing');
+      }finally{
+        var sv=JSON.parse(bak);S.profit=sv.profit;S.cust=sv.cust;S.lines=sv.lines;S.ops=sv.ops;S.vlog=sv.vlog;
+        window.Android=oldA;var vb=document.getElementById('vbar');if(vb)vb.remove();
+        vMode='search';pQ='';pSub='';tab='home';cur=0;save();flushSave();render();
+      }
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});

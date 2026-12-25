@@ -5,6 +5,10 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
@@ -25,6 +29,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONException
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -107,10 +112,30 @@ class MainActivity : Activity() {
             prefs.edit().putInt("assetVersion", ASSET_VERSION).apply()
         }
 
+        // v111: نسخة محلية عند فتح التطبيق لو آخر نسخة أقدم من الربع ساعة
+        Thread {
+            try {
+                val last = bkPrefs().getLong("bk_last_ok", 0L)
+                if (System.currentTimeMillis() - last >= BK_EVERY_MS) {
+                    val cur = readState()
+                    if (!cur.isNullOrBlank()) { bkLastTry = System.currentTimeMillis(); writeLocalBackup(cur) }
+                }
+            } catch (e: Exception) { }
+        }.start()
+
         if (savedInstanceState == null) {
             webView.loadUrl("https://$APP_DOMAIN/assets/index.html?v=$ASSET_VERSION")
         } else {
             webView.restoreState(savedInstanceState)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC && srPending) {
+            srPending = false
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted) startListening(srOnDevice) else voiceEmit(JSONObject().put("ok", false).put("error", -2).put("message", "no_permission"))
         }
     }
 
@@ -192,6 +217,119 @@ class MainActivity : Activity() {
 
     private fun stateFile(): File = File(filesDir, STATE_FILE)
 
+    /* ===== v111: النسخ الاحتياطي المحلي التلقائي ===== */
+    private val BK_KEEP = 10
+    private val BK_EVERY_MS = 15L * 60L * 1000L
+    private var bkLastTry = 0L
+    private fun bkPrefs() = getSharedPreferences("cashshop", MODE_PRIVATE)
+    private fun bkDir(): File = File(filesDir, "backups").apply { if (!exists()) mkdirs() }
+    private fun sha256(b: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    /** بيكتب نسخة، بيقراها تاني ويتأكد إنها سليمة، وبيحتفظ بآخر N. بيرجع null لو نجحت. */
+    private fun writeLocalBackup(json: String): String? {
+        val p = bkPrefs()
+        return try {
+            val dir = bkDir()
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            val f = File(dir, "citycash-$stamp.json")
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            val tmp = File(dir, f.name + ".tmp")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(f)) { f.writeBytes(bytes); tmp.delete() }
+            val back = f.readBytes()
+            if (!back.contentEquals(bytes) || sha256(back) != sha256(bytes)) {
+                f.delete()
+                p.edit().putLong("bk_last_fail", System.currentTimeMillis())
+                    .putString("bk_last_err", "الملف اتحفظ بس مراجعة السلامة فشلت").apply()
+                return "verify"
+            }
+            val all = dir.listFiles { fl -> fl.name.startsWith("citycash-") && fl.name.endsWith(".json") }
+                ?.sortedBy { it.name } ?: emptyList()
+            if (all.size > BK_KEEP) all.take(all.size - BK_KEEP).forEach { it.delete() }
+            p.edit().putLong("bk_last_ok", System.currentTimeMillis())
+                .putString("bk_last_file", f.name).putLong("bk_last_size", f.length())
+                .remove("bk_last_err").apply()
+            null
+        } catch (e: Exception) {
+            p.edit().putLong("bk_last_fail", System.currentTimeMillis())
+                .putString("bk_last_err", e.message ?: "خطأ غير معروف").apply()
+            "err"
+        }
+    }
+
+    /* ===== v111: التسجيل الصوتي ===== */
+    private var sr: SpeechRecognizer? = null
+    private var srPending: Boolean = false
+    private var srOnDevice: Boolean = false
+    private fun voiceEmit(json: JSONObject) {
+        val js = "window.__voiceResult&&window.__voiceResult(" + JSONObject.quote(json.toString()) + ")"
+        ui.post { try { webView.evaluateJavascript(js, null) } catch (e: Exception) { } }
+    }
+
+    private fun startListening(onDevice: Boolean) {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            srPending = true; srOnDevice = onDevice
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            return
+        }
+        try {
+            sr?.destroy()
+            sr = SpeechRecognizer.createSpeechRecognizer(this)
+            val it2 = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-EG")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                if (onDevice) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            }
+            sr?.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { }
+                override fun onBeginningOfSpeech() { }
+                override fun onRmsChanged(rmsdB: Float) { }
+                override fun onBufferReceived(buffer: ByteArray?) { }
+                override fun onEndOfSpeech() { }
+                override fun onError(error: Int) {
+                    voiceEmit(JSONObject().put("ok", false).put("error", error)
+                        .put("onDevice", onDevice).put("android", Build.VERSION.SDK_INT))
+                }
+                override fun onResults(results: Bundle?) {
+                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: ArrayList()
+                    voiceEmit(JSONObject().put("ok", true).put("text", list.firstOrNull() ?: "")
+                        .put("alts", JSONArray(list)).put("onDevice", onDevice)
+                        .put("android", Build.VERSION.SDK_INT))
+                }
+                override fun onPartialResults(partialResults: Bundle?) { }
+                override fun onEvent(eventType: Int, params: Bundle?) { }
+            })
+            sr?.startListening(it2)
+        } catch (e: Exception) {
+            voiceEmit(JSONObject().put("ok", false).put("error", -1).put("message", e.message ?: ""))
+        }
+    }
+
+    private fun backupInfoJson(): String {
+        val p = bkPrefs()
+        val dir = bkDir()
+        val files = dir.listFiles { fl -> fl.name.startsWith("citycash-") && fl.name.endsWith(".json") }
+            ?.sortedByDescending { it.name } ?: emptyList()
+        return try {
+            JSONObject()
+                .put("ok", true)
+                .put("lastOk", p.getLong("bk_last_ok", 0L))
+                .put("lastFile", p.getString("bk_last_file", "") ?: "")
+                .put("lastSize", p.getLong("bk_last_size", 0L))
+                .put("lastFail", p.getLong("bk_last_fail", 0L))
+                .put("lastErr", p.getString("bk_last_err", "") ?: "")
+                .put("count", files.size)
+                .put("keep", BK_KEEP)
+                .put("dir", "files/backups")
+                .put("drive", "not_configured")
+                .toString()
+        } catch (e: Exception) { "{\"ok\":false}" }
+    }
+
     private fun readState(): String? = try {
         val file = stateFile()
         if (file.exists()) file.readText(Charsets.UTF_8).takeIf { it.isNotBlank() } else null
@@ -238,7 +376,47 @@ class MainActivity : Activity() {
         fun saveState(json: String?) {
             if (json.isNullOrBlank()) return
             writeState(json)
+            val now = System.currentTimeMillis()
+            if (now - bkLastTry >= BK_EVERY_MS) {
+                bkLastTry = now
+                Thread { writeLocalBackup(json) }.start()
+            }
         }
+
+        /** v111: كلام — بيبدأ التسجيل ويرجّع النص للصفحة عن طريق window.__voiceResult(json). */
+        @JavascriptInterface
+        fun listen(onDevice: Boolean) {
+            ui.post { startListening(onDevice) }
+        }
+
+        /** v111: بيوقف التسجيل من غير نتيجة. */
+        @JavascriptInterface
+        fun stopListening() {
+            ui.post { try { sr?.stopListening() } catch (e: Exception) { } }
+        }
+
+        /** v111: محرك الكلام متاح ولا لأ، واللغة اللي هيستخدمها. */
+        @JavascriptInterface
+        fun speechSupport(): String = try {
+            JSONObject()
+                .put("available", SpeechRecognizer.isRecognitionAvailable(this@MainActivity))
+                .put("onDevice", Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this@MainActivity))
+                .put("android", Build.VERSION.SDK_INT)
+                .toString()
+        } catch (e: Exception) { "{\"available\":false,\"onDevice\":false,\"android\":0}" }
+
+        /** نسخة محلية دلوقتي (من الواجهة) — بترجع حالة النسخ بعد المحاولة. */
+        @JavascriptInterface
+        fun backupNow(json: String?): String {
+            if (json.isNullOrBlank()) return backupInfoJson()
+            bkLastTry = System.currentTimeMillis()
+            writeLocalBackup(json)
+            return backupInfoJson()
+        }
+
+        /** حالة النسخ المحلي (آخر نجاح/فشل، العدد، الاحتفاظ). */
+        @JavascriptInterface
+        fun backupInfo(): String = backupInfoJson()
 
         /** حفظ نسخة احتياطية كملف JSON ومشاركتها (واتساب، Drive، أي مكان). */
         @JavascriptInterface
@@ -538,6 +716,7 @@ class MainActivity : Activity() {
         const val JS_BRIDGE = "Android"
         const val STATE_FILE = "webapp-state.json"
         const val REQ_IMPORT = 4711
+        const val REQ_MIC = 4712
         const val MAX_BACKUP_BYTES = 8 * 1024 * 1024
         const val UPDATE_APK = "cash-shop-update.apk"
         const val BACK_JS =

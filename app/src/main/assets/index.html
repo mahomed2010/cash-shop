@@ -991,7 +991,19 @@ var a=t.dataset.a,c=getC();
 if(a=='back'){perfMark('back');if(cur=='P')tab='home';cur=0;curE=0;selMode=false;sel={};pendingAnim='back';render()}if(a=='vact'){view='act';sel={};render()}if(a=='varch'){perfMark('arch');view='arch';sel={};render()}
 if(a=='psub'){var _v=t.dataset.v||'more';
 if(_v=='expcats'){pSub='';view='pexp';expPCat='';tab='profit';cur='P';pDay=null;pQ='';sel={};selMode=false;render();return}
-pSub=_v;view=(_v=='arch'?'arch':'act');pDay=null;pQ='';sel={};selMode=false;render();return}if(a=='pback'){pSub='';view='act';pDay=null;pQ='';dayInline=false;sel={};selMode=false;render();return}if(a=='pv'){view=t.dataset.v||'act';pDay=null;pQ='';sel={};selMode=false;if(typeof expPCat!=='undefined')expPCat='';render();return}if(a=='pshape'){pShapeSheet();return}
+pSub=_v;view=(_v=='arch'?'arch':'act');pDay=null;pQ='';sel={};selMode=false;render();return}if(a=='pback'){pSub='';view='act';pDay=null;pQ='';dayInline=false;sel={};selMode=false;render();return}if(a=='pv'){view=t.dataset.v||'act';pDay=null;pQ='';sel={};selMode=false;if(typeof expPCat!=='undefined')expPCat='';render();return}if(a=='vsearch'){voiceStart('search');return}
+if(a=='vcmd'){voiceStart('command');return}
+if(a=='vmeas'){vMeasReset();pSub='vmeasure';render();return}
+if(a=='vmeasreset'){vMeasReset();render();return}
+if(a=='vmeasmic'){vMode='measure';window.__vMeasIdx=+t.dataset.v||0;voiceStart('measure');return}
+if(a=='vmeasend'){var L=[];L.push('قياس دقة الكلام — '+dt(Date.now()));var sp=voiceSupported();L.push('محرك متاح: '+sp.available+' · on-device: '+sp.onDevice+' · أندرويد: '+sp.android);L.push('');
+ (VRES||[]).forEach(function(r){L.push((r.i+1)+') الجملة: '+r.s);L.push('   النوع: '+r.kind);L.push('   اللي رجع: '+(r.text||'—')+(r.err?' · خطأ: '+r.err:''));L.push('   on-device: '+r.onDevice+' · أندرويد: '+r.android);L.push('')});
+ var done=(VRES||[]).filter(function(r){return r.text}).length;L.push('اتسجل '+done+' من '+VSENT.length);
+ shareText(L.join('\n'));return}
+if(a=='vlog'){pSub='vlog';render();return}
+if(a=='bknow'){try{if(window.Android&&window.Android.backupNow){window.Android.backupNow(JSON.stringify(S));toast('اتعملت نسخة محلية واتأكدنا منها')}else toast('النسخ المحلي شغال جوه التطبيق بس')}catch(e){toast('تعذّر النسخ: '+((e&&e.message)||'خطأ'))}render();return}
+if(a=='bkdrive'){toast('جوجل درايف لسه مش متفعّل — محتاج تسجيل التطبيق في Google Cloud الأول',6000);return}
+if(a=='pshape'){pShapeSheet();return}
 if(a=='pshset'){S.pShape=+t.dataset.v||2;delete S.pvOld;pStat=null;pStatFrom='';pSub='';view='act';pDay=null;pQ='';save();render();toast('اتغيّر لـ الشكل '+S.pShape);return}
 if(a=='pclear'){pQ='';render();return}if(a=='pmv'){var _dd=+t.dataset.d||0;var _pm=pMonth();_pm.m+=_dd;if(_pm.m<0){_pm.m=11;_pm.y--}if(_pm.m>11){_pm.m=0;_pm.y++}pDay=null;sel={};selMode=false;render();return}if(a=='ptoday'){var _nn=new Date();pM={y:_nn.getFullYear(),m:_nn.getMonth()};pDay=dkey(Date.now());sel={};selMode=false;render();return}if(a=='pdayclr'){pDay=null;sel={};selMode=false;render();return}if(a=='pdaysel'){pDay=t.dataset.d||null;if(pDay){var _q=pDay.split('-');pM={y:+_q[0],m:+_q[1]-1}}sel={};selMode=false;var _sh=document.getElementById('sheet');if(_sh)_sh.innerHTML='';render();return}
 if(a=='gave'||a=='took')openPad(a);
@@ -1066,6 +1078,144 @@ function sScoreRec(rec,q){
  return all?{s:best||1,f:field}:null}
 function sRecProfit(x){return {name:String(x.d||''),cat:catOf(x),note:String(x.d||''),num:'',amount:x.a,t:x.t,dateLabel:''}}
 function sRecCust(c){return {name:String(c.n||''),cat:'',note:'',num:String(c.p||''),amount:0,t:0,dateLabel:''}}
+
+/* ===== v111: الأوامر الصوتية — نفس محرّك الفهم المقاس 30/30، ونفس use cases الواجهة ===== */
+var VONES={'صفر':0,'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'تنين':2,'تلاته':3,'ثلاثه':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'تمانيه':8,'تسعه':9,'عشره':10,'عشر':10};
+var VTEENS={'حداشر':11,'اتناشر':12,'تلاتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19,'عشرين':20};
+var VTENS={'عشرين':20,'تلاتين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'تسعين':90};
+var VHUND={'ميه':100,'مايه':100,'ميتين':200,'متين':200,'تلتميه':300,'تلاتميه':300,'ربعميه':400,'خمسميه':500,'ستميه':600,'سبعميه':700,'تمانميه':800,'تسعميه':900};
+function vWords(toks){
+ toks=toks.map(function(t){return String(t).replace(/^و(?=[\u0600-\u06FF0-9])/,'')});
+ var total=0,cur=0,seen=false;
+ for(var i=0;i<toks.length;i++){var t=toks[i];if(t==='الاف')t='الف';
+  if(VHUND[t]!=null){cur+=VHUND[t];seen=true}
+  else if(t==='الف'||t==='الفين'){total+=(cur||1)*1000*(t==='الفين'?2:1);cur=0;seen=true}
+  else if(VTEENS[t]!=null){cur+=VTEENS[t];seen=true}
+  else if(VTENS[t]!=null){cur+=VTENS[t];seen=true}
+  else if(VONES[t]!=null){cur+=VONES[t];seen=true}
+  else if(/^[0-9]+(\.[0-9]+)?$/.test(t)){cur+=parseFloat(t);seen=true}
+  else break}
+ return seen?(total+cur):null}
+function vParse(u){
+ var n=sNorm(u),toks=n.split(' ').map(function(t){return t.replace(/^و(?=[\u0600-\u06FF])/,'')});
+ var has=function(w){return toks.indexOf(w)>-1},any=function(re){return re.test(n)};
+ var o={intent:null,amount:null,name:null,from:null,to:null,cat:null,date:'now',missing:[],raw:u};
+ if(any(/رجع|استرجع/))o.intent='restore';
+ else if(any(/(^|\s)ارشف|ارشيف/))o.intent='archive';
+ else if(any(/حول|تحويل/)&&has('خط'))o.intent='line_transfer';
+ else if(any(/حصّ?ل|قبضت|تحصيل/))o.intent='collect';
+ else if(any(/مصروف عام|مصاريف عامه/))o.intent='expense_general';
+ else if(has('ربح')||has('كسبت')||any(/^ربح/))o.intent='profit';
+ else if(any(/مصروف|صرفت|مصاريف|اشتريت/))o.intent='expense';
+ else if(any(/كام|ايه|قد ايه|تقرير|صافي/))o.intent='report';
+ for(var i=0;i<toks.length;i++){var v=vWords(toks.slice(i));if(v!=null&&v>0){o.amount=v;break}}
+ if(any(/امبارح|امس/))o.date='yesterday';
+ if(o.intent==='line_transfer'){
+  var a=n.match(/من\s*خط\s*([\u0600-\u06FF0-9]+)/);if(a)o.from=a[1];
+  var b=n.match(/(?:الي|الى|ل)\s*خط\s*([\u0600-\u06FF0-9]+)/);if(b)o.to=b[1];}
+ var skip=['جنيه','جنية','ج','مصروف','مصاريف','ربح','خط','من','الي','علي','في','الارشيف','ارشيف','عام','عامه','النهارده','امبارح'];
+ var nt=null;
+ for(var k=0;k<toks.length;k++){var t=toks[k];if(/^ل[\u0600-\u06FF]{2,}$/.test(t)&&skip.indexOf(t.slice(1))<0){nt=t.slice(1);break}}
+ if(!nt){for(var k2=0;k2<toks.length;k2++){if(['ربح','قبضت','حصلت','من'].indexOf(toks[k2])<0)continue;
+  for(var k3=k2+1;k3<toks.length;k3++){var w=toks[k3];if(vWords([w])!=null||skip.indexOf(w)>-1||VHUND[w]!=null)continue;nt=w;break}
+  if(nt)break}}
+ if(nt)o.name=nt.replace(/[.،,!؟]+$/,'');
+ var cats=['بقاله','خضار','لحمه','فراخ','صيدليه','علاج','كهربا','ايجار','بضاعه','بنزين','شاي','سجاير'];
+ for(var c of cats){if(n.indexOf(c)>=0){o.cat=c;break}}
+ if((o.intent==='expense'||o.intent==='expense_general')&&!o.cat)o.cat='حر';
+ if(['profit','expense','expense_general','collect','line_transfer','archive','restore'].indexOf(o.intent)>-1&&o.amount==null)o.missing.push('amount');
+ if(['profit','collect'].indexOf(o.intent)>-1&&!o.name)o.missing.push('name');
+ if(o.intent==='line_transfer'&&(!o.from||!o.to))o.missing.push('lines');
+ if(!o.intent)o.missing.push('intent');
+ return o}
+function vLog(heard,cmd,res){S.vlog=S.vlog||[];S.vlog.unshift({t:Date.now(),heard:String(heard||''),cmd:cmd?{intent:cmd.intent,amount:cmd.amount,name:cmd.name,from:cmd.from,to:cmd.to,cat:cmd.cat}:null,res:String(res||'')});if(S.vlog.length>50)S.vlog.length=50;save()}
+function vFindCust(name){var q=sNorm(name);if(!q)return {none:true};
+ var hit=(S.cust||[]).filter(function(c){return sNorm(c.n)===q});if(hit.length===1)return {one:hit[0]};
+ if(hit.length>1)return {many:hit};
+ var part=(S.cust||[]).filter(function(c){return sNorm(c.n).indexOf(q)===0});if(part.length===1)return {one:part[0]};
+ return {none:true}}
+function vFindLine(name){var q=sNorm(name);if(!q)return null;
+ var hit=(S.lines||[]).filter(function(l){return sNorm(l.nm||'')===q||sNorm(l.n)===q});
+ if(hit.length===1)return hit[0];
+ var part=(S.lines||[]).filter(function(l){return sNorm(l.nm||'').indexOf(q)===0});return part.length===1?part[0]:null}
+/* نفس مسار الإضافة اللي في الواجهة: نفس التحققات ونفس شكل السطر، بس معلّم src:'voice' */
+function vAddProfit(kind,amount,desc,cat,ts){
+ if(!(amount>0))return {err:'المبلغ لازم يكون أكبر من صفر'};
+ if(!(ts>0))ts=Date.now();
+ var c=S.profit;c.e=c.e||[];
+ var nid=newId(c.e);
+ c.e.unshift({id:nid,k:kind,a:r2(amount),d:String(desc||'').trim(),cat:(kind=='took'?(cat||'حر'):undefined),t:ts,src:'voice',heardAt:ts});
+ c.e.sort(function(x,y){return y.t-x.t});save();
+ return {id:nid,kind:kind,amount:r2(amount),t:ts}}
+function vUndo(id){var c=S.profit.e||[];var i=-1;for(var k=0;k<c.length;k++){if(c[k].id==id){i=k;break}}
+ if(i<0)return false;c.splice(i,1);save();return true}
+function vBar(txt,undoId){var el=document.getElementById('vbar');if(!el){el=document.createElement('div');el.id='vbar';document.body.appendChild(el)}
+ el.style.cssText='position:fixed;left:10px;right:10px;bottom:74px;z-index:40;background:#0f2742;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+ el.innerHTML='<div style="flex:1;min-width:0;font-size:14px;font-weight:700">'+esc(txt)+'</div>'+(undoId?'<button id="vundo" style="flex:none;background:#fff;color:#0f2742;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800">تراجع</button>':'');
+ var b=document.getElementById('vundo');if(b)b.onclick=function(){if(vUndo(undoId)){el.remove();toast('اتشال')}else{el.remove()}};
+ clearTimeout(window.__vbarT);window.__vbarT=setTimeout(function(){try{el.remove()}catch(e){}},10000)}
+function vMicMount(){
+ if(document.getElementById('vmic'))return;
+ var b=document.createElement('button');b.id='vmic';b.setAttribute('data-a','vcmd');b.setAttribute('aria-label','أمر صوتي');
+ b.innerHTML=MIC_ICON();
+ b.style.cssText='position:fixed;left:12px;bottom:86px;z-index:30;width:54px;height:54px;border-radius:50%;border:0;background:var(--sky);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.22)';
+ b.addEventListener('click',function(){voiceStart('command')});
+ var tmr=null;
+ b.addEventListener('pointerdown',function(){tmr=setTimeout(function(){tmr=null;vMeasReset();pSub='vmeasure';render()},700)});
+ ['pointerup','pointerleave','pointercancel'].forEach(function(ev){b.addEventListener(ev,function(){if(tmr){clearTimeout(tmr);tmr=null}})});
+ document.body.appendChild(b);
+}
+function voiceSupported(){try{if(window.Android&&window.Android.speechSupport)return JSON.parse(window.Android.speechSupport())}catch(e){}return {available:false,onDevice:false,android:0}}
+var vMode='search';
+function voiceStart(mode){vMode=mode||'search';
+ var sp=voiceSupported();
+ if(!sp.available){toast('مفيش محرك كلام متاح على الجهاز — جرّب تكتب باليد',7000);return}
+ if(!(window.Android&&window.Android.listen)){toast('التسجيل شغال جوه التطبيق بس',5000);return}
+ toast('اتكلم دلوقتي…',3000);
+ try{window.Android.listen(false)}catch(e){toast('تعذّر تشغيل المايك',5000)}}
+setTimeout(function(){try{vMicMount()}catch(e){}},800);
+window.__voiceResult=function(raw){
+ var r={};try{r=JSON.parse(raw)}catch(e){return}
+ if(!r.ok){var msg=(r.error===-2)?'المايك مش مسموح بيه':'مش سمعت كلام واضح ('+(r.error)+')';toast(msg,6000);vLog('',null,'فشل: '+msg);return}
+ var text=String(r.text||'').trim();
+ if(!text){toast('مفيش كلام اتسمع',5000);vLog('',null,'مفيش نص');return}
+ if(vMode==='search'){pQ=text;tab='profit';view='act';pSub='';pStat=null;pDay=null;cur='P';render();toast('بحث: '+text,4000);vLog(text,{intent:'search'},'بحث');return}
+ if(vMode==='measure'){if(!VRES)vMeasReset();var ix=window.__vMeasIdx||0;
+  VRES[ix]={i:ix,s:VSENT[ix].s,kind:VSENT[ix].t,text:text,onDevice:!!r.onDevice,android:r.android||0,err:''};
+  pSub='vmeasure';render();toast('اتسجلت ('+(ix+1)+'/'+VSENT.length+')',3000);return}
+ vExec(text)}
+function vExec(text){
+ var heard=Date.now(),o=vParse(text);
+ if(o.missing.length){var why={amount:'المبلغ ناقص',name:'الاسم ناقص أو مش واضح',lines:'الخط مش واضح',intent:'الأمر مش مفهوم'}[o.missing[0]]||'ناقص';
+  toast('مش هنفّذ: '+why+' — قول تاني أو سجّل باليد',7000);vLog(text,o,'مرفوض: '+why);return}
+ if(o.intent==='profit'){
+  var r=vAddProfit('gave',o.amount,o.name||'ربح صوت',null,heard);
+  if(r.err){toast(r.err,6000);vLog(text,o,'فشل: '+r.err);return}
+  vBar('اتسجل ربح '+f(r.amount)+(o.name?' لـ '+o.name:''),r.id);vLog(text,o,'ربح '+r.amount+(o.name?' · '+o.name:''));render();return}
+ if(o.intent==='expense'||o.intent==='expense_general'){
+  var r2o=vAddProfit('took',o.amount,o.cat||'حر',o.cat||'حر',heard);
+  if(r2o.err){toast(r2o.err,6000);vLog(text,o,'فشل: '+r2o.err);return}
+  vBar('اتسجل خصم '+f(r2o.amount)+' · '+(o.cat||'حر'),r2o.id);vLog(text,o,'خصم '+r2o.amount+' · '+(o.cat||'حر'));render();return}
+ if(o.intent==='collect'){
+  var fc=vFindCust(o.name);
+  if(!fc.one){toast(fc.many?'الاسم ده فيه أكتر من عميل — حدد مين':'مفيش عميل بالاسم ده — ضيفه الأول',7000);vLog(text,o,'مرفوض: العميل مش واضح');return}
+  var c=fc.one;c.e=c.e||[];var nid=newId(c.e);
+  c.e.unshift({id:nid,k:'took',a:r2(o.amount),d:'تحصيل صوت',t:heard,src:'voice'});c.e.sort(function(x,y){return y.t-x.t});save();
+  vBar('اتحصل '+f(o.amount)+' من '+esc(c.n),null);vLog(text,o,'تحصيل '+o.amount+' · '+c.n);render();return}
+ if(o.intent==='line_transfer'){
+  var fl=vFindLine(o.from),tl=vFindLine(o.to);
+  if(!fl||!tl){toast('الخط مش متعرّف — قول اسم الخط زي ما هو مكتوب',7000);vLog(text,o,'مرفوض: خط مش معروف');return}
+  if(fl.b<o.amount){toast('رصيد الخط '+f(fl.b)+' أقل من المبلغ',7000);vLog(text,o,'مرفوض: رصيد الخط');return}
+  var inM=(new Date().getFullYear()+'-'+new Date().getMonth())==mkey();
+  if(inM&&monthInc(tl)+o.amount>limOf(tl)){toast('الحد الشهري للخط: المتبقي '+f(Math.max(0,limOf(tl)-monthInc(tl))),7000);vLog(text,o,'مرفوض: الحد الشهري');return}
+  fl.b=r2(fl.b-o.amount);tl.b=r2(tl.b+o.amount);if(inM)addInc(tl,o.amount);
+  S.ops=S.ops||[];S.ops.unshift({k:'send',a:o.amount,fee:0,l:fl.id,ln:fl.n,c:0,t:heard,src:'voice'});
+  S.ops.unshift({k:'recv',a:o.amount,fee:0,l:tl.id,ln:tl.n,c:0,t:heard,src:'voice'});
+  save();vBar('اتحول '+f(o.amount)+' من '+(fl.nm||fl.n)+' لـ '+(tl.nm||tl.n),null);
+  vLog(text,o,'تحويل '+o.amount);render();return}
+ if(o.intent==='archive'||o.intent==='restore'){toast('الأرشفة بالصوت لسه مش في النسخة دي',6000);vLog(text,o,'مؤجل');return}
+ if(o.intent==='report'){tab='profit';view='act';pSub='totals';cur='P';pStat=null;render();vLog(text,o,'تقرير');return}
+ toast('الأمر مش مفهوم — قول مثلاً «عشرة جنيه ربح عمرو»',7000);vLog(text,o,'مرفوض: مش مفهوم')}
 function pMatch(x,q){return !!sScoreRec(sRecProfit(x),sParse(q))}
 var DEF_CATS=['تسييل','شحن باقات'];
 var PAD_CATS=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر'];
@@ -1231,6 +1381,58 @@ function pHome(){
  return "<div style='display:flex;align-items:center;gap:8px;margin:4px 0 14px'><span style='width:86px;flex:none'></span><div style='flex:1;min-width:0;text-align:center'><div style='font-weight:800;font-size:20px;color:var(--sky)'>الأرباح</div><div class='sub'>ملخص اليوم · "+ARD(new Date(),{weekday:'long',day:'numeric',month:'long'})+"</div></div>"+pShapeBtn()+"</div>"+card+btns+more+head+body+"<div style='height:80px'></div>";
 }
 function pDayView(){return dayInner()}
+/* ===== v111: النسخ الاحتياطي — محلي تلقائي + حالة درايف ===== */
+function bkInfo(){try{if(window.Android&&window.Android.backupInfo)return JSON.parse(window.Android.backupInfo())}catch(e){}return null}
+function bkSize(b){var n=+b||0;if(n<1024)return n+' بايت';if(n<1048576)return (n/1024).toFixed(0)+' كيلو';return (n/1048576).toFixed(1)+' ميجا'}
+/* ===== v111: شاشة قياس دقة الكلام على الجهاز ===== */
+var VSENT=[
+ {s:'عشرة جنيه ربح عمرو',t:'مبلغ بالكلام + اسم'},
+ {s:'مية وخمسين جنيه ربح محمد',t:'مبلغ مركب بالكلام'},
+ {s:'الفين ربح ابراهيم',t:'ألف بالكلام'},
+ {s:'ربح ٢٥٠ لسيد',t:'رقم عربي + اسم'},
+ {s:'مصروف مية وخمسين بقالة',t:'مصروف ببند'},
+ {s:'صرفت ميتين جنيه صيدلية',t:'مصروف ببند تاني'},
+ {s:'حول ألفين من خط محمد لخط أحمد',t:'تحويل بين خطين'},
+ {s:'قبضت ٤٠٠ من عمرو',t:'تحصيل من عميل'},
+ {s:'ارشف مصروف بقالة',t:'أرشفة'},
+ {s:'كام صافي النهاردة',t:'سؤال تقرير'}];
+var VRES=null;
+function vMeasReset(){VRES=[];for(var i=0;i<VSENT.length;i++)VRES.push({i:i,s:VSENT[i].s,kind:VSENT[i].t,text:'',onDevice:null,android:null,err:''})}
+function pVoiceMeasure(){
+ if(!VRES)vMeasReset();
+ var sp=voiceSupported();
+ var rows=VRES.map(function(r){
+  var got=r.text?('«'+esc(r.text)+'»'):(r.err?('<span style="color:var(--bad)">'+esc(r.err)+'</span>'):'<span class="sub">لسه</span>');
+  return "<div class='item' style='align-items:flex-start;gap:10px'><div style='flex:1;min-width:0'><b style='font-size:15px'>"+(r.i+1)+'. '+esc(r.s)+"</b><div class='sub'>"+esc(r.kind)+"</div><div class='sub' style='margin-top:2px'>"+got+"</div>"+(r.text?"<div class='sub'>"+(r.onDevice?'on-device':'online')+" · أندرويد "+(r.android||'?')+"</div>":'')+"</div><button data-a='vmeasmic' data-v='"+r.i+"' style='flex:none;border:1px solid var(--sky);background:var(--card);color:var(--sky);border-radius:10px;padding:8px 10px;display:flex;align-items:center'>"+MIC_ICON()+"</button></div>"}).join('');
+ return pBackBar('قياس الكلام','10 جمل · نفس الكلام اللي بتقوله','pback')
+  +"<div class='card' style='padding:14px'><div class='row'><b style='color:var(--sky)'>حالة المحرك</b><span class='sub'>"+(sp.available?'متاح':'مش متاح')+" · "+(sp.onDevice?'on-device متاح':'on-device مش متاح')+" · أندرويد "+(sp.android||'?')+"</span></div><div class='sub' style='margin-top:6px'>اقرا الجملة بصوتك، وبعد كل واحدة اضغط المايك. النص اللي رجع بيتحفظ بالحرف — مفيش أي بيانات عملاء حقيقية في الجمل.</div></div>"
+  +"<div class='card' style='padding:6px 14px'>"+rows+"</div>"
+  +"<div class='acts'><button data-a='vmeasend'>ابعت النتيجة</button><button class='ghost' data-a='vmeasreset'>من الأول</button></div>"
+  +"<div class='sub' style='margin:10px 2px'>الملف بيطلع نصي جاهز للمشاركة، وفيه الجملة الأصلية ونص المحرك وهل كان on-device والكود.</div>"
+  +"<div style='height:24px'></div>"}
+function MIC_ICON(){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>'}
+function pVoiceLog(){
+ var L=(S.vlog||[]).slice(0,30);
+ var rows=L.length?L.map(function(x){return "<div class='item'><div style='min-width:0'><b style='font-size:14px'>"+esc(x.heard||'—')+"</b><div class='sub'>"+esc(x.res||'')+"</div></div><span class='sub'>"+dt(x.t)+"</span></div>"}).join(''):'<div class="empty">مفيش أوامر صوتية لسه.</div>';
+ return pBackBar('سجل الأوامر الصوتية','آخر 30 أمر','pback')+"<div class='card' style='padding:6px 14px'>"+rows+"</div><div style='height:24px'></div>"}
+function pBackupView(){
+ var i=bkInfo();
+ var lastOk=i&&i.lastOk?dt(i.lastOk):'لسه مفيش نسخة';
+ var fail=(i&&i.lastErr)?((i.lastFail?dt(i.lastFail)+' · ':'')+i.lastErr):'';
+ var card=function(l,v,sub){return "<div class='row' style='padding:10px 0;border-bottom:1px solid var(--line)'><div><b style='font-size:15px'>"+l+"</b>"+(sub?"<div class='sub'>"+sub+"</div>":'')+"</div><b style='font-size:15px'>"+v+"</b></div>"};
+ var body="<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>النسخة المحلية</b><span class='sub'>تلقائي كل ربع ساعة</span></div>"
+  +card('آخر نسخة نجحت',lastOk,i&&i.lastFile?esc(i.lastFile)+' · '+bkSize(i.lastSize):'')
+  +card('عدد النسخ المحفوظة',(i?i.count:'—')+' من '+(i?i.keep:'—'))
+  +card('المكان',i?esc(i.dir):'—','جوه مساحة التطبيق — بتشتغل من غير نت')
+  +(fail?"<div class='sub' style='margin-top:8px;color:var(--bad)'>آخر محاولة فشلت: "+esc(fail)+"</div>":"")
+  +"</div>"
+  +"<div class='acts'><button data-a='bknow'>نسخة دلوقتي</button><button class='ghost' data-a='bkdrive'>جوجل درايف</button></div>"
+  +"<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>جوجل درايف</b><span class='tag'>مش متصل</span></div>"
+  +"<div class='sub' style='margin-top:6px'>الرفع التلقائي على Drive محتاج تسجيل التطبيق في Google Cloud بصلاحية <b>drive.file</b> بس، وإنشاء OAuth Client بالبصمة بتاعة مفتاح التوقيع. لحد ما ده يتم، النسخة المحلية شغالة، والرفع مش بيتحاول أصلاً.</div>"
+  +"<div class='sub' style='margin-top:6px'>الحساب: Mahomed2010@gmail.com</div></div>"
+  +"<div class='sub' style='margin:10px 2px'>لو الرفع فشل أو الجلسة انتهت: النسخة المحلية تفضل زي ما هي، والسبب يظهر هنا بالعربي، ومفيش إعادة إرسال من غير علمه.</div>";
+ return pBackBar('النسخ الاحتياطي','محلي على الجهاز · درايف اختياري','pback')+body+"<div style='height:24px'></div>";
+}
 function pMoreView(){
  var archN=(S.profit.e||[]).filter(function(x){return !!x.arch}).length;
  var row=function(ic,t,sub,act,v){return "<button "+(act?("data-a='"+act+"'"+(v?" data-v='"+v+"'":'')):'')+" style='width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin:0 0 10px;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:22px;height:22px;display:flex;flex:none;color:var(--sky)'>"+ic+"</span><span style='flex:1;min-width:0'><b>"+t+"</b><div class='sub'>"+sub+"</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"};
@@ -1241,6 +1443,8 @@ function pMoreView(){
   +row(IC.cal,'أسابيع','إجمالي الأسبوع وصافي الأسبوع','psub','weeks')
   +row(IC.cal,'أيام','ربح وخصم وصافي كل يوم','psub','days')
   +row(IC.rep,'الإجماليات','إجمالي الربح والخصم والصافي','psub','totals')
+  +row(IC.box,'النسخ الاحتياطي','نسخة محلية تلقائية + جوجل درايف','psub','backup')
+  +row(IC.rep,'قياس الكلام','10 جمل نقيس بيها دقة المحرك على جهازك','vmeas','')
   +row(IC.rep,'تقرير الأرباح','تصدير التقرير PDF ومشاركته','prep','')
   +"<div style='height:24px'></div>";
 }
@@ -1609,6 +1813,9 @@ function pTotals(){
 function pView(){if(pStat)return pStatementView();if(view=='pexp')return expPCat?expProfitCatView():expProfitView();var c=S.profit,ar=view=='arch',day=!!pDay,all=(c.e||[]).slice().sort(function(a,b){return b.t-a.t});
 if(pSub==='more')return pMoreView();
 if(pSub==='expcats')return pExpCats();
+if(pSub==='backup')return pBackupView();
+if(pSub==='vmeasure')return pVoiceMeasure();
+if(pSub==='vlog')return pVoiceLog();
 if(pSub==='exparch')return pExpArch();
 if(pSub==='expcat')return pExpCat();
 if(pSub==='mview'||pSub==='wview')return pRangeDays();
@@ -1644,7 +1851,7 @@ var rows=(list.length&&listOpen)?list.map(function(x){var gv=x.k=='gave',r=rb(c,
 var archCard="<div class='card' style='padding:16px;border:1px solid var(--sky)'><div class='row'><b style='color:var(--sky)'>رصيد الأرشيف</b><span><b class='"+(ag-ak>0?'pos':ag-ak<0?'neg':'')+"' style='font-size:24px'>"+f(Math.abs(ag-ak))+"</b></span></div><div class='row sub' style='margin-top:6px'><span>ربح "+f(ag)+"</span><span>خصم "+f(ak)+"</span><span>"+arch.length+" معاملة</span></div></div>";
 return "<div style='display:flex;align-items:center;gap:6px;margin:8px 0 12px'><button class='ghost' data-a='"+(pSub?'pback':'back')+"' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><div style='flex:1;text-align:center'><b style='color:var(--sky);font-size:18px'>الأرباح</b><div class='sub'>تسجيل يدوي</div></div>"+"<button class='ghost' data-a='prep' aria-label='تقرير' style='border:0;padding:6px;color:var(--sky);display:flex;align-items:center;gap:5px'><span class='ico' style='width:24px;height:24px;display:flex'>"+IC.rep+"</span><span style='font-size:13px;font-weight:800'>تقرير</span></button>"+pShapeBtn()+"</div>"+
 (ar||day||!arch.length?'':"<button data-a='pv' data-v='arch' style='width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:0 0 10px;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span class='ico' style='width:24px;height:24px;display:flex;color:var(--sky)'>"+IC.box+"</span><span style='flex:1;min-width:0'><b style='color:var(--sky);font-size:15px'>الأرشيف ("+arch.length+")</b><div class='sub'>رصيد الأرشيف "+f(Math.abs(ag-ak))+"</div></span><span style='display:flex;color:var(--mute)'>"+IC.chev+"</span></button>")+dayCard+(dayInline?("<div id='dayinline'>"+dayInner()+"</div>"):'')+calBar+"<div class='seg'>"+seg('act','الأرباح')+seg('arch','الأرشيف')+seg('pexp','مصروفات')+"</div>"+(ar?pShareRow('pdfarch','مشاركة الأرشيف','PDF بنفس شكل كشف العميل'):'')+cal+
-"<div style='display:flex;gap:8px;align-items:center;margin:0 0 10px'><input id='psr' placeholder='بحث بالبند أو البيان أو المبلغ' value='"+esc(pQ)+"' style='margin:0;flex:1'>"+(pQ?"<button data-a='pclear' aria-label='مسح البحث' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700'>مسح</button>":'')+"</div>"+
+"<div style='display:flex;gap:8px;align-items:center;margin:0 0 10px'><input id='psr' placeholder='بحث بالبند أو البيان أو المبلغ' value='"+esc(pQ)+"' style='margin:0;flex:1'><button data-a='vsearch' aria-label='بحث بالصوت' style='flex:none;border:1px solid var(--sky);background:var(--card);color:var(--sky);border-radius:10px;padding:9px 12px;display:flex;align-items:center'>"+MIC_ICON()+"</button>"+(pQ?"<button data-a='pclear' aria-label='مسح البحث' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700'>مسح</button>":'')+"</div>"+
 topCard+
 (ar&&!day&&!pQ?archCard:"")+
 "<div class='row' style='margin:18px 2px 6px'><button class='ghost' data-a='ptoggle' aria-expanded='"+(listOpen?'true':'false')+"' style='border:0;padding:0;background:none;display:flex;align-items:center;gap:8px;color:var(--sky)'><b style='color:var(--sky);font-size:17px'>"+(pQ?'نتايج البحث':day?'معاملات '+esc(dkeyLabel(pDay)):ar?'الأرشيف':'معاملات')+" ("+list.length+")</b><span style='display:inline-flex;transform:rotate("+(listOpen?'90':'0')+"deg);transition:transform .15s;color:var(--sky)'>"+IC.chev+"</span></button><span style='display:flex;gap:16px;margin-inline-start:auto'>"+(day?"":"<button class='ghost' data-a='selmode' style='border:0;padding:0;background:none;color:var(--mute)'>"+(selMode?'إلغاء التحديد':'تحديد')+"</button>")+"</span></div>"+
