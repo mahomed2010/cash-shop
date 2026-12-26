@@ -3298,6 +3298,36 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         S.ops=snapOps;S.lines=snapLines;lineArch=false;tab='lines';cur=0;render();save();
       }
     });
+    await step('v130-day-profit-screen',async function(){
+      // v130: شاشة «ربح اليوم» — كل سطر بيفتح تعديل+حذف، وفيها مايك «صوت»
+      var k=dkey(Date.now()),snap=dayGet(k).items.slice();
+      try{
+        var r=dayGet(k);
+        if(!r.items.length){r.items.push({id:newId(r.items),n:'سطر اختبار',a:40,t:Date.now()});daySync(k);save()}
+        tab='profit';cur='P';view='act';pSub='';pStat=null;pStatFrom='';pDay=null;render();
+        var op=document.querySelector("[data-a=dayopen]");
+        if(!op)throw new Error('مفيش مدخل «ربح اليوم» من شاشة الأرباح | tab='+tab+' shape='+pShapeNow()+' ids='+[].slice.call(document.querySelectorAll('#app [data-a]')).map(function(b){return b.dataset.a}).join(','));
+        op.click();
+        var t=document.getElementById('app').textContent||'';
+        if(t.indexOf('ربح اليوم')<0)throw new Error('شاشة ربح اليوم مش ظاهرة');
+        if(!document.querySelector("[data-a=mic][data-v=day]"))throw new Error('مفيش مايك صوت في شاشة ربح اليوم');
+        var rows=document.querySelectorAll("[data-a=dayrow]");
+        if(!rows.length)throw new Error('سطور ربح اليوم مش قابلة للضغط');
+        var rid=+rows[0].dataset.id,before=daySum(k),item=dayGet(k).items.filter(function(x){return x.id==rid})[0];
+        rows[0].click();
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('تعديل ربح اليوم')<0)throw new Error('السطر مش بيفتح تعديل: '+sh.slice(0,50));
+        if(!document.querySelector('#sheet #didel'))throw new Error('مفيش زرار حذف في تعديل السطر');
+        document.querySelector('#sheet #didel').click();
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(dayGet(k).items.filter(function(x){return x.id==rid}).length)throw new Error('السطر مش اتشال');
+        if(r2(daySum(k))!==r2(before-(item?item.a:0)))throw new Error('إجمالي اليوم مش اتظبط بعد الحذف');
+      } finally {
+        document.getElementById('sheet').innerHTML='';
+        dayGet(k).items=snap;daySync(k);save();
+        tab='profit';cur='P';view='act';pSub='';render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
