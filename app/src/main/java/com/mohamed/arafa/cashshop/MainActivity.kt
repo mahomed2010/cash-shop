@@ -51,9 +51,6 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private lateinit var drive: DriveOAuth
-    private var sr: android.speech.SpeechRecognizer? = null
-    private var srOffline = true
-    private var srRetried = false
     private lateinit var assetLoader: WebViewAssetLoader
     private val ui = Handler(Looper.getMainLooper())
     private val updater = Executors.newSingleThreadExecutor()
@@ -317,87 +314,152 @@ class MainActivity : Activity() {
     inner class Bridge {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
-        // ===== v128: جلسة استماع مستمرة على SpeechRecognizer (حلقة إعادة تشغيل) =====
-        private var srActive = false
-        private var srTextBuf = ""
-        private var srLastAt = 0L
-        private var srStartAt = 0L
-        private var srFatal = false
+        private fun js(code: String) { webView.post { webView.evaluateJavascript(code, null) } }
+
+        // ===== v131: تسجيل native (MediaRecorder) + تحويل لنص عند Groq =====
+        private var vrec: VoiceRec? = null
+        private var vstt: GroqStt? = null
+
+        private fun voiceRec(): VoiceRec = vrec ?: VoiceRec(this@MainActivity).also { vrec = it }
+        private fun voiceStt(): GroqStt = vstt ?: GroqStt(this@MainActivity).also { vstt = it }
+
+        private fun vErr(code: Int, name: String, msg: String) {
+            getSharedPreferences("cashshop", MODE_PRIVATE).edit()
+                .putString("v_last_err", name).putInt("v_last_code", code)
+                .putString("v_last_msg", msg).putLong("v_last_err_at", System.currentTimeMillis()).apply()
+        }
 
         @JavascriptInterface
-        fun srStart(): String {
-            if (!hasMic()) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC); return "perm" }
-            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this@MainActivity)) return "norec"
-            srActive = true; srTextBuf = ""; srFatal = false
-            srLastAt = System.currentTimeMillis(); srStartAt = srLastAt
-            runOnUiThread { srListenOnce() ; srWatchdog() }
+        fun recStart(): String {
+            val r = voiceRec().start()
+            if (r == "perm") { vErr(1, "PERMISSION_DENIED", "إذن المايك مرفوض"); return "perm" }
+            if (r.startsWith("err:")) { vErr(-2, "RECORDER_FAILED", r.removePrefix("err:")); return r }
             return "ok"
         }
 
         @JavascriptInterface
-        fun srFinish() { runOnUiThread { finishSr("") } }
+        fun recLevel(): Int = try { voiceRec().amp() } catch (e: Exception) { 0 }
+
+        /** v131: بيقفل التسجيل ويرجّع عدد البايتات الحقيقي — ده اللي بيثبت إن المايك سجّل. */
+        @JavascriptInterface
+        fun recStop(): String {
+            val ms = try { voiceRec().stop() } catch (e: Exception) { 0L }
+            val n = try { voiceRec().bytes()?.size ?: 0 } catch (e: Exception) { 0 }
+            if (n <= 0) {
+                vErr(-3, "EMPTY_RECORDING", "التسجيل طلع 0 بايت")
+                return JSONObject().put("ok", false).put("bytes", 0).put("ms", ms)
+                    .put("err", "التسجيل طلع فاضي (0 بايت) — المايك مش بيسجل").toString()
+            }
+            getSharedPreferences("cashshop", MODE_PRIVATE).edit()
+                .putLong("v_last_bytes", n.toLong()).putLong("v_last_ms", ms)
+                .putLong("v_last_ok_at", System.currentTimeMillis()).apply()
+            return JSONObject().put("ok", true).put("bytes", n).put("ms", ms).toString()
+        }
 
         @JavascriptInterface
-        fun srCancel() { runOnUiThread { srActive = false; try { sr?.cancel(); sr?.destroy(); sr = null } catch (e: Exception) { } } }
+        fun recCancel() { try { voiceRec().cancel() } catch (e: Exception) { } }
 
-        private fun js(code: String) { webView.post { webView.evaluateJavascript(code, null) } }
-
-        private fun srWatchdog() {
-            ui.postDelayed({
-                if (!srActive) return@postDelayed
-                val now = System.currentTimeMillis()
-                if (now - srLastAt >= 2500 || now - srStartAt >= 60000) { finishSr("") } else srWatchdog()
-            }, 400)
+        @JavascriptInterface
+        fun recTranscribe(): String {
+            val b = try { voiceRec().bytes() } catch (e: Exception) { null }
+            if (b == null || b.isEmpty()) { vErr(-3, "EMPTY_RECORDING", "مفيش بايتات تتبعت"); return "0" }
+            Thread {
+                try { voiceStt().transcribe(b, "audio/mp4") }
+                catch (e: Exception) { vErr(-4, "TRANSCRIBE_FAILED", e.message ?: "?") }
+            }.start()
+            return "1"
         }
 
-        private fun finishSr(why: String) {
-            if (!srActive) return
-            srActive = false
-            try { sr?.stopListening() } catch (e: Exception) { }
-            val txt = srTextBuf.trim()
-            js("window.srDone&&window.srDone(" + org.json.JSONObject.quote(txt) + "," + org.json.JSONObject.quote(why) + ")")
+        @JavascriptInterface
+        fun groqStatus(): String = try { voiceStt().statusJson() } catch (e: Exception) { "{\"state\":\"error\",\"err\":\"\",\"mask\":\"\"}" }
+
+        @JavascriptInterface
+        fun groqSetKey(v: String): String {
+            return try { voiceStt().setKey(v); voiceStt().keyMask() } catch (e: Exception) { "" }
         }
 
-        private fun srListenOnce() {
+        @JavascriptInterface
+        fun groqMask(): String = try { voiceStt().keyMask() } catch (e: Exception) { "" }
+
+        /** v131: حالة الصوت كاملة لسطر الإعدادات — إذن المايك، آخر تسجيل بالبايتات، المفتاح، وآخر خطأ بكوده. */
+        @JavascriptInterface
+        fun voiceSupport(): String {
+            val p = getSharedPreferences("cashshop", MODE_PRIVATE)
+            val st = try { org.json.JSONObject(voiceStt().statusJson()) } catch (e: Exception) { org.json.JSONObject() }
+            return JSONObject()
+                .put("mic", if (hasMic()) "ok" else "no")
+                .put("rec", if (Build.VERSION.SDK_INT >= 23) "ok" else "old")
+                .put("key", st.optString("mask", ""))
+                .put("state", st.optString("state", "idle"))
+                .put("lastBytes", p.getLong("v_last_bytes", 0L))
+                .put("lastMs", p.getLong("v_last_ms", 0L))
+                .put("lastOkAt", p.getLong("v_last_ok_at", 0L))
+                .put("lastErr", p.getString("v_last_err", "") ?: "")
+                .put("lastCode", p.getInt("v_last_code", 0))
+                .put("lastMsg", p.getString("v_last_msg", "") ?: "")
+                .put("lastErrAt", p.getLong("v_last_err_at", 0L))
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun openAppSettings() {
             try {
-                if (sr == null) sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
-                sr?.setRecognitionListener(object : android.speech.RecognitionListener {
-                    override fun onReadyForSpeech(params: android.os.Bundle?) { js("window.srEvent&&window.srEvent('ready')") }
-                    override fun onBeginningOfSpeech() { js("window.srEvent&&window.srEvent('speech')") }
-                    override fun onRmsChanged(rmsdB: Float) { }
-                    override fun onBufferReceived(buffer: ByteArray?) { }
-                    override fun onEndOfSpeech() { }
-                    override fun onPartialResults(partialResults: android.os.Bundle?) { }
-                    override fun onEvent(eventType: Int, params: android.os.Bundle?) { }
-                    override fun onResults(results: android.os.Bundle?) {
-                        if (!srActive) return
-                        val list = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
-                        val first = list?.firstOrNull()?.trim() ?: ""
-                        if (first.isNotEmpty()) { srTextBuf = (srTextBuf + " " + first).trim(); srLastAt = System.currentTimeMillis() }
-                        js("window.srPartial&&window.srPartial(" + org.json.JSONObject.quote(srTextBuf) + ")")
-                        if (srActive) { runOnUiThread { srListenOnce() } }
-                    }
-                    override fun onError(error: Int) {
-                        if (!srActive) return
-                        // 1/9 = إذن، 11 = مفيش محرك → وقف وبلّغ
-                        if (error == 1 || error == 9 || error == 11) { srFatal = true; srActive = false; js("window.srError&&window.srError(" + error + ")"); return }
-                        // 6/7 = سكوت، 12/13 = شبكة/محرك: نعيد المحاولة لو لسه في وقت
-                        val now = System.currentTimeMillis()
-                        if (now - srLastAt >= 2500 || now - srStartAt >= 60000) { finishSr("") } else { runOnUiThread { srListenOnce() } }
-                    }
-                })
-                val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
-                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-EG")
-                    putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                    putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                    putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
-                    putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800)
-                    putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200)
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + packageName)))
+            } catch (e: Exception) { }
+        }
+
+        @JavascriptInterface
+        fun groqAskKey() {
+            // مفتاح Groq في نافذة أندرويد أصلية (EditText) — الكيبورد مضمون يفتح
+            runOnUiThread {
+                val ed = android.widget.EditText(this@MainActivity).apply {
+                    hint = "gsk_..."
+                    setSingleLine(true)
                 }
-                sr?.startListening(i)
-            } catch (e: Exception) { srActive = false; js("window.srError&&window.srError(-1)") }
+                val pad = android.widget.LinearLayout(this@MainActivity).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    val lp = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+                    val m = (16 * resources.displayMetrics.density).toInt()
+                    lp.setMargins(m, m / 2, m, 0)
+                    addView(ed, lp)
+                }
+                val dlg = android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("مفتاح Groq")
+                    .setMessage("الصق المفتاح من console.groq.com — بيتخزن مشفّر على الجهاز")
+                    .setView(pad)
+                    .setPositiveButton("حفظ", null)
+                    .setNeutralButton("لصق", null)
+                    .setNegativeButton("إلغاء", null)
+                    .create()
+                dlg.setOnShowListener {
+                    ed.requestFocus()
+                    dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+                    dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                        try {
+                            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val c = cm.primaryClip
+                            if (c != null && c.itemCount > 0) {
+                                ed.setText(c.getItemAt(0).coerceToText(this@MainActivity)?.toString()?.trim() ?: "")
+                                ed.setSelection(ed.text.length)
+                            }
+                        } catch (e: Exception) { }
+                    }
+                    dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val v = ed.text.toString().trim()
+                        if (!v.startsWith("gsk_")) {
+                            Toast.makeText(this@MainActivity, "المفتاح لازم يبدأ بـ gsk_", Toast.LENGTH_LONG).show()
+                        } else {
+                            voiceStt().setKey(v)
+                            js("window.groqKeySaved&&window.groqKeySaved(" + org.json.JSONObject.quote(voiceStt().keyMask()) + ")")
+                            dlg.dismiss()
+                        }
+                    }
+                }
+                dlg.show()
+            }
         }
 
         @JavascriptInterface

@@ -633,13 +633,15 @@ if(a=='padkey'){padKey(t.dataset.k);return}
 if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null}pendingAnim='back';render();return}
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
 if(a=='mic'){srBegin(t.dataset.v);return}
-  if(a=='srcancel'){SR.on=false;try{window.Android.srCancel()}catch(e){}srBarHide();document.getElementById('sheet').innerHTML='';return}
+if(a=='vtest'){voiceTest();return}
+if(a=='vkey'){try{if(window.Android&&window.Android.groqAskKey)window.Android.groqAskKey();else toast('مش متاح في النسخة دي')}catch(e){toast('مش متاح في النسخة دي')}return}
+  if(a=='srcancel'){SR.on=false;clearTimeout(SR.poll);if(SR.gpoll)clearInterval(SR.gpoll);try{window.Android.recCancel()}catch(e){}srBarHide();return}
   if(a=='sredit'){var c=SR.cmd;document.getElementById('sheet').innerHTML='';if(!c)return;
    if(c.type=='profit'){dayAddSheet(dkey(Date.now()));var n1=document.getElementById('dname'),a1=document.getElementById('damt');if(n1)n1.value=c.name||'';if(a1)a1.value=String(c.amount||'');return}
    if(c.type=='expense'){sheet('مصروف جديد',fld('n','البيان','text',esc(c.name||''))+fld('a','المبلغ','number',String(c.amount||''))+pick('cat','البند',catOpts(),'حر')+dateRow(),function(d){var a=+d.a;if(!d.n||!(a>0))return 'اكتب البيان والمبلغ.';S.exp.push({n:String(d.n).trim(),a:r2(a),t:Date.now(),cat:d.cat||'حر'});save();toast('اتسجل مصروف')});return}
    if(c.cust){custOp(c.cust.id,c.type=='gave'?'gave':'took');return}
    return}
-  if(a=='srdone'){try{window.Android.srFinish()}catch(e){}return}
+  if(a=='srdone'){srEnd();return}
   if(a=='srpick'){var i=+t.dataset.v;if(SR.cmd&&SR.cmd.cands&&SR.cmd.cands[i]){SR.cmd.cust=SR.cmd.cands[i];SR.cmd.name=SR.cmd.cands[i].n;srConfirmSheet()}return}
   if(a=='drvconnect'){try{window.Android.driveAuth();toast('كمّل الدخول في المتصفح');driveWatch()}catch(e){toast('الربط مش متاح')}return}
   if(a=='drvnow'){driveUploadNow();return}
@@ -1141,9 +1143,23 @@ if(ix>=0){arr[ix].a=tot;arr[ix].d=lbl;arr[ix].t=dayStamp(k)}
 else arr.push({id:newId(arr),k:'gave',a:tot,d:lbl,cat:'ربح اليوم',t:dayStamp(k),day:k});
 arr.sort(function(x,y){return y.t-x.t});save()}
 function dayShift(n){var p=dayK.split('-'),d=new Date(+p[0],(+p[1])-1,+p[2]);d.setDate(d.getDate()+n);dayK=dkey(d.getTime());dayEdit=null;render()}
+/* v131: سطر ربح اليوم بيتفتح من «يومي» (dayK) ومن كشف اليوم (pStat) ومن الأرشيف،
+   فبندوّر على السطر في يومه الحقيقي بدل ما نفترض إنه في dayK. */
+function dayFindItem(id){
+var sid=String(id),tried={},keys=[];
+function push(k){if(k&&!tried[k]){tried[k]=1;keys.push(k)}}
+if(pSub=='day'&&pStat)push(pStat);
+push(dayK);push(dkey(Date.now()));
+Object.keys(S.days||{}).forEach(function(k){push(k)});
+for(var i=0;i<keys.length;i++){
+ var arr=dayGet(keys[i]).items||[];
+ for(var j=0;j<arr.length;j++){var x=arr[j];if(x&&(String(x.id)===sid||x.id==id))return {k:keys[i],it:x}}
+}
+return null}
 function pDayItemEdit(id){
-var k=dayK,it=dayGet(k).items.filter(function(x){return x.id==+id})[0];
-if(!it){toast('السطر مش موجود.');return}
+var f=dayFindItem(id);
+if(!f){toast('السطر مش موجود.');return}
+var k=f.k,it=f.it;
 var baseT=it.t||dayStamp(k);
 okL='حفظ';
 sheet('تعديل ربح اليوم',fld('n','الاسم','text',esc(it.n||''))+fld('a','المبلغ','number',it.a)+dateRow(dtParts(baseT)[0],dtParts(baseT)[1])+"<button type='button' id='didel' class='ghost' style='width:100%;margin-top:8px;color:var(--bad);border:1px solid var(--bad);background:transparent'>حذف السطر</button>",function(d){
@@ -1354,30 +1370,107 @@ function srErrMsg(code){
   11:'محرك الصوت مش موجود على الجهاز',12:'محرك الصوت محتاج نت أو حزمة عربي — جرّب تاني',13:'المحرك مش قادر يكمل — جرّب تاني'};
  if(code==-1)return 'مش قادرين نفتح المايك';
  return m[code]||('مشكلة في المايك ('+code+')')}
-function srBar(txt){
+function srBar(txt,busy){
  var d=document.getElementById('srbar');
  if(!d){d=document.createElement('div');d.id='srbar';d.style.cssText='position:fixed;inset-inline:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:12;max-width:496px;margin-inline:auto;background:#0f2742;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.3)';document.body.appendChild(d)}
- d.innerHTML="<span id='srdot' style='width:10px;height:10px;border-radius:50%;background:#ff4d4f;flex:none;box-shadow:0 0 0 0 rgba(255,77,79,.7);animation:srpulse 1.1s infinite'></span>"
-  +"<b id='srtxt' style='font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(txt)+"</b>"
-  +"<button type='button' data-a='srdone' style='background:#1d6fe0;border:0;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:800'>تم</button>"
-  +"<button type='button' data-a='srcancel' style='background:none;border:1px solid #3d5a7d;color:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px'>إلغاء</button>"}
+ var btns=busy?"":"<button type='button' data-a='srdone' style='background:#1d6fe0;border:0;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:800'>تم</button>"
+  +"<button type='button' data-a='srcancel' style='background:none;border:1px solid #3d5a7d;color:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px'>إلغاء</button>";
+ d.innerHTML="<span id='srdot' style='width:10px;height:10px;border-radius:50%;background:"+(busy?'#f5c542':'#ff4d4f')+";flex:none;"+(busy?'':'box-shadow:0 0 0 0 rgba(255,77,79,.7);animation:srpulse 1.1s infinite')+"'></span>"
+  +"<div style='flex:1;min-width:0'><b id='srtxt' style='font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(txt)+"</b>"
+  +"<div style='height:4px;background:#2b4463;border-radius:2px;margin-top:6px;overflow:hidden'><div id='srlvl' style='height:100%;width:0;background:#39d98a;border-radius:2px;transition:width .1s linear'></div></div></div>"
+  +btns}
 function srBarText(t){var e=document.getElementById('srtxt');if(e)e.textContent=t}
 function srBarHide(){var d=document.getElementById('srbar');if(d)d.remove()}
+function srLevel(amp){var a=Math.max(0,Math.min(32767,+amp||0));return Math.min(100,Math.round(Math.sqrt(a/32767)*140))}
+function srFmt(ms){var s=Math.floor((ms||0)/1000);return (s<10?'0':'')+s}
+/* v131: التسجيل بقى native (MediaRecorder) والتحويل عند Groq — مفيش SpeechRecognizer. */
 function srBegin(sec){
- SR={sec:sec,on:false,text:'',alt:[],cmd:null};
- var r='noget';try{r=(window.Android&&window.Android.srStart)?window.Android.srStart():'noget'}catch(e){r='err'}
+ SR={sec:sec,on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0};
+ var r='noget';try{r=(window.Android&&window.Android.recStart)?window.Android.recStart():'noget'}catch(e){r='err:'+((e&&e.message)||'?')}
  if(r=='perm'){toast('التطبيق محتاج إذن المايك — اضغط «سماح» في النافذة',7000);return}
- if(r=='norec'){toast('محرك الصوت مش موجود على الجهاز ده',7000);return}
- if(r!='ok'){toast('المايك مش متاح في النسخة دي',7000);return}
- SR.on=true;srBar('بيسمع... اتكلم')}
-window.srEvent=function(k){if(!SR.on)return;if(k=='ready')srBarText('بيسمع... اتكلم')};
-window.srPartial=function(t){if(!SR.on)return;srBarText(String(t||'').trim()||'بيسمع... اتكلم')};
-window.srPerm=function(ok){if(ok){srBegin(SR.sec)}else{toast('إذن المايك مرفوض — من إعدادات التطبيق فعّل الميكروفون',8000)}srBarHide()};
-window.srError=function(code){SR.on=false;srBarHide();toast(srErrMsg(code),8000)};
+ if(r!='ok'){toast('مش قادرين نفتح المايك: '+String(r).replace(/^err:/,''),9000);return}
+ SR.on=true;SR.t0=Date.now();srBar('بيتسجل… 00 · دوس «تم» لما تخلص');srTick()}
+function srTick(){
+ if(!SR.on)return;
+ var ms=Date.now()-SR.t0,amp=0;
+ try{amp=(window.Android&&window.Android.recLevel)?window.Android.recLevel():0}catch(e){}
+ srBarText('بيتسجل… '+srFmt(ms)+' · دوس «تم» لما تخلص');
+ var lv=document.getElementById('srlvl');if(lv)lv.style.width=srLevel(amp)+'%';
+ if(ms>=60000){srEnd();return}
+ SR.poll=setTimeout(srTick,180)}
+function srEnd(){
+ if(!SR.on)return;
+ SR.on=false;clearTimeout(SR.poll);
+ var st={};try{st=JSON.parse(window.Android.recStop())}catch(e){st={ok:false,err:'مش قادرين نقفل التسجيل'}}
+ if(!st||!st.ok||!(st.bytes>0)){
+  srBarHide();
+  toast((st&&st.err)||'التسجيل طلع فاضي (0 بايت) — المايك مش بيسجل',9000);
+  return}
+ srBar('بيتحوّل لنص… '+Number(st.bytes).toLocaleString('en-US')+' بايت',true);
+ var r='0';try{r=window.Android.recTranscribe()}catch(e){r='0'}
+ if(r!='1'){srBarHide();toast('مش قادرين نبعت التسجيل للتحويل',9000);return}
+ srPollGroq()}
+function srPollGroq(){
+ if(SR.gpoll)clearInterval(SR.gpoll);
+ var t0=Date.now();
+ SR.gpoll=setInterval(function(){
+  var st={};try{st=JSON.parse(window.Android.groqStatus())}catch(e){st={}}
+  if(st.state=='done'){clearInterval(SR.gpoll);SR.gpoll=0;srBarHide();window.srDone(st.text,'groq');return}
+  if(st.state=='error'){clearInterval(SR.gpoll);SR.gpoll=0;srBarHide();toast(st.err||'التحويل فشل',9000);return}
+  if(Date.now()-t0>60000){clearInterval(SR.gpoll);SR.gpoll=0;srBarHide();toast('التحويل خد وقت طويل — جرّب تاني',9000)}
+ },500)}
+window.srError=function(code,nm){SR.on=false;srBarHide();toast(srErrMsg(code)+(nm?(' · '+nm):''),9000)};
+window.groqKeySaved=function(mask){toast('اتحفظ مفتاح Groq'+(mask?(' · '+mask):''),5000)};
+function voiceInfo(){try{return JSON.parse(window.Android.voiceSupport())}catch(e){return null}}
+function voiceLines(){
+ var d=voiceInfo();
+ if(!d)return ['التسجيل: مش متاح في النسخة دي'];
+ var mic=d.mic=='ok'?'مسموح':'مرفوض';
+ var key=d.key?('مفتاح Groq '+d.key):'مفتاح Groq مش متسجل';
+ var rec=d.lastBytes?(Number(d.lastBytes).toLocaleString('en-US')+' بايت · '+(Math.round((+d.lastMs||0)/100)/10)+' ث'):'مفيش تسجيل لسه';
+ var err=d.lastErr?(d.lastErr+' ('+(+d.lastCode||0)+')'+(d.lastMsg?(' · '+d.lastMsg):'')):'مفيش';
+ return ['التسجيل: جاهز · المايك: '+mic+' · '+key,'آخر تسجيل: '+rec,'آخر خطأ صوت: '+err]}
+function voiceSettingsHtml(){
+ var ls=voiceLines();
+ return "<div class='card' style='padding:12px;margin-top:10px'>"+ls.map(function(t){return "<div class='sub' style='margin:2px 0;color:var(--sky)'>"+esc(t)+"</div>"}).join('')
+  +"<div class='row' style='gap:8px;margin-top:10px;flex-wrap:wrap'><button type='button' class='ghost' data-a='vtest' style='flex:1;padding:10px'>اختبار المايك</button>"
+  +"<button type='button' class='ghost' data-a='vkey' style='flex:1;padding:10px'>مفتاح Groq</button></div></div>"}
+/* اختبار التسجيل: بيسجل 4 ثواني، بيقول البايتات، وبعدين بيحوّل ويوري النص */
+var VT={on:false,left:0,timer:0,st:null,text:'',err:''};
+function voiceTest(){
+ if(VT.on){toast('الاختبار شغال');return}
+ var r='noget';try{r=window.Android.recStart()}catch(e){r='err'}
+ if(r!='ok'){toast(r=='perm'?'التطبيق محتاج إذن المايك':'مش قادرين نفتح المايك: '+r,9000);return}
+ VT={on:true,left:4,timer:0,st:null,text:'',err:''};
+ voiceTestTick()}
+function voiceTestTick(){
+ if(VT.left>0){toast('اختبار المايك… '+VT.left+' ثانية — اتكلم',1200);VT.left--;VT.timer=setTimeout(voiceTestTick,1000);return}
+ var st={};try{st=JSON.parse(window.Android.recStop())}catch(e){st={ok:false,err:'?'}}
+ VT.st=st;
+ if(!st||!st.ok||!(st.bytes>0)){VT.on=false;VT.err=(st&&st.err)||'التسجيل طلع 0 بايت';voiceTestReport();return}
+ var r='0';try{r=window.Android.recTranscribe()}catch(e){r='0'}
+ if(r!='1'){VT.on=false;VT.err='مش قادرين نبعت التسجيل للتحويل';voiceTestReport();return}
+ var t0=Date.now();
+ VT.timer=setInterval(function(){
+  var g={};try{g=JSON.parse(window.Android.groqStatus())}catch(e){g={}}
+  if(g.state=='done'){clearInterval(VT.timer);VT.on=false;VT.text=g.text||'';voiceTestReport();return}
+  if(g.state=='error'){clearInterval(VT.timer);VT.on=false;VT.err=g.err||'التحويل فشل';voiceTestReport();return}
+  if(Date.now()-t0>60000){clearInterval(VT.timer);VT.on=false;VT.err='التحويل خد وقت طويل';voiceTestReport()}
+ },500)}
+function voiceTestReport(){
+ var st=VT.st||{},rows=[
+  ['إذن المايك',(voiceInfo()||{}).mic=='ok'?'مسموح':'مرفوض'],
+  ['التسجيل',st.ok?'اتسجل':'فشل'],
+  ['البايتات',st.bytes?Number(st.bytes).toLocaleString('en-US')+' بايت':'0 بايت'],
+  ['المدة',st.ms?((Math.round((+st.ms)/100)/10)+' ث'):'—'],
+  ['التحويل',VT.err?('فشل: '+VT.err):(VT.text?'رجع نص':'—')],
+  ['النص',VT.text||'—']];
+ var h="<div class='card' style='padding:12px'>"+rows.map(function(r){return "<div class='row' style='padding:6px 0'><span class='sub'>"+esc(r[0])+"</span><b style='font-size:15px;text-align:left;max-width:60%'>"+esc(String(r[1]))+"</b></div>"}).join('')+"</div>";
+ sheet('اختبار المايك',h,function(){return true})}
 window.srDone=function(t,why){
  SR.on=false;srBarHide();
  var txt=String(t||'').trim();
- if(!txt){toast('مسمعتش كلام — جرّب تاني',6000);return}
+ if(!txt){toast('مسمعتش كلام — جرّب تاني وأتكلم أقرب من المايك',7000);return}
  SR.text=txt;SR.cmd=srParse(txt,SR.sec);srConfirmSheet()};
 function srConfirmSheet(){
  var o=SR.cmd;if(!o)return;
@@ -2405,7 +2498,7 @@ var arcCard='<div class="card" style="padding:16px" id="expArcCard"><div class="
 }
 function expScreen(){return expGeneralView()}
 /* v91: شاشة المصروفات بقت لمصاريف الربح بس. مصروفات رأس المال بياناتها زي ما هي وبتتخصم من النقدية زي ما هي، بس مش بتتعرض هنا. */
-$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
+$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+voiceSettingsHtml()+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 bootStart();
 </script>
 </body>

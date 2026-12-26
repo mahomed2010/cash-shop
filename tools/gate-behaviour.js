@@ -3328,6 +3328,264 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         tab='profit';cur='P';view='act';pSub='';render();
       }
     });
+    await step('v131-recorder-flow',async function(){
+      // v131: تسجيل native — بايتات صفر = رسالة واضحة، بايتات > 0 = تحويل لنص وتأكيد
+      var bak=window.Android;
+      try{
+        var calls=[];
+        window.Android={
+          recStart:function(){calls.push('start');return 'ok'},
+          recLevel:function(){return 9000},
+          recStop:function(){calls.push('stop');return JSON.stringify({ok:true,bytes:24576,ms:2600})},
+          recCancel:function(){calls.push('cancel')},
+          recTranscribe:function(){calls.push('transcribe');return '1'},
+          groqStatus:function(){return JSON.stringify({state:'done',text:'محمد خد ٣',mask:'••••abcd'})},
+          voiceSupport:function(){return JSON.stringify({mic:'ok',rec:'ok',key:'••••abcd',state:'idle',lastBytes:24576,lastMs:2600,lastOkAt:Date.now(),lastErr:'',lastCode:0,lastMsg:'',lastErrAt:0})}
+        };
+        SR.sec='cust';srBegin('cust');
+        var bar=document.getElementById('srbar');
+        if(!bar)throw new Error('مفيش شريط تسجيل بعد بدء التسجيل');
+        if(bar.textContent.indexOf('بيتسجل')<0)throw new Error('الشريط مش بيقول بيتسجل: '+bar.textContent);
+        if(!document.getElementById('srlvl'))throw new Error('مفيش مؤشر مستوى الصوت');
+        if(calls.indexOf('start')<0)throw new Error('التسجيل ما بدأش في أندرويد');
+        srEnd();
+        await new Promise(function(r){setTimeout(r,800)});
+        var sh=document.getElementById('sheet').textContent||'';
+        if(calls.indexOf('transcribe')<0)throw new Error('التسجيل ما اتبعتش للتحويل');
+        if(sh.indexOf('تأكيد الأمر')<0)throw new Error('مفيش ورقة تأكيد بعد التحويل: '+sh.slice(0,60));
+        if(document.getElementById('srbar'))throw new Error('شريط التسجيل فضل مفتوح');
+        document.getElementById('sheet').innerHTML='';
+        window.Android.recStop=function(){return JSON.stringify({ok:false,bytes:0,ms:900,err:'التسجيل طلع فاضي (0 بايت) — المايك مش بيسجل'})};
+        SR.sec='day';srBegin('day');srEnd();
+        var tt=document.getElementById('toast');
+        if(!tt||tt.textContent.indexOf('0 بايت')<0)throw new Error('رسالة التسجيل الفاضي مش واضحة: '+(tt?tt.textContent:''));
+        if(document.getElementById('srbar'))throw new Error('الشريط فضل مفتوح بعد التسجيل الفاضي');
+        window.Android.recStop=function(){return JSON.stringify({ok:true,bytes:9000,ms:1500})};
+        window.Android.groqStatus=function(){return JSON.stringify({state:'error',err:'المفتاح غلط أو اتلغى (401) — راجع مفتاح Groq',mask:'••••abcd'})};
+        srBegin('day');srEnd();
+        await new Promise(function(r){setTimeout(r,700)});
+        var tt2=document.getElementById('toast');
+        if(!tt2||tt2.textContent.indexOf('401')<0)throw new Error('خطأ التحويل مش بكوده: '+(tt2?tt2.textContent:''));
+        window.Android.groqStatus=function(){return JSON.stringify({state:'idle',text:'',mask:'••••abcd'})};
+        window.Android.voiceSupport=function(){return JSON.stringify({mic:'ok',rec:'ok',key:'••••abcd',state:'error',lastBytes:24576,lastMs:2600,lastOkAt:Date.now(),lastErr:'UNAUTHORIZED',lastCode:401,lastMsg:'المفتاح غلط',lastErrAt:Date.now()})};
+        click('#cap');
+        var st=document.getElementById('sheet').textContent||'';
+        if(st.indexOf('التسجيل: جاهز')<0)throw new Error('مفيش سطر حالة التسجيل في الإعدادات');
+        if(st.indexOf('24,576 بايت')<0)throw new Error('عدد بايتات آخر تسجيل مش ظاهر: '+st.slice(0,120));
+        if(st.indexOf('UNAUTHORIZED')<0||st.indexOf('401')<0)throw new Error('آخر خطأ صوت مش بكوده في الإعدادات');
+        if(!document.querySelector("[data-a=vtest]"))throw new Error('مفيش زرار اختبار المايك');
+        if(!document.querySelector("[data-a=vkey]"))throw new Error('مفيش زرار مفتاح Groq');
+        VT.st={ok:true,bytes:24576,ms:2600};VT.text='محمد خد ٣';VT.err='';
+        voiceTestReport();
+        var rep=document.getElementById('sheet').textContent||'';
+        if(rep.indexOf('اختبار المايك')<0)throw new Error('مفيش ورقة تقرير الاختبار');
+        if(rep.indexOf('24,576')<0)throw new Error('التقرير مش بيقول البايتات');
+        if(rep.indexOf('محمد خد ٣')<0)throw new Error('التقرير مش بيقول النص اللي رجع');
+      } finally {
+        window.Android=bak;document.getElementById('sheet').innerHTML='';srBarHide();
+        SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0};clearTimeout(SR.poll);
+        VT={on:false,left:0,timer:0,st:null,text:'',err:''};tab='home';cur=0;render();
+      }
+    });
+    await step('v131-dayrow-crossday',async function(){
+      // v131: «السطر مش موجود» — السطر لازم يتفتح من أي شاشة ومن أي يوم
+      var today=dkey(Date.now()),prev=dkey(Date.now()-86400000),snap=JSON.parse(JSON.stringify(S.days||{}));
+      try{
+        S.days=S.days||{};
+        dayGet(prev).items=[{id:990001,n:'سطر يوم سابق',a:55,t:dayStamp(prev)}];
+        dayGet(today).items=[
+          {id:990002,n:'سطر دلوقتي',a:10,t:Date.now()},
+          {id:990003,n:'سطر ربح يدوي',a:20,t:dayStamp(today)}
+        ];
+        S.profit=S.profit||{id:'P',n:'الأرباح',p:'تسجيل يدوي',e:[]};
+        S.profit.e.push({id:990004,k:'took',a:7,d:'خصم اختبار',cat:'خصم',t:Date.now()});
+        S.profit.e.push({id:990005,k:'gave',a:30,d:'ربح يدوي اختبار',t:Date.now()});
+        save();
+        dayK=today;pStat=prev;pSub='day';view='act';tab='profit';cur='P';pStatFrom='home';render();
+        var rows=[].slice.call(document.querySelectorAll("[data-a=dayrow]"));
+        if(!rows.length)throw new Error('سطور كشف اليوم السابق مش ظاهرة');
+        if(String(rows[0].dataset.id)!=='990001')throw new Error('السطر الظاهر مش سطر اليوم السابق: '+rows[0].dataset.id);
+        rows[0].click();
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('السطر مش موجود')>-1)throw new Error('لسه بيقول السطر مش موجود (كشف يوم سابق)');
+        if(sh.indexOf('تعديل ربح اليوم')<0)throw new Error('محرر اليوم السابق مش فتح: '+sh.slice(0,60));
+        document.getElementById('sheet').innerHTML='';
+        dayK=today;pSub='';pStat=null;tab='profit';cur='P';view='act';dayInline=true;render();
+        var r2s=[].slice.call(document.querySelectorAll("[data-a=dayrow]")).filter(function(b){return b.dataset.id=='990002'});
+        if(!r2s.length)throw new Error('سطر «دلوقتي» مش ظاهر في يومي');
+        r2s[0].click();
+        if((document.getElementById('sheet').textContent||'').indexOf('تعديل ربح اليوم')<0)throw new Error('سطر «دلوقتي» مش بيفتح تعديله');
+        document.getElementById('sheet').innerHTML='';
+        pStat=null;pSub='';dayInline=false;tab='profit';cur='P';view='act';render();
+        var man=[].slice.call(document.querySelectorAll("[data-a=pgaveedit]"));
+        var tk=[].slice.call(document.querySelectorAll("[data-a=tooked]"));
+        if(!man.length)throw new Error('مفيش سطر ربح يدوي في قايمة الأرباح');
+        if(!tk.length)throw new Error('مفيش سطر خصم في قايمة الأرباح');
+        man[0].click();
+        var msh=document.getElementById('sheet').textContent||'';
+        if(msh.indexOf('مش موجود')>-1||!msh.trim())throw new Error('سطر الربح اليدوي مش بيفتح: '+msh.slice(0,60));
+        document.getElementById('sheet').innerHTML='';
+        tk[0].click();
+        var tsh=document.getElementById('sheet').textContent||'';
+        if(tsh.indexOf('مش موجود')>-1||!tsh.trim())throw new Error('سطر الخصم مش بيفتح: '+tsh.slice(0,60));
+        document.getElementById('sheet').innerHTML='';
+        dayK=today;pSub='';pStat=null;tab='profit';cur='P';view='act';dayInline=true;render();
+        dayShift(-1);
+        var pr=[].slice.call(document.querySelectorAll("[data-a=dayrow]")).filter(function(b){return b.dataset.id=='990001'});
+        if(!pr.length)throw new Error('السطر مش ظاهر بعد التنقل لليوم السابق');
+        pr[0].click();
+        if((document.getElementById('sheet').textContent||'').indexOf('تعديل ربح اليوم')<0)throw new Error('السطر مش بيفتح بعد التنقل بين الأيام');
+      } finally {
+        S.days=snap;S.profit.e=(S.profit.e||[]).filter(function(x){return x.id!=990004&&x.id!=990005});
+        document.getElementById('sheet').innerHTML='';pSub='';pStat=null;tab='home';cur=0;dayInline=false;dayK=dkey(Date.now());save();render();
+      }
+    });
+    /* ===== v132: قاعدة صاحب التطبيق — الاختبار بيعمل اللي بيعمله هو بالظبط:
+       يدوس على السطر، يتأكد إن بياناته هي بياناته، يعدّل ويحفظ، يشوف الإجمالي، يحذف، يشوف الإجمالي. ===== */
+    async function rowRT(o){
+      function find(){
+        o.open();
+        var list=[].slice.call(document.querySelectorAll(o.rowSel));
+        for(var i=0;i<list.length;i++){if(o.match(list[i]))return list[i]}
+        return null;
+      }
+      var row=find();
+      if(!row)throw new Error(o.label+': السطر مش ظاهر على الشاشة | '+(o.dbg?o.dbg():''));
+      row.click();
+      var sh=document.getElementById('sheet');
+      if(!sh||sh.textContent.indexOf(o.sheet)<0)throw new Error(o.label+': المحرر مش فتح ('+(sh?sh.textContent.slice(0,40):'مفيش ورقة')+')');
+      var m=o.model();
+      var ni=sh.querySelector("[name="+o.nameSel+"]"),ai=sh.querySelector("[name="+o.amtSel+"]");
+      if(!ni||!ai)throw new Error(o.label+': حقول المحرر ناقصة');
+      if(String(ni.value).trim()!==String(m.n==null?'':m.n).trim())throw new Error(o.label+': الاسم في المحرر «'+ni.value+'» مش «'+m.n+'»');
+      if(Math.abs((+ai.value)-(+m.a))>0.001)throw new Error(o.label+': المبلغ في المحرر '+ai.value+' مش '+m.a);
+      var origA=+m.a,origN=String(m.n==null?'':m.n);
+      var t0=o.total(),newA=origA+5,newN=origN+' معدل';
+      ni.value=newN;ai.value=String(newA);
+      sh.querySelector('form').dispatchEvent(new Event('submit'));
+      var m2=o.model();
+      if(String(m2.n).trim()!==newN.trim())throw new Error(o.label+': الاسم مااتحفظش بعد التعديل');
+      if(Math.abs((+m2.a)-newA)>0.001)throw new Error(o.label+': المبلغ مااتحفظش بعد التعديل');
+      var t1=o.total();
+      if(Math.abs((t1-t0)-5)>0.001)throw new Error(o.label+': الإجمالي بعد التعديل '+t1+' مش '+(t0+5));
+      if(!o.delSel)return {t0:t0,t1:t1};
+      var row2=find();
+      if(!row2)throw new Error(o.label+': السطر مش ظاهر بعد التعديل');
+      row2.click();
+      var dl=document.querySelector('#sheet '+o.delSel);
+      if(!dl)throw new Error(o.label+': مفيش زرار حذف في المحرر');
+      dl.click();
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error(o.label+': ورقة تأكيد الحذف مش فتحت');
+      f.dispatchEvent(new Event('submit'));
+      if(find())throw new Error(o.label+': السطر لسه موجود بعد الحذف');
+      var t2=o.total();
+      if(Math.abs(t2-(t0-origA))>0.001)throw new Error(o.label+': الإجمالي بعد الحذف '+t2+' مش '+(t0-origA));
+      return {t0:t0,t1:t1,t2:t2};
+    }
+    await step('v132-row-rt-day',async function(){
+      // ربح اليوم: سطر «دلوقتي» في يومي + سطر في كشف يوم تاني
+      var today=dkey(Date.now()),prev=dkey(Date.now()-86400000),snapDays=JSON.parse(JSON.stringify(S.days||{}));
+      try{
+        S.days=S.days||{};
+        dayGet(today).items=[{id:991001,n:'سطر دلوقتي',a:10,t:Date.now()},{id:991002,n:'سطر تاني',a:40,t:dayStamp(today)}];
+        dayGet(prev).items=[{id:991003,n:'سطر يوم سابق',a:55,t:dayStamp(prev)}];
+        save();
+        var dayOpen=function(){dayK=today;pSub='';pStat=null;tab='profit';cur='P';view='act';dayInline=true;render()};
+        var res=await rowRT({label:'ربح اليوم/يومي',open:dayOpen,rowSel:"[data-a=dayrow]",
+          match:function(b){return b.dataset.id=='991001'},sheet:'تعديل ربح اليوم',nameSel:'n',amtSel:'a',
+          model:function(){return dayGet(today).items.filter(function(x){return x.id==991001})[0]},
+          total:function(){return daySum(today)},delSel:'#didel'});
+        // كشف يوم تاني: نفس الاختبار من غير dayK
+        dayK=today;
+        var prevOpen=function(){pStat=prev;pSub='day';pStatFrom='home';view='act';tab='profit';cur='P';dayInline=false;render()};
+        await rowRT({label:'كشف يوم سابق',open:prevOpen,rowSel:"[data-a=dayrow]",
+          match:function(b){return b.dataset.id=='991003'},sheet:'تعديل ربح اليوم',nameSel:'n',amtSel:'a',
+          model:function(){return dayGet(prev).items.filter(function(x){return x.id==991003})[0]},
+          total:function(){return daySum(prev)},delSel:'#didel'});
+        // الإجمالي في شاشة يومي بيعرض نفس رقم الموديل
+        dayGet(prev).items=[{id:991003,n:'سطر يوم سابق',a:55,t:dayStamp(prev)}];save();
+        dayK=prev;pSub='';pStat=null;tab='profit';cur='P';view='act';dayInline=true;render();
+        var card=document.getElementById('dayCard')||document.getElementById('app');
+        if(card.textContent.indexOf('55')<0)throw new Error('إجمالي يومي مش بيوري 55 بعد ما رجّعنا السطر');
+      } finally {
+        S.days=snapDays;document.getElementById('sheet').innerHTML='';
+        pSub='';pStat=null;dayInline=false;tab='home';cur=0;dayK=dkey(Date.now());save();render();
+      }
+    });
+    await step('v132-row-rt-ledger',async function(){
+      // دفتر الأرباح: ربح يدوي + خصم — تعديل وحذف وإجمالي
+      var snap=JSON.parse(JSON.stringify(S.profit&&S.profit.e||[]));
+      try{
+        S.profit=S.profit||{id:'P',n:'الأرباح',p:'تسجيل يدوي',e:[]};
+        S.profit.e.push({id:992001,k:'gave',a:30,d:'ربح يدوي اختبار',t:Date.now()});
+        S.profit.e.push({id:992002,k:'took',a:7,d:'خصم اختبار',cat:'خصم',t:Date.now()});
+        save();
+        var open=function(){pStat=null;pSub='';dayInline=false;tab='profit';cur='P';view='act';render()};
+        await rowRT({label:'ربح يدوي',open:open,rowSel:"[data-a=pgaveedit]",
+          match:function(b){return b.dataset.id=='992001'},sheet:'تعديل ربح',nameSel:'d',amtSel:'a',
+          model:function(){var x=(S.profit.e||[]).filter(function(y){return y.id==992001})[0];return {n:x&&x.d,a:x&&x.a}},
+          total:function(){return (S.profit.e||[]).filter(function(x){return x.k=='gave'&&!x.day}).reduce(function(s,x){return s+(+x.a||0)},0)},
+          delSel:'#gdel'});
+        await rowRT({label:'خصم',open:open,rowSel:"[data-a=tooked]",
+          match:function(b){return b.dataset.v=='992002'},sheet:'تعديل الخصم',nameSel:'d',amtSel:'a',
+          model:function(){var x=(S.profit.e||[]).filter(function(y){return y.id==992002})[0];return {n:x&&x.d,a:x&&x.a}},
+          total:function(){return (S.profit.e||[]).filter(function(x){return x.k=='took'}).reduce(function(s,x){return s+(+x.a||0)},0)},
+          delSel:'#pdel'});
+      } finally {
+        S.profit.e=snap;document.getElementById('sheet').innerHTML='';pSub='';pStat=null;tab='home';cur=0;save();render();
+      }
+    });
+    await step('v132-row-rt-exp',async function(){
+      // المصروفات: تعديل الاسم والمبلغ، الإجمالي، والحذف
+      var snap=JSON.parse(JSON.stringify(S.exp||[]));
+      try{
+        S.exp=S.exp||[];
+        S.exp.push({id:993001,n:'مصروف اختبار',a:12,cat:'حر',t:Date.now()});
+        save();
+        var open=function(){tab='exp';cur=0;pStat=null;pSub='';view='act';render()};
+        await rowRT({label:'مصروف',open:open,rowSel:'[data-x]',
+          match:function(b){return b.textContent.indexOf('مصروف اختبار')>=0},
+          sheet:'تعديل المصروف',nameSel:'n',amtSel:'a',
+          model:function(){return S.exp.filter(function(x){return x.id===993001})[0]},
+          total:function(){return (S.exp||[]).reduce(function(s,x){return s+(+x.a||0)},0)},
+          delSel:'#xdel'});
+      } finally {
+        S.exp=snap;document.getElementById('sheet').innerHTML='';tab='home';cur=0;pSub='';save();render();
+      }
+    });
+    await step('v132-row-rt-line',async function(){
+      // الخطوط: تعديل الخط — الاسم والرقم والحد، والحذف من نفس الكارت
+      var snap=JSON.parse(JSON.stringify(S.lines||[])),snapDel=JSON.parse(JSON.stringify(S.delLines||[]));
+      try{
+        var l=S.lines[0],oldNm=l.nm||'',oldN=l.n,oldLim=limOf(l);
+        tab='lines';cur=0;lineArch=false;render();
+        var ed=[].slice.call(document.querySelectorAll("[data-a=lineedit]")).filter(function(b){return b.dataset.id==String(l.id)})[0];
+        if(!ed)throw new Error('زرار «تعديل الخط» مش ظاهر على كارت الخط');
+        ed.click();
+        var sh=document.getElementById('sheet');
+        if(sh.textContent.indexOf('تعديل الخط')<0)throw new Error('محرر الخط مش فتح');
+        if(String(sh.querySelector('[name=nm]').value).trim()!==String(oldNm).trim())throw new Error('اسم الخط في المحرر مش مطابق');
+        if(String(sh.querySelector('[name=n]').value).trim()!==String(oldN).trim())throw new Error('رقم الخط في المحرر مش مطابق');
+        if(Math.abs((+sh.querySelector('[name=lim]').value)-(+oldLim))>0.001)throw new Error('الحد الشهري في المحرر مش مطابق');
+        sh.querySelector('[name=nm]').value='خط معدل';
+        sh.querySelector('form').dispatchEvent(new Event('submit'));
+        var l2=S.lines.filter(function(x){return x.id==l.id})[0];
+        if((l2.nm||'')!=='خط معدل')throw new Error('اسم الخط مااتحفظش');
+        render();
+        var card=[].slice.call(document.querySelectorAll("[data-l]")).filter(function(b){return b.dataset.l==String(l.id)})[0];
+        if(!card||card.textContent.indexOf('خط معدل')<0)throw new Error('الكارت مش بيوري الاسم الجديد');
+        // الحذف من الكارت
+        var dl=[].slice.call(document.querySelectorAll("[data-a=linedel]")).filter(function(b){return b.dataset.id==String(l.id)})[0];
+        if(!dl)throw new Error('زرار «حذف الخط» مش ظاهر');
+        dl.click();
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(S.lines.filter(function(x){return x.id==l.id}).length)throw new Error('الخط لسه موجود بعد الحذف');
+        if(!(S.delLines||[]).filter(function(x){return x.id==l.id}).length)throw new Error('الخط المحذوف مش في سلة الحذف');
+      } finally {
+        S.lines=snap;S.delLines=snapDel;document.getElementById('sheet').innerHTML='';tab='lines';cur=0;save();render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
