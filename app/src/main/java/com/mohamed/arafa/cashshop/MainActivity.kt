@@ -247,7 +247,9 @@ class MainActivity : Activity() {
             }
             val all = dir.listFiles { fl -> fl.name.startsWith("citycash-") && fl.name.endsWith(".json") }
                 ?.sortedBy { it.name } ?: emptyList()
-            if (all.size > BK_KEEP) all.take(all.size - BK_KEEP).forEach { it.delete() }
+            DrivePolicy.namesToDelete(all.map { it.name }, BK_KEEP).forEach { n ->
+                all.firstOrNull { it.name == n }?.delete()
+            }
             p.edit().putLong("bk_last_ok", System.currentTimeMillis())
                 .putString("bk_last_file", f.name).putLong("bk_last_size", f.length())
                 .remove("bk_last_err").apply()
