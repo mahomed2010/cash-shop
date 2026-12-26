@@ -3259,6 +3259,54 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(document.querySelector("[data-v=backup]"))throw new Error('the old backup entry button is still in المزيد');
       pSub='';render();
     });
+    await step('v123-key-field',async function(){
+      // v123: خانة مفتاح Groq لازم تقبل الكتابة واللمس من غير ما الشيت يتقفل
+      VSESS={open:true,text:'',items:[],at:0};GT.edit=true;GT.show=false;GT.mask='';
+      vSessionSheet();
+      var inp=document.getElementById('gkey');
+      if(!inp)throw new Error('the key field is missing');
+      if(inp.readOnly||inp.disabled)throw new Error('the key field is readonly or disabled');
+      if(inp.type!=='password')throw new Error('the key field should be hidden by default');
+      if(!document.querySelector("[data-a=gpaste]"))throw new Error('no paste-from-clipboard button');
+      if(!document.querySelector("[data-a=gtoggle]"))throw new Error('no show/hide button');
+      // اللمس على الخانة مايقفلش الشيت (كان بيقفل لأن الشيت مش جوه form)
+      inp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      inp.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
+      if(!document.getElementById('gkey'))throw new Error('tapping the key field wipes the sheet');
+      inp.value='gsk_test_value';
+      document.querySelector("[data-a=gtoggle]").click();
+      var inp2=document.getElementById('gkey');
+      if(!inp2||inp2.type!=='text')throw new Error('show/hide did not reveal the key');
+      if(inp2.value!=='gsk_test_value')throw new Error('the typed value was lost on re-render');
+      document.querySelector("[data-a=gtoggle]").click();
+      GT.edit=false;GT.mask='';document.getElementById('sheet').innerHTML='';render();
+    });
+    await step('v123-floating-mic',async function(){
+      // v123: مايك عايم في الرئيسية + شريط تسجيل مستقل + مفتاح إجباري
+      tab='home';cur=0;render();
+      var fab=document.querySelector("[data-a=vmic]");
+      if(!fab)throw new Error('the floating mic is not on the home screen');
+      var st=fab.getAttribute('style')||'';
+      if(st.indexOf('border-radius:50%')<0)throw new Error('the mic is not a round button');
+      // بدون مفتاح: ممنوع يبدأ تسجيل، ولازم يفتح مسار المفتاح
+      GT.mask='';GT.edit=false;VST.on=false;
+      var started=vSessionStart();
+      if(started!==false)throw new Error('the session started without a Groq key');
+      if(VST.on)throw new Error('recording started without a key');
+      // شريط التسجيل بيظهر لوحده من غير شاشة الجلسة
+      document.getElementById('sheet').innerHTML='';
+      VST.on=true;VST.t0=Date.now()-3000;VST.locked=false;
+      vRecShow();
+      var wrap=document.getElementById('vrecwrap');
+      if(!wrap)throw new Error('the recording bar did not appear');
+      if(!document.getElementById('vtimer'))throw new Error('the timer is missing from the bar');
+      if(!document.querySelector("[data-a=vstop]"))throw new Error('no send button in the bar');
+      if(document.getElementById('sheet').innerHTML.trim())throw new Error('recording opened the session screen');
+      vSessionCancel();
+      if(document.getElementById('vrecwrap'))throw new Error('the recording bar did not close on cancel');
+      if(VST.on)throw new Error('cancel left the session running');
+      GT.mask='••••1234';
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

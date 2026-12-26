@@ -333,6 +333,75 @@ class MainActivity : Activity() {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
         @JavascriptInterface
+        fun groqAskKey() {
+            // v123: إدخال المفتاح في نافذة أندرويد أصلية (EditText) — الكيبورد مضمون يفتح
+            runOnUiThread {
+                val ed = android.widget.EditText(this@MainActivity).apply {
+                    hint = "gsk_..."
+                    setSingleLine(true)
+                    setText(groqHint())
+                    setSelection(text.length)
+                }
+                val pad = android.widget.LinearLayout(this@MainActivity).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    val lp = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+                    val m = (16 * resources.displayMetrics.density).toInt()
+                    lp.setMargins(m, m / 2, m, 0)
+                    addView(ed, lp)
+                }
+                val dlg = android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("مفتاح Groq")
+                    .setMessage("الصق المفتاح من console.groq.com — بيتخزن مشفّر على الجهاز")
+                    .setView(pad)
+                    .setPositiveButton("حفظ", null)
+                    .setNeutralButton("لصق", null)
+                    .setNegativeButton("إلغاء", null)
+                    .create()
+                dlg.setOnShowListener {
+                    ed.requestFocus()
+                    dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+                    dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                        try {
+                            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val c = cm.primaryClip
+                            if (c != null && c.itemCount > 0) {
+                                ed.setText(c.getItemAt(0).coerceToText(this@MainActivity)?.toString()?.trim() ?: "")
+                                ed.setSelection(ed.text.length)
+                            }
+                        } catch (e: Exception) { }
+                    }
+                    dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val v = ed.text.toString().trim()
+                        if (!v.startsWith("gsk_")) {
+                            android.widget.Toast.makeText(this@MainActivity, "المفتاح لازم يبدأ بـ gsk_", android.widget.Toast.LENGTH_LONG).show()
+                        } else {
+                            groq.setKey(v)
+                            webView.evaluateJavascript("window.groqKeySaved&&window.groqKeySaved(" + org.json.JSONObject.quote(groq.keyMask()) + ")", null)
+                            dlg.dismiss()
+                        }
+                    }
+                }
+                dlg.show()
+            }
+        }
+
+        private fun groqHint(): String = ""
+
+        @JavascriptInterface
+        fun pasteKey(): String {
+            // v123: لصق المفتاح من الحافظة — مسار مضمون لو الكتابة اليدوية في الويب فيو تعبت
+            return try {
+                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val clip = cm.primaryClip
+                val raw = if (clip != null && clip.itemCount > 0) (clip.getItemAt(0).coerceToText(this@MainActivity)?.toString() ?: "") else ""
+                val txt = raw.trim()
+                if (!txt.startsWith("gsk_")) "" else { groq.setKey(txt); groq.keyMask() }
+            } catch (e: Exception) { "" }
+        }
+
+        @JavascriptInterface
         fun groqSetKey(key: String): String { groq.setKey(key); return groq.keyMask() }
 
         @JavascriptInterface
