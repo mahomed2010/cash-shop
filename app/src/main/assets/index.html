@@ -629,7 +629,9 @@ if(a=='linearchq'){var lq=S.lines.find(function(x){return x.id==+t.dataset.id});
 if(a=='padkey'){padKey(t.dataset.k);return}
 if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null}pendingAnim='back';render();return}
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
-if(a=='padsave'){padSave();return}if(a=='archpick'&&c)archPicker(c);if(a=='flt')filterSheet();
+if(a=='drvconnect'){try{window.Android.driveAuth();toast('كمّل الدخول في المتصفح');driveWatch()}catch(e){toast('الربط مش متاح')}return}
+  if(a=='drvnow'){driveUploadNow();return}
+  if(a=='padsave'){padSave();return}if(a=='archpick'&&c)archPicker(c);if(a=='flt')filterSheet();
 if(a=='linearch'){lineArch=true;pendingAnim='fwd';render()}
 if(a=='linearchback'){lineArch=false;pendingAnim='back';render()}
 if(a=='linerestoreall'){okL='استرجاع الكل';sheet('استرجاع كل الخطوط','<p>كل خطوط الأرشيف هترجع للخطوط تاني.</p>',function(){S.lines.forEach(function(l){if(l.arch){l.arch=false;delete l.archUsed;delete l.archBal;delete l.archMk;delete l.archAt}});lineArch=false;pendingAnim='back'})}
@@ -1238,6 +1240,23 @@ function pDayView(){return dayInner()}
 /* ===== v111: النسخ الاحتياطي — محلي تلقائي + حالة درايف ===== */
 function bkInfo(){try{if(window.Android&&window.Android.backupInfo)return JSON.parse(window.Android.backupInfo())}catch(e){}return null}
 function bkSize(b){var n=+b||0;if(n<1024)return n+' بايت';if(n<1048576)return (n/1024).toFixed(0)+' كيلو';return (n/1048576).toFixed(1)+' ميجا'}
+/* ===== v119: جوجل درايف — ربط OAuth + رفع النسخة (drive.file بس) ===== */
+var drivePoll=0;
+function driveStat(){try{if(window.Android&&window.Android.driveStatus)return JSON.parse(window.Android.driveStatus())}catch(e){}return {state:'idle',connected:false,err:'',last:'',last_at:0}}
+function driveStamp(){var d=new Date(),p2=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())}
+function driveUploadNow(){try{if(!(window.Android&&window.Android.driveUpload)){toast('الرفع مش متاح في النسخة دي');return}window.Android.driveUpload(JSON.stringify(S),'citycash-'+driveStamp()+'.json');toast('بيترفع على درايف...');driveWatch();if(pSub==='backup')render()}catch(e){toast('مش قادرين نبدأ الرفع')}}
+function driveWatch(){if(drivePoll)clearInterval(drivePoll);drivePoll=setInterval(function(){var d=driveStat();if(d.state=='browser'||d.state=='code'||d.state=='token'||d.state=='uploading'){if(pSub==='backup')render()}else{clearInterval(drivePoll);drivePoll=0;if(pSub==='backup')render()}},1500)}
+function driveCard(){
+ var d=driveStat();
+ var label={idle:'مش متصل',browser:'مستني الموافقة في المتصفح',code:'رجعت من جوجل',token:'بنجيب التوكن',connected:'متصل',uploading:'بيرفع دلوقتي',done:'آخر رفع نجح',error:'مشكلة'}[d.state]||'مش متصل';
+ var ok=(d.state=='connected'||d.state=='done');
+ var lastTxt=d.last?(esc(d.last)+(d.last_at?' · '+dt(d.last_at):'')):'لسه مرفعتش ولا نسخة';
+ return "<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>جوجل درايف</b><span class='tag' style='"+(ok?'color:#1d6fe0':'')+"'>"+label+"</span></div>"
+  +"<div class='row' style='padding:10px 0;border-bottom:1px solid var(--line)'><div><b style='font-size:15px'>آخر نسخة مرفوعة</b><div class='sub'>مجلد CityCash Backups</div></div><b style='font-size:14px;text-align:left;max-width:55%'>"+lastTxt+"</b></div>"
+  +(d.err?"<div class='sub' style='margin-top:8px;color:var(--bad)'>"+esc(d.err)+"</div>":"")
+  +(ok?"<div class='sub' style='margin-top:6px'>الحساب: Mahomed2010@gmail.com · صلاحية drive.file بس</div>":"<div class='sub' style='margin-top:6px'>دوس «اربط جوجل درايف» وكمّل الدخول في المتصفح، وارجع للتطبيق لوحده. الصلاحية drive.file بس.</div>")
+  +"</div>"
+  +"<div class='acts'>"+(ok?"<button data-a='drvnow'>ارفع دلوقتي</button><button class='ghost' data-a='drvconnect'>إعادة الربط</button>":"<button data-a='drvconnect'>اربط جوجل درايف</button>")+"</div>"}
 function pBackupView(){
  var i=bkInfo();
  var lastOk=i&&i.lastOk?dt(i.lastOk):'لسه مفيش نسخة';
@@ -1250,11 +1269,8 @@ function pBackupView(){
   +(fail?"<div class='sub' style='margin-top:8px;color:var(--bad)'>آخر محاولة فشلت: "+esc(fail)+"</div>":"")
   +"</div>"
   +"<div class='acts'><button data-a='bknow'>نسخة دلوقتي</button><button class='ghost' data-a='bkdrive'>جوجل درايف</button></div>"
-  +"<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>جوجل درايف</b><span class='tag'>مش متصل</span></div>"
-  +"<div class='sub' style='margin-top:6px'>الرفع التلقائي على Drive محتاج تسجيل التطبيق في Google Cloud بصلاحية <b>drive.file</b> بس، وإنشاء OAuth Client بالبصمة بتاعة مفتاح التوقيع. لحد ما ده يتم، النسخة المحلية شغالة، والرفع مش بيتحاول أصلاً.</div>"
-  +"<div class='sub' style='margin-top:6px'>الحساب: Mahomed2010@gmail.com</div></div>"
-  +"<div class='sub' style='margin:10px 2px'>لو الرفع فشل أو الجلسة انتهت: النسخة المحلية تفضل زي ما هي، والسبب يظهر هنا بالعربي، ومفيش إعادة إرسال من غير علمه.</div>";
- return pBackBar('النسخ الاحتياطي','محلي على الجهاز · درايف اختياري','pback')+body+"<div style='height:24px'></div>";
+    +driveCard()
+  return pBackBar('النسخ الاحتياطي','محلي على الجهاز · درايف اختياري','pback')+body+"<div style='height:24px'></div>";
 }
 function pMoreView(){
  var archN=(S.profit.e||[]).filter(function(x){return !!x.arch}).length;

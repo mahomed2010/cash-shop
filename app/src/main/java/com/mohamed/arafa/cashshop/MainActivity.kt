@@ -48,6 +48,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var drive: DriveOAuth
     private lateinit var assetLoader: WebViewAssetLoader
     private val ui = Handler(Looper.getMainLooper())
     private val updater = Executors.newSingleThreadExecutor()
@@ -56,7 +57,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        drive = DriveOAuth(this)
         webView = findViewById(R.id.webview)
+        intent?.data?.let { drive.handleRedirect(it) }
 
         assetLoader = WebViewAssetLoader.Builder()
             .setDomain(APP_DOMAIN)
@@ -124,6 +127,11 @@ class MainActivity : Activity() {
         } else {
             webView.restoreState(savedInstanceState)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.let { drive.handleRedirect(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -291,6 +299,18 @@ class MainActivity : Activity() {
     inner class Bridge {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
+        @JavascriptInterface
+        fun driveAuth(): String = drive.startAuth()
+
+        @JavascriptInterface
+        fun driveStatus(): String = drive.statusJson()
+
+        @JavascriptInterface
+        fun driveUpload(json: String, name: String): String {
+            Thread { drive.upload(name, json.toByteArray(Charsets.UTF_8)) }.start()
+            return "1"
+        }
+
         @JavascriptInterface
         fun savePdf(fileName: String?, base64: String?) {
             if (base64.isNullOrEmpty()) return
