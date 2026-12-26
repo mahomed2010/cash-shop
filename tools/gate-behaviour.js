@@ -3265,6 +3265,39 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         document.getElementById('sheet').innerHTML='';srBarHide();SR.on=false;tab='home';cur=0;render();
       }
     });
+    await step('v129-line-last-activity',async function(){
+      // v129: «آخر حركة» لكل خط — من آخر عملية حقيقية، حتى لو الخط اتصفّر أو دخل الأرشيف
+      var snapOps=JSON.parse(JSON.stringify(S.ops||[])),snapLines=JSON.parse(JSON.stringify(S.lines));
+      try{
+        var l1=S.lines[0],l2=S.lines[1],l3=S.lines[2];
+        l1.e=[];l2.e=[];l3.e=[];
+        var d4=Date.now()-4*86400000;
+        S.ops=(S.ops||[]).filter(function(o){return o.l!=l1.id&&o.l!=l2.id&&o.l!=l3.id});
+        S.ops.push({k:'recv',a:10,fee:0,l:l1.id,ln:l1.n,c:0,t:d4});
+        l2.b=0;S.ops.push({k:'send',a:5,fee:0,l:l2.id,ln:l2.n,c:0,t:Date.now()-3*3600000});
+        l3.arch=true;S.ops.push({k:'recv',a:7,fee:0,l:l3.id,ln:l3.n,c:0,t:Date.now()-86400000});
+        var l4=S.lines[3];S.ops=(S.ops||[]).filter(function(o){return o.l!=l4.id});l4.e=[];
+        save();
+        if(relAgo(lineLastTs(l1))!=='مضى 4 أيام')throw new Error('خط بحركة من 4 أيام طلع: '+relAgo(lineLastTs(l1)));
+        if(relAgo(lineLastTs(l2))!=='مضى 3 ساعات')throw new Error('خط متصفّر طلع: '+relAgo(lineLastTs(l2)));
+        if(relAgo(lineLastTs(l3))!=='مضى يوم')throw new Error('خط مؤرشف طلع: '+relAgo(lineLastTs(l3)));
+        if(relAgo(lineLastTs(l4))!=='مفيش حركة')throw new Error('خط جديد طلع: '+relAgo(lineLastTs(l4)));
+        // يظهر في القايمة (فعّال + أرشيف)
+        lineArch=false;tab='lines';cur=0;render();
+        var t1=document.getElementById('app').textContent||'';
+        if(t1.indexOf('مضى 4 أيام')<0)throw new Error('آخر حركة مش ظاهرة في قايمة الخطوط');
+        if(t1.indexOf('مفيش حركة')<0)throw new Error('الخط الجديد مش بيقول مفيش حركة');
+        lineArch=true;render();
+        var t2=document.getElementById('app').textContent||'';
+        if(t2.indexOf('مضى يوم')<0)throw new Error('آخر حركة مش ظاهرة في الأرشيف');
+        lineArch=false;
+        // تعديل تاريخ عملية قديمة يغيّر النتيجة
+        var op=S.ops.filter(function(o){return o.l==l1.id})[0];op.t=Date.now()-2*86400000;save();
+        if(relAgo(lineLastTs(l1))!=='مضى يومين')throw new Error('بعد تعديل التاريخ طلع: '+relAgo(lineLastTs(l1)));
+      } finally {
+        S.ops=snapOps;S.lines=snapLines;lineArch=false;tab='lines';cur=0;render();save();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
