@@ -3331,6 +3331,55 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(r2(daySum(k))!==r2(d0))throw new Error('undo after the test command did not restore the total');
       pSub='';render();
     });
+    await step('v126-day-row-edit',async function(){
+      // v126: أي سطر في «يومي» بيفتح تعديل نفسه (اسم + مبلغ + حذف)، والإضافة من الزرار بس
+      var k=dkey(Date.now());
+      var r=dayGet(k);
+      var saved=r.items.slice();
+      try{
+        r.items.length=0;
+        r.items.push({id:newId([]),n:'سطر تجربة',a:50,t:Date.now()});
+        daySync(k);save();
+        tab='day';cur=0;render();
+        var rows=document.querySelectorAll("[data-a=dayrow]");
+        if(!rows.length)throw new Error('اليومي: مفيش سطر بيفتح تعديل');
+        var rid=+rows[0].dataset.id,before=daySum(k);
+        rows[0].click();
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('تعديل ربح اليوم')<0)throw new Error('اليومي: السطر فتح حاجة تانية: '+sh.slice(0,60));
+        if(sh.indexOf('إضافة سطر')>-1)throw new Error('اليومي: فتح «إضافة سطر» بدل التعديل');
+        var nEl=document.querySelector('#sheet input[name=n]'),aEl=document.querySelector('#sheet input[name=a]');
+        if(!nEl||nEl.value!=='سطر تجربة')throw new Error('اسم السطر مش ظاهر في شاشة التعديل');
+        if(!aEl||+aEl.value!==50)throw new Error('مبلغ السطر مش ظاهر في شاشة التعديل');
+        aEl.value='77';
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        var it=dayGet(k).items.filter(function(x){return x.id==rid})[0];
+        if(!it)throw new Error('السطر اتشال بعد التعديل');
+        if(r2(it.a)!==77)throw new Error('المبلغ مش اتعدل: '+it.a);
+        if(r2(daySum(k))!==r2(before-50+77))throw new Error('الإجمالي مش اتعدل: '+daySum(k)+' بدل '+(before-50+77));
+        // حذف
+        tab='day';cur=0;render();
+        var rows2=document.querySelectorAll("[data-a=dayrow]");
+        if(!rows2.length)throw new Error('مفيش سطر للحذف');
+        var before2=daySum(k);
+        rows2[0].click();
+        var del=document.querySelector('#sheet #didel');
+        if(!del)throw new Error('مفيش زرار حذف في شاشة التعديل');
+        del.click();
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(dayGet(k).items.length!==0)throw new Error('السطر مش اتشال');
+        if(r2(daySum(k))!==r2(before2-77))throw new Error('الإجمالي مش اتظبط بعد الحذف');
+        // الإضافة من الزرار لسه شغالة
+        document.getElementById('sheet').innerHTML='';tab='day';cur=0;render();
+        click('[data-a=daygave]');
+        var sh2=document.getElementById('sheet').textContent||'';
+        if(sh2.indexOf('إضافة سطر')<0)throw new Error('زرار الإضافة مبقاش بيفتح «إضافة سطر»');
+      } finally {
+        document.getElementById('sheet').innerHTML='';
+        dayGet(k).items=saved;daySync(k);save();
+        tab='home';cur=0;render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
