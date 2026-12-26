@@ -894,19 +894,24 @@ function lineMonthsEnsure(nowMs){
  return added}
 function lmMonths(){return Object.keys(S.lineMonths||{}).filter(function(k){var m=S.lineMonths[k];return (m&&m.lines||[]).some(function(r){return (+r.inc||0)!==0||(+r.out||0)!==0})}).sort().reverse()}
 function lmTotals(m){var inc=0,out=0;(m&&m.lines||[]).forEach(function(x){if(!((+x.inc||0)>0))return;inc+=+x.inc||0;out+=+x.out||0});return {inc:r2(inc),out:r2(out),tot:r2(inc+out)}}
+function lmData(k){
+ if(k===mkey())return {at:Date.now(),lines:lineMonthRows(k),live:true};
+ return S.lineMonths[k]||{at:0,lines:[]}}
 function lmView(){
  var h='';
  if(!lmKey){
-  var ks=lmMonths();
+  var ks=lmMonths(),curK=mkey();
+  var curRows=lineMonthRows(curK),curTot=lmTotals({lines:curRows});
   h="<div style='display:flex;align-items:center;gap:6px;margin:8px 0 14px'><button class='ghost' data-a='lmback' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><b style='flex:1;text-align:center;color:var(--sky);font-size:18px'>أرشيف الشهور</b><span style='width:34px'></span></div>";
-  if(!ks.length)return h+"<div class='card'><div class='sub' style='text-align:center;padding:14px'>لسه مفيش شهر متأرشف. أول ما الشهر يتغير هيتحفظ استهلاك الخطوط لوحده.</div></div>";
-  h+="<div class='card'>"+ks.map(function(k){var t=lmTotals(S.lineMonths[k]),n=(S.lineMonths[k].lines||[]).length;
+  var curRow="<button data-a='lmopen' data-v='"+curK+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0;flex:1'><b style='font-size:16px'>"+esc(mkLabel(curK))+"</b><div class='sub'>الشهر الحالي · "+(curRows.filter(function(r){return (+r.inc||0)>0}).length).toLocaleString('en-US')+" خط مستخدم · داخل "+f(curTot.inc)+" · خارج "+f(curTot.out)+"</div></div><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>";
+  if(!ks.length)return h+"<div class='card'>"+curRow+"</div><div class='card'><div class='sub' style='text-align:center;padding:14px'>لسه مفيش شهر متأرشف. أول ما الشهر يتغير هيتحفظ استهلاك الخطوط لوحده.</div></div>";
+  h+="<div class='card'>"+curRow+ks.map(function(k){var t=lmTotals(S.lineMonths[k]),n=(S.lineMonths[k].lines||[]).length;
    return "<button data-a='lmopen' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0;flex:1'><b style='font-size:16px'>"+esc(mkLabel(k))+"</b><div class='sub'>"+n.toLocaleString('en-US')+" خط · داخل "+f(t.inc)+" · خارج "+f(t.out)+"</div></div><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>"}).join('')+"</div>";
   return h;
  }
- var m=S.lineMonths[lmKey];if(!m)return lmView.call(null);
+ var m=lmData(lmKey);if(!m)return lmView.call(null);
  var t=lmTotals(m),rows=(m.lines||[]).slice().sort(function(a,b){return (+b.inc||0)-(+a.inc||0)});
- h="<div style='display:flex;align-items:center;gap:6px;margin:8px 0 14px'><button class='ghost' data-a='lmback2' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><b style='flex:1;text-align:center;color:var(--sky);font-size:18px'>"+esc(mkLabel(lmKey))+"</b><span style='width:34px'></span></div>";
+ h="<div style='display:flex;align-items:center;gap:6px;margin:8px 0 14px'><button class='ghost' data-a='lmback2' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><b style='flex:1;text-align:center;color:var(--sky);font-size:18px'>"+esc(mkLabel(lmKey))+(m.live?"<div class='sub' style='font-weight:400'>الشهر الحالي · أرقام حية</div>":"")+"</b><span style='width:34px'></span></div>";
  h+="<div class='card' style='padding:16px'><div class='row'><span class='k'>إجمالي الشهر</span><b style='font-size:18px'>"+f(t.tot)+"</b></div><div class='row' style='margin-top:8px'><span class='sub'>إجمالي الداخل</span><b class='pos'>"+f(t.inc)+"</b></div><div class='row' style='margin-top:4px'><span class='sub'>إجمالي الخارج</span><b class='neg'>"+f(t.out)+"</b></div><div class='row' style='margin-top:4px'><span class='sub'>الخطوط المستخدمة</span><b style='font-size:15px'>"+(m.lines||[]).filter(function(x){return (+x.inc||0)>0}).length.toLocaleString('en-US')+"</b></div></div>";
  h+="<div class='card' style='margin-top:10px'>"+rows.map(function(r){
   return "<div style='padding:10px 2px;border-bottom:1px solid var(--line)'><div class='row'><b style='font-size:16px'>"+esc(r.nm||r.n)+"</b><span class='sub' style='direction:ltr'>"+esc(r.n)+"</span></div>"
@@ -1872,13 +1877,14 @@ out.kpis=[['عدد العملاء',String(arr.length)],['إجمالي أعطيت
 out.cols=['العميل','الرصيد','أعطيت','أخذت','آخر حركة'];
 out.rows=rows.map(function(r){return [esc(ph(r.n)),(r.b>0?'عليه ':r.b<0?'له ':'خالص')+(r.b?' '+f(Math.abs(r.b)):''),f(r.g),f(r.k),r.t?dtD(r.t):'—']});
 out.odCols=['العميل','المبلغ','آخر حركة'];out.odRows=out.od.map(function(o){return [esc(ph(o.n)),f(o.b),o.d+' يوم']})}
-else if(T=='lines'){var la=(S.lines||[]).filter(function(l){return !l.arch}),lb=la.reduce(function(a,l){return a+l.b},0),rows=[];
-la.forEach(function(l){var lt=0;(l.e||[]).forEach(function(x){if(x.arch)return;if(x.t>lt)lt=x.t});rows.push({nm:l.nm||l.n,n:l.n,b:l.b,mi:monthInc(l),lim:limOf(l),t:lt})});
-rows.sort(function(a,b){return b.b-a.b});
-out.title='تقرير الخطوط';out.listTitle='الخطوط ('+la.length+')';
-out.kpis=[['عدد الخطوط',String(la.length)],['أرصدة الخطوط',f(lb)],['مستخدم الشهر',f(la.reduce(function(a,l){return a+monthInc(l)},0))],['باقي الشهر',f(la.reduce(function(a,l){return a+Math.max(0,limOf(l)-monthInc(l))},0))]];
+else if(T=='lines'){var la=(S.lines||[]),laAct=la.filter(function(l){return !l.arch}),laArc=la.filter(function(l){return l.arch}),lb=la.reduce(function(a,l){return a+l.b},0),rows=[];
+la.forEach(function(l){var lt=0;(l.e||[]).forEach(function(x){if(x.arch)return;if(x.t>lt)lt=x.t});rows.push({nm:l.nm||l.n,n:l.n,b:l.b,mi:monthInc(l),lim:limOf(l),arch:!!l.arch,t:lt})});
+rows.sort(function(a,b){return (b.arch?1:0)-(a.arch?1:0)||b.b-a.b});
+out.title='تقرير الخطوط';out.listTitle='الخطوط ('+la.length+' — نشط '+laAct.length+' · مؤرشف '+laArc.length+')';
+out.kpis=[['عدد الخطوط',String(la.length)+' (نشط '+laAct.length+' · مؤرشف '+laArc.length+')'],['أرصدة الخطوط',f(lb)],['مستخدم الشهر',f(la.reduce(function(a,l){return a+monthInc(l)},0))],['باقي الشهر',f(la.reduce(function(a,l){return a+Math.max(0,limOf(l)-monthInc(l))},0))]];
+out.note='التقرير شامل الخطوط النشطة والمؤرشفة.';
 out.cols=['الخط','الرقم','الرصيد','مستخدم / الحد','آخر حركة'];
-out.rows=rows.map(function(r){return [esc(ph(r.nm)),esc(ph(r.n)),f(r.b),f(r.mi)+' / '+f(r.lim),r.t?dtD(r.t):'—']})}
+out.rows=rows.map(function(r){return [esc(ph(r.nm))+(r.arch?' <span style="color:#777">(مؤرشف)</span>':''),esc(ph(r.n)),f(r.b),f(r.mi)+' / '+f(r.lim),r.t?dtD(r.t):'—']})}
 else{var n0=new Date().toDateString(),mm=new Date().getMonth(),yy=new Date().getFullYear();
 var ex=(S.exp||[]),td=ex.filter(function(e){return new Date(e.t).toDateString()==n0}),mo=ex.filter(function(e){var d=new Date(e.t);return d.getMonth()==mm&&d.getFullYear()==yy});
 var tS=td.reduce(function(a,e){return a+e.a},0),mS=mo.reduce(function(a,e){return a+e.a},0);

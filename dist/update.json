@@ -1,8 +1,8 @@
 {
-  "versionCode": 136,
-  "versionName": "136",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v136.apk",
-  "sha256": "ad90e6fdec538fd59702bf3f84bd0c99ecd3d21d0cdafebf0ce1590d938c148e",
-  "size": 2734830,
-  "note": "إصلاح حساب «الباقي» في أرشيف الخطوط: الباقي = مجموع حدود القسم − مجموع المستخدم، فقسم «عدم الاستخدام» بقى يوري 800,000 بدل 0. المستخدم في القسم ده 0 ومايدخلش في إجمالي الشهر."
+  "versionCode": 137,
+  "versionName": "137",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v137.apk",
+  "sha256": "9e265abe067c086bff9049593d1b3ef224789cc241bef0985d594c8e762c38ba",
+  "size": 2735161,
+  "note": "أرشيف الشهور بيعرض الشهر الحالي الأول بأرقام حية (داخل/خارج/إجمالي وسطور كل خط)، وتحته الشهور المؤرشفة — والشهر الحالي مايتأرشفش. وتقرير الخطوط بقى شامل الخطوط المؤرشفة متعلّمة «مؤرشف»، وعدده = نشط + مؤرشف."
 }

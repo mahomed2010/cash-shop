@@ -3649,6 +3649,54 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(txt.indexOf('المستخدم')<0||txt.indexOf('الباقي')<0)throw new Error('مفيش سطري المستخدم/الباقي في الكارت الكبير');
       } finally { S.lineMonths=snapM;S.lines=snapL;lmOpen=false;lmKey='';lineArch=false;tab='lines';save();render(); }
     });
+    await step('v137-report-includes-archived',async function(){
+      // v137: تقرير الخطوط شامل المؤرشف — العدد = نشط + مؤرشف، والإجماليات تشمل الاتنين
+      var snap=JSON.parse(JSON.stringify(S.lines||[]));
+      try{
+        S.lines=[
+          {id:9951,nm:'خط نشط',n:'01011110001',b:100,mi:50000,mk:mkey(),lim:200000,e:[]},
+          {id:9952,nm:'خط مؤرشف',n:'01011110002',b:300,mi:20000,mk:mkey(),lim:100000,e:[],arch:true,archUsed:20000,archBal:300}
+        ];
+        save();
+        rp.t='lines';tab='rep';render();
+        var txt=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
+        if(txt.indexOf('الخطوط (2')<0)throw new Error('عدد الخطوط في التقرير مش 2: '+txt.slice(0,120));
+        if(txt.indexOf('نشط 1')<0||txt.indexOf('مرسخ')<0&&txt.indexOf('مؤرشف')<0)throw new Error('مفيش تفصيل نشط/مؤرشف');
+        if(txt.indexOf('خط مؤرشف')<0)throw new Error('الخط المؤرشف مش في التقرير');
+        if(txt.indexOf('(مؤرشف)')<0)throw new Error('الخط المؤرشف مش متعلّم');
+        if(txt.indexOf('70,000')<0)throw new Error('مستخدم الشهر مش شامل الاتنين (50000+20000): '+txt.slice(0,200));
+        // الباقي = (200000-50000)+(100000-20000) = 230,000
+        if(txt.indexOf('230,000')<0)throw new Error('باقي الشهر مش 230,000');
+        if(txt.indexOf('400')<0)throw new Error('أرصدة الخطوط مش 400 (100+300)');
+      } finally { S.lines=snap;rp.t='custs';tab='home';cur=0;save();render(); }
+    });
+    await step('v137-months-current-first',async function(){
+      // v137: أرشيف الشهور بيعرض الشهر الحالي الأول بأرقام حية، ومايتأرشفش
+      var snapL=JSON.parse(JSON.stringify(S.lines||[])),snapM=JSON.parse(JSON.stringify(S.lineMonths||{}));
+      try{
+        var curK=mkey(),prevK=mkPrev(curK);
+        S.lineMonths={};S.lineMonths[prevK]={at:Date.now(),lines:[{id:1,nm:'قديم',n:'01000000009',inc:9000,out:1000,tot:10000,lim:200000,rem:191000,b:0}]};
+        S.lines=[{id:9961,nm:'خط حالي',n:'01011110001',b:100,mi:40000,mk:curK,lim:200000,e:[{id:1,k:'took',a:40000,d:'دخول',t:Date.now()},{id:2,k:'gave',a:5000,d:'خروج',t:Date.now()}]}];
+        save();
+        lmOpen=true;lmKey='';tab='lines';render();
+        var txt=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
+        var iCur=txt.indexOf(mkLabel(curK)),iPrev=txt.indexOf(mkLabel(prevK));
+        if(iCur<0)throw new Error('الشهر الحالي مش في القايمة');
+        if(iPrev<0)throw new Error('الشهر المؤرشف مش في القايمة');
+        if(!(iCur<iPrev))throw new Error('الشهر الحالي مش الأول');
+        if(txt.indexOf('الشهر الحالي')<0)throw new Error('مفيش وصف «الشهر الحالي»');
+        // التفاصيل الحية
+        lmKey=curK;render();
+        var d=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
+        if(d.indexOf('أرقام حية')<0)throw new Error('شاشة الشهر الحالي مش بتقول أرقام حية');
+        if(d.indexOf('40,000')<0)throw new Error('الداخل الحالي مش 40,000');
+        if(d.indexOf('5,000')<0)throw new Error('الخارج الحالي مش 5,000');
+        if(d.indexOf('خط حالي')<0)throw new Error('سطر الخط الحالي مش في التفاصيل');
+        // مايتأرشفش
+        lineMonthsEnsure(Date.now());
+        if(S.lineMonths[curK])throw new Error('الشهر الحالي اتأرشف!');
+      } finally { S.lines=snapL;S.lineMonths=snapM;lmOpen=false;lmKey='';tab='lines';save();render(); }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
