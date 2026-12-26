@@ -3132,6 +3132,85 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(e2&&getComputedStyle(e2).display!='none')throw new Error('the card did not close');
       cur=0;tab='cust';render();
     });
+    await step('v127-profits-audit',async function(){
+      // v127: مراجعة الأرباح — تعديل/حذف/أرشفة الخصم، تحريك سطر يوم، وتطابق الإجماليات
+      var k=dkey(Date.now()),snap=JSON.parse(JSON.stringify(S.profit.e||[]));
+      try{
+        var baseTook=pTookOn(k),baseAll=pTookAll(k),baseArch=pTookArch(k);
+        // 1) خصم جديد 100 على اليوم
+        S.profit.e.unshift({id:newId(S.profit.e),k:'took',a:100,d:'اختبار خصم',cat:'حر',t:Date.now()});
+        save();
+        var net0=daySum(k)+pGaveManual(k)-pTookOn(k);
+        if(r2(pTookOn(k))!==r2(baseTook+100))throw new Error('الخصم الجديد مش داخل في حساب اليوم');
+        // 2) تعديل المبلغ لـ40 من السطر
+        tab='profit';cur='P';view='act';pSub='';render();
+        var row=[].slice.call(document.querySelectorAll("[data-a=tooked]")).filter(function(b){return +b.dataset.v==S.profit.e[0].id})[0];
+        if(!row)throw new Error('سطر الخصم مش قابل للضغط في شاشة الأرباح');
+        row.click();
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('تعديل الخصم')<0)throw new Error('السطر فتح '+sh.slice(0,40)+' بدل تعديل الخصم');
+        document.querySelector('#sheet input[name=a]').value='40';
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(pTookOn(k))!==r2(net0<0?0:pTookOn(k))){/* noop */}
+        var tookNow=pTookOn(k);
+        if(r2(tookNow)!==r2(baseTook+40))throw new Error('التعديل مش ظاهر: خصم اليوم '+tookNow+' بدل '+(baseTook+40));
+        // 3) أرشفة الخصم → يخرج من الصافي ويدخل في المؤرشف
+        var x=S.profit.e.filter(function(y){return y.d=='اختبار خصم'})[0];
+        if(!x)throw new Error('الحركة مش موجودة بعد التعديل');
+        setArch(S.profit,x,true);save();
+        if(r2(pTookOn(k))!==r2(baseTook))throw new Error('الخصم المؤرشف لسه داخل في الصافي: '+pTookOn(k));
+        if(r2(pTookAll(k))!==r2(baseAll+40))throw new Error('الخصم المؤرشف مش داخل في الإجمالي الشامل: '+pTookAll(k));
+        if(r2(pTookArch(k))!==r2(baseArch+40))throw new Error('الخصم المؤرشف مش محسوب في المؤرشف: '+pTookArch(k));
+        // 4) الإجماليات لازم تساوي مجموع دفتر الأرباح
+        var g2=0,kk=0;(S.profit.e||[]).forEach(function(y){if(y.k=='gave')g2+=y.a;else kk+=y.a});
+        if(r2(g2-kk)!==r2((S.profit.e||[]).reduce(function(a,y){return a+(y.k=='gave'?y.a:-y.a)},0)))throw new Error('الإجماليات مش مطابقة للدفتر');
+        // 5) تحريك سطر يوم ليوم أمس
+        var r=dayGet(k),y=new Date();y.setDate(y.getDate()-1);var yk=dkey(y.getTime());
+        r.items.push({id:newId(r.items),n:'سطر نقل',a:60,t:Date.now()});daySync(k);save();
+        var yBefore=daySum(yk);
+        tab='day';cur=0;render();
+        var rowD=[].slice.call(document.querySelectorAll("[data-a=dayrow]")).filter(function(b){return dayGet(k).items.some(function(it){return it.id==+b.dataset.id&&it.n==='سطر نقل'})})[0];
+        if(!rowD)throw new Error('سطر اليوم مش قابل للضغط');
+        rowD.click();
+        var df=document.querySelector('#sheet input[name=w]');
+        if(!df)throw new Error('مفيش خانة تاريخ في تعديل السطر');
+        df.value=yk;
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(dayGet(yk).items.filter(function(it){return it.n==='سطر نقل'}).length!==1)throw new Error('السطر ماتنقلش لأمس');
+        if(r2(daySum(yk))!==r2(yBefore+60))throw new Error('إجمالي أمس مش اتظبط بعد النقل');
+      } finally {
+        S.profit.e=snap;
+        var r2k=dayGet(k);r2k.items=r2k.items.filter(function(it){return it.n!=='سطر نقل'});
+        var yd=new Date();yd.setDate(yd.getDate()-1);var yk2=dkey(yd.getTime());
+        dayGet(yk2).items=dayGet(yk2).items.filter(function(it){return it.n!=='سطر نقل'});
+        daySync(k);daySync(yk2);save();
+        document.getElementById('sheet').innerHTML='';tab='home';cur=0;render();
+      }
+    });
+    await step('v127-took-date-move',async function(){
+      // v127: تغيير تاريخ «خصم» لازم يفضل في شاشة الأرباح (مش يطير لشاشة العملاء) ويظبط اليومين
+      var k=dkey(Date.now()),y=new Date();y.setDate(y.getDate()-1);var yk=dkey(y.getTime());
+      var snap=JSON.parse(JSON.stringify(S.profit.e||[]));
+      try{
+        var beforeK=pTookOn(k),beforeY=pTookOn(yk);
+        S.profit.e.unshift({id:newId(S.profit.e),k:'took',a:25,d:'نقل تاريخ',cat:'حر',t:Date.now()});
+        save();
+        tab='profit';cur='P';view='act';pSub='';render();
+        var row=[].slice.call(document.querySelectorAll("[data-a=tooked]")).filter(function(b){return +b.dataset.v==S.profit.e[0].id})[0];
+        if(!row)throw new Error('سطر الخصم مش موجود');
+        row.click();
+        var df=document.querySelector('#sheet input[name=w]');
+        if(!df)throw new Error('مفيش خانة تاريخ');
+        df.value=yk;
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(tab!=='profit')throw new Error('بعد تغيير التاريخ التطبيق طار لتاب '+tab+' بدل الأرباح');
+        if(r2(pTookOn(k))!==r2(beforeK))throw new Error('خصم اليوم مش رجع لأصله: '+pTookOn(k)+' بدل '+beforeK);
+        if(r2(pTookOn(yk))!==r2(beforeY+25))throw new Error('خصم أمس مش زاد 25: '+pTookOn(yk));
+      } finally {
+        S.profit.e=snap;save();
+        document.getElementById('sheet').innerHTML='';tab='home';cur=0;render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

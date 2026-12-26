@@ -28,6 +28,7 @@ class DriveOAuth(private val act: Activity) {
         const val REDIRECT = "com.googleusercontent.apps.980632592180-8njcvjd8mjv9iro6iurpfac01ermhs1a:/oauth2redirect"
         const val SCOPE = "https://www.googleapis.com/auth/drive.file"
         const val FOLDER = "CityCash Backups"
+        const val KEEP = 20
         private const val PREFS = "drive_oauth"
         private const val AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
         private const val TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -71,8 +72,9 @@ class DriveOAuth(private val act: Activity) {
         return code to text
     }
 
-    private fun setState(state: String, err: String = "") {
-        prefs.edit().putString("state", state).putString("err", err).putLong("at", System.currentTimeMillis()).apply()
+    private fun setState(state: String, err: String = "", detail: String = "") {
+        prefs.edit().putString("state", state).putString("err", err)
+            .putString("detail", detail).putLong("at", System.currentTimeMillis()).apply()
     }
 
     // ---------- 1) بدء الدخول ----------
@@ -96,6 +98,7 @@ class DriveOAuth(private val act: Activity) {
             "access_type" to "offline",
             "prompt" to "consent"
         ).joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8") }
+        prefs.edit().putString("auth_url", url).apply()
         setState("browser")
         try {
             act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -111,7 +114,11 @@ class DriveOAuth(private val act: Activity) {
         val err = uri.getQueryParameter("error")
         if (err != null) {
             val desc = uri.getQueryParameter("error_description") ?: ""
-            setState("error", if (err == "access_denied") "الدخول اترفض — اتأكد إن الحساب مضاف Test user" else "$err: $desc")
+            setState(
+                "error",
+                if (err == "access_denied") "الدخول اترفض — اتأكد إن الحساب اللي داخل بيه مضاف Test user" else "$err: $desc",
+                "error=$err | desc=$desc | redirect=$REDIRECT"
+            )
             return true
         }
         val code = uri.getQueryParameter("code")
@@ -230,6 +237,43 @@ class DriveOAuth(private val act: Activity) {
         } catch (e: Exception) { setState("error", "رد الرفع مش مقروء"); "err" }
     }
 
+    fun isConnected(): Boolean = prefs.getString("access", null) != null
+
+    /** رفع تلقائي بعد النسخة المحلية: محاولة واحدة بس، مفيش إعادة محاولة، وبيحتفظ بآخر KEEP. */
+    fun uploadAuto(name: String, bytes: ByteArray) {
+        if (!isConnected()) return
+        val tk = token() ?: run {
+            setState("relink", "", "محتاج تعيد الربط")
+            return
+        }
+        val fid = folderId(tk) ?: return
+        try {
+            // مفيش رفع لنفس النسخة مرتين
+            val q = URLEncoder.encode("name='$name' and '$fid' in parents and trashed=false", "UTF-8")
+            val (s0, t0) = http("$DRIVE?q=$q&fields=files(id,name)", "GET", null, null, tk)
+            if (s0 in 200..299) {
+                val files = JSONObject(t0).optJSONArray("files")
+                if (files != null && files.length() > 0) return
+            }
+        } catch (e: Exception) { }
+        val res = upload(name, bytes)
+        if (res == "ok") prune(tk, fid)
+    }
+
+    /** بيمسح الأقدم على الدرايف لحد ما يفضل KEEP. */
+    private fun prune(tk: String, fid: String) {
+        try {
+            val q = URLEncoder.encode("'$fid' in parents and trashed=false", "UTF-8")
+            val (s, body) = http("$DRIVE?q=$q&orderBy=createdTime desc&fields=files(id,name,createdTime)&pageSize=100", "GET", null, null, tk)
+            if (s !in 200..299) return
+            val files = JSONObject(body).optJSONArray("files") ?: return
+            for (i in KEEP until files.length()) {
+                val id = files.getJSONObject(i).optString("id")
+                if (id.isNotEmpty()) http("$DRIVE/$id", "DELETE", null, null, tk)
+            }
+        } catch (e: Exception) { }
+    }
+
     fun statusJson(): String {
         val o = JSONObject()
         o.put("state", prefs.getString("state", "idle"))
@@ -238,6 +282,12 @@ class DriveOAuth(private val act: Activity) {
         o.put("last", prefs.getString("last", ""))
         o.put("last_at", prefs.getLong("last_at", 0))
         o.put("client_id", CLIENT_ID)
+        o.put("redirect", REDIRECT)
+        o.put("detail", prefs.getString("detail", ""))
+        o.put("auth_url", prefs.getString("auth_url", ""))
+        o.put("at", prefs.getLong("at", 0))
+        o.put("keep", KEEP)
+        o.put("auto", true)
         return o.toString()
     }
 }
