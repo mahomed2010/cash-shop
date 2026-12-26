@@ -3602,6 +3602,52 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(arc.indexOf('المستخدم')<0)throw new Error('مفيش «المستخدم» في كارت الأرشيف');
       } finally { S.lines=snap;lineArch=false;tab='lines';cur=0;save();render(); }
     });
+    await step('v135-arc-section-totals',async function(){
+      // v135: إجمالي ظاهر تحت كل عنوان قسم في أرشيف الخطوط (المستخدم + الباقي) للقسم كله
+      var snap=JSON.parse(JSON.stringify(S.lines||[]));
+      try{
+        S.lines=[
+          {id:9801,nm:'خط أ',n:'01011110001',b:0,mi:50000,mk:mkey(),lim:200000,e:[],arch:true,archUsed:50000,archBal:0},
+          {id:9802,nm:'خط ب',n:'01011110002',b:0,mi:30000,mk:mkey(),lim:50000,e:[],arch:true,archUsed:30000,archBal:0},
+          {id:9803,nm:'خط ج',n:'01011110003',b:0,mi:0,mk:mkey(),lim:200000,e:[],arch:true,archUsed:0,archBal:0}
+        ];
+        tab='lines';cur=0;lineArch=true;lineArcUsedOpen=true;lineArcUnusedOpen=true;render();
+        var txt=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
+        if(txt.indexOf('تم استخدامها (2)')<0)throw new Error('عدد خطوط قسم «تم استخدامها» مش 2: '+txt.slice(0,120));
+        if(txt.indexOf('عدم الاستخدام (1)')<0)throw new Error('عدد خطوط قسم «عدم الاستخدام» مش 1');
+        if(txt.indexOf('المستخدم 80,000')<0)throw new Error('إجمالي المستخدم للقسم مش 80,000');
+        if(txt.indexOf('الباقي 170,000')<0)throw new Error('إجمالي الباقي للقسم مش 170,000');
+        // قسم «عدم الاستخدام» مستخدمه صفر، فمش داخل في أي مجموع (زي ما اتطلب)
+      } finally { S.lines=snap;lineArch=false;tab='lines';cur=0;save();render(); }
+    });
+    await step('v135-arc-no-zero-months',async function(){
+      // v135: مفيش شهر بصفر في أرشيف الشهور — الأرشيف بس للشهور اللي فيها حركة فعلية
+      var snapM=JSON.parse(JSON.stringify(S.lineMonths||{})),snapL=JSON.parse(JSON.stringify(S.lines||[]));
+      try{
+        var now=new Date(),curK=mkeyOf(now.getTime()),prevK=mkPrev(curK);
+        var p=new Date(now.getFullYear(),now.getMonth()-1,15,12).getTime();
+        S.lineMonths={};
+        S.lineMonths['2025-11']={at:Date.now(),lines:[{id:1,nm:'قديم',n:'01000000000',inc:0,out:0,tot:0,lim:200000,rem:200000,b:500}]};
+        S.lines=[{id:9901,nm:'خط فيه رصيد بس مفيش حركة',n:'01011112222',b:500,mi:0,mk:curK,lim:200000,e:[]},
+                 {id:9902,nm:'خط فيه حركة',n:'01033334444',b:0,mi:0,mk:curK,lim:200000,e:[{id:1,k:'took',a:700,d:'دخول',t:p}]}];
+        save();
+        lineMonthsEnsure(now.getTime());
+        if(S.lineMonths['2025-11'])throw new Error('شهر بصفر لسه موجود في الأرشيف');
+        if(!S.lineMonths[prevK])throw new Error('الشهر اللي فيه حركة ماتأرشفش');
+        var rows=S.lineMonths[prevK].lines;
+        if(rows.length!==1)throw new Error('الأرشيف دخل فيه خط من غير حركة: '+rows.length+' سطور');
+        if(rows[0].inc!==700)throw new Error('الداخل مش 700: '+rows[0].inc);
+        var ks=lmMonths();
+        if(ks.indexOf('2025-11')>-1)throw new Error('قايمة الشهور لسه بتعرض شهر بصفر');
+        // الكارت الكبير: الرقم = مجموع أرصدة الخطوط وقت الأرشفة + الوصف
+        tab='lines';cur=0;lineArch=true;lineArcUsedOpen=true;lineArcUnusedOpen=true;render();
+        var txt=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
+        if(txt.indexOf('رصيد الأرشيف')<0)throw new Error('مفيش عنوان رصيد الأرشيف');
+        if(txt.indexOf('مجموع أرصدة')<0)throw new Error('مفيش وصف «مجموع أرصدة … وقت الأرشفة»');
+        if(txt.indexOf('الخطوط المستخدمة')<0)throw new Error('مفيش عدد الخطوط المستخدمة جانب الإجمالي');
+        if(txt.indexOf('المستخدم')<0||txt.indexOf('الباقي')<0)throw new Error('مفيش سطري المستخدم/الباقي في الكارت الكبير');
+      } finally { S.lineMonths=snapM;S.lines=snapL;lmOpen=false;lmKey='';lineArch=false;tab='lines';save();render(); }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
