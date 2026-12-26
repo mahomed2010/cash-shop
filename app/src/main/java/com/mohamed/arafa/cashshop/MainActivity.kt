@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var drive: DriveOAuth
     private lateinit var groq: GroqStt
+    private lateinit var voice: VoiceRec
     private lateinit var assetLoader: WebViewAssetLoader
     private val ui = Handler(Looper.getMainLooper())
     private val updater = Executors.newSingleThreadExecutor()
@@ -64,6 +65,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         drive = DriveOAuth(this)
         groq = GroqStt(this)
+        voice = VoiceRec(this)
         webView = findViewById(R.id.webview)
         intent?.data?.let { drive.handleRedirect(it) }
 
@@ -150,6 +152,14 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.data?.let { drive.handleRedirect(it) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            webView.post { webView.evaluateJavascript("window.micGranted&&window.micGranted(" + ok + ")", null) }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -332,6 +342,44 @@ class MainActivity : Activity() {
     inner class Bridge {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
+        @JavascriptInterface
+        fun recStart(): String = voice.start()
+
+        @JavascriptInterface
+        fun recAmp(): Int = voice.amp()
+
+        @JavascriptInterface
+        fun recStop(): Long = voice.stop()
+
+        @JavascriptInterface
+        fun recCancel() { voice.cancel() }
+
+        @JavascriptInterface
+        fun recTranscribe(): String {
+            val b = voice.bytes()
+            if (b == null || b.isEmpty()) return "empty"
+            Thread { groq.transcribe(b, "audio/mp4") }.start()
+            return "ok"
+        }
+
+        @JavascriptInterface
+        fun micState(): String = when {
+            hasMic() -> "granted"
+            !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) -> "denied"
+            else -> "ask"
+        }
+
+        @JavascriptInterface
+        fun openAppSettings() {
+            runOnUiThread {
+                try {
+                    startActivity(android.content.Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:$packageName")))
+                } catch (e: Exception) { }
+            }
+        }
+
         @JavascriptInterface
         fun groqAskKey() {
             // v123: إدخال المفتاح في نافذة أندرويد أصلية (EditText) — الكيبورد مضمون يفتح

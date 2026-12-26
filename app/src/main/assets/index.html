@@ -636,6 +636,7 @@ if(a=='padsave'){padSave();return}
   if(a=='drvconnect'){try{window.Android.driveAuth();toast('كمّل الدخول في المتصفح');driveWatch()}catch(e){toast('الربط مش متاح')}return}
   if(a=='drvnow'){driveUploadNow();return}
   if(a=='vsess'){VSESS.open=true;vSessionSheet();return}
+  if(a=='micopen'){try{window.Android.openAppSettings()}catch(e){}return}
   if(a=='gkeynative'){groqAsk();return}
   if(a=='gpaste'){var m='';try{if(window.Android&&window.Android.pasteKey)m=window.Android.pasteKey()}catch(e){}
    if(m){GT.mask=m;GT.edit=false;toast('اتلصق المفتاح واتحفظ مشفّر');vSessionSheet();return}
@@ -1111,7 +1112,45 @@ function vSecs(ms){var s=Math.floor(ms/1000),m=Math.floor(s/60);s=s%60;return m+
 function vMicBars(n,hot){
  var out='';for(var i=0;i<n;i++){var h=hot&&hot[i]!=null?hot[i]:2;out+="<span style='display:inline-block;width:3px;height:"+h+"px;background:"+(h>6?'#1d6fe0':'#9db8d6')+";border-radius:2px;margin:0 1px;vertical-align:middle'></span>"}
  return out}
+/* ===== v124: تسجيل أصلي (MediaRecorder في أندرويد) — مفيش getUserMedia ولا مشاكله ===== */
+function micSheet(){
+ sheet('إذن المايك','<div class="sub" style="margin-bottom:10px">التطبيق محتاج إذن المايك عشان يسمع أوامرك. لو الإذن مرفوض قبل كده، افتح إعدادات التطبيق وفعّل «الميكروفون».</div>',
+  function(){return ''});
+ var b=document.createElement('div');b.style.cssText='margin-top:10px';
+ b.innerHTML="<button type='button' class='ghost' data-a='micopen' style='width:100%;padding:12px'>افتح إعدادات التطبيق</button>";
+ var f=document.querySelector('#sheet form');if(f)f.appendChild(b);
+}
+window.micGranted=function(ok){
+ if(ok){toast('تمام — دوس المايك تاني');vSessionStart()}
+ else{toast('الإذن مرفوض — افتح الإعدادات وفعّل الميكروفون',7000)}
+};
 function vSessionStart(){
+ if(!groqMask()){toast('سجّل مفتاح Groq الأول عشان الصوت يتحول نص');groqAsk();return false}
+ var r='noget';
+ try{if(window.Android&&window.Android.recStart)r=window.Android.recStart()}catch(e){r='err'}
+ if(r=='perm'){toast('التطبيق محتاج إذن المايك — اضغط «سماح» في النافذة',7000);return false}
+ if(r!='ok'){
+  var st='';try{st=(window.Android&&window.Android.micState)?window.Android.micState():''}catch(e){}
+  if(st=='denied'){micSheet();return false}
+  if(r=='noget')return vSessionStartWeb();
+  if(String(r).indexOf('err:')===0){toast('فشل فتح المايك: '+String(r).slice(4),9000);return false}
+  toast('مش قادرين نفتح المايك على الجهاز ده ('+r+')',9000);return false
+ }
+ VST.on=true;VST.locked=false;VST.native=true;VST.t0=Date.now();VST.sil=0;VST.speaking=false;VST.floor=0;VST.ms=0;VST.reason='';
+ vRecShow();
+ VST.tick=setInterval(function(){
+  if(!VST.on)return;
+  var a=0;try{a=window.Android.recAmp()/32767}catch(e){a=0}
+  var el=Date.now()-VST.t0;VST.ms=el;
+  if(el<400)VST.floor=Math.max(0,Math.min(a,0.05));
+  var r2=vAmpStep(VST,a,Date.now());
+  var tEl=document.getElementById('vtimer');if(tEl)tEl.textContent=vSecs(el);
+  var bEl=document.getElementById('vbars');
+  if(bEl){var h=Math.max(2,Math.min(18,Math.round(a*160)));bEl.__h=(bEl.__h||[]).concat([h]).slice(-28);bEl.innerHTML=vMicBars(28,bEl.__h)}
+  if(r2=='stop')vSessionStop(VST.locked?'cap':'auto');
+ },100);
+ return true}
+function vSessionStartWeb(){
  var A=(window.Android&&window.Android.askMic)?window.Android.askMic():true;
  if(!groqMask()){toast('سجّل مفتاح Groq الأول عشان الصوت يتحول نص');groqAsk();return false}
  if(A===false){toast('وافق على إذن المايك وبعدها دوس تاني',6000);return false}
@@ -1147,6 +1186,7 @@ function vSessionStop(reason){
  try{if(VST.mr&&VST.mr.state!='inactive')VST.mr.stop()}catch(e){}
  try{if(VST.stream)VST.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
  try{if(VST.ctx&&VST.ctx.state!='closed')VST.ctx.close()}catch(e){}
+ if(VST.native){VST.native=false;try{window.Android.recStop()}catch(e){}vRecHide();try{window.Android.recTranscribe();groqPoll()}catch(e){toast('مش قادرين نبعت الصوت');vSessionSheet()}return ms}
  VST.mr=null;VST.stream=null;VST.ctx=null;VST.an=null;
  vRecHide();
  var txt=(typeof window.__vText=='string')?window.__vText:'';
@@ -1159,6 +1199,7 @@ function vSessionStop(reason){
  return ms}
 function vSessionCancel(){
  if(VST.tick){clearInterval(VST.tick);VST.tick=0}
+ if(VST.native){VST.native=false;try{window.Android.recCancel()}catch(e){}}
  VST.on=false;VST.t0=0;VST.sil=0;VST.speaking=false;VST.ms=0;VST.reason='cancel';
  try{if(VST.mr&&VST.mr.state!='inactive')VST.mr.stop()}catch(e){}
  try{if(VST.stream)VST.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
