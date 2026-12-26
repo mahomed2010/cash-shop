@@ -3307,6 +3307,30 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(VST.on)throw new Error('cancel left the session running');
       GT.mask='••••1234';
     });
+    await step('v125-mic-diagnostic',async function(){
+      // v125: شاشة تشخيص المايك بتفتح، وبتحاول الخطوات، وبترجع من غير ما تعلّق
+      tab='profit';cur='P';view='act';pSub='mdiag';DIAG={rows:[],running:false,at:0};render();
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('تشخيص المايك')<0)throw new Error('the diagnostic screen did not open');
+      if(!document.querySelector("[data-a=diagrun]"))throw new Error('no start button');
+      if(!document.querySelector("[data-a=bksettings]"))throw new Error('no back-to-settings button');
+      var t0=Date.now();
+      await diagRun();
+      if(DIAG.running)throw new Error('the diagnostic never finished');
+      if(Date.now()-t0>8000)throw new Error('the diagnostic hung');
+      if(!DIAG.rows.length)throw new Error('no steps were recorded');
+      var rep=diagReport();
+      if(rep.indexOf('تقرير تشخيص المايك')<0)throw new Error('the report text is missing');
+      DIAG.rows.forEach(function(r){if(rep.indexOf(r.n)<0)throw new Error('step missing from the report: '+r.n)});
+      // الخطوة اللي مش محتاجة مايك (تنفيذ أمر + تراجع) لازم تشتغل هنا كمان
+      var k=dkey(Date.now()),d0=daySum(k),items=vSessionRun('ربح تجربة تشخيص 1 جنيه');
+      try{
+        if(items.length!==1||!items[0].ok)throw new Error('the test command did not run');
+        if(r2(daySum(k)-d0)!==1)throw new Error('the test command did not add 1');
+      } finally { items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)}); }
+      if(r2(daySum(k))!==r2(d0))throw new Error('undo after the test command did not restore the total');
+      pSub='';render();
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

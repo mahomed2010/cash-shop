@@ -343,6 +343,55 @@ class MainActivity : Activity() {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
         @JavascriptInterface
+        fun diagPerm(): String = if (hasMic()) "granted" else "denied"
+
+        @JavascriptInterface
+        fun diagStart(): String = voice.start()
+
+        @JavascriptInterface
+        fun diagStop(): String {
+            val ms = voice.stop()
+            val b = voice.bytes()
+            val head = b?.take(16)?.joinToString(" ") { String.format("%02x", it) } ?: ""
+            return org.json.JSONObject().put("ms", ms).put("bytes", b?.size ?: 0)
+                .put("head", head).put("empty", b == null || b.isEmpty()).toString()
+        }
+
+        @JavascriptInterface
+        fun diagGroq(): String {
+            val b = voice.bytes()
+            if (b == null || b.isEmpty()) return "nofile"
+            Thread { groq.diagTranscribe(b, "audio/mp4") }.start()
+            return "ok"
+        }
+
+        @JavascriptInterface
+        fun diagStatus(): String = groq.diagStatusJson()
+
+        @JavascriptInterface
+        fun copyText(txt: String): String {
+            runOnUiThread {
+                try {
+                    val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("citycash-report", txt))
+                } catch (e: Exception) { }
+            }
+            return "ok"
+        }
+
+        @JavascriptInterface
+        fun shareText(txt: String) {
+            runOnUiThread {
+                try {
+                    val i = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt)
+                    }
+                    startActivity(Intent.createChooser(i, "ابعت تقرير التشخيص"))
+                } catch (e: Exception) { }
+            }
+        }
+
+        @JavascriptInterface
         fun recStart(): String = voice.start()
 
         @JavascriptInterface

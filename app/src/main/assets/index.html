@@ -630,6 +630,10 @@ if(a=='padkey'){padKey(t.dataset.k);return}
 if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null}pendingAnim='back';render();return}
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
 if(a=='padsave'){padSave();return}
+  if(a=='diagopen'){document.getElementById('sheet').innerHTML='';tab='profit';cur='P';view='act';pSub='mdiag';render();return}
+  if(a=='diagrun'){diagRun();return}
+  if(a=='diagcopy'){diagCopy();return}
+  if(a=='diagshare'){diagShare();return}
   if(a=='bkopen'){document.getElementById('sheet').innerHTML='';tab='profit';cur='P';view='act';pSub='backup';render();return}
   if(a=='bksettings'){pSub='';render();var _cb=document.getElementById('cap');if(_cb)_cb.click();return}
   if(a=='drvcopy'){var d=driveStat();var txt='client_id='+d.client_id+'\nredirect_uri='+d.redirect+'\nerror='+(d.err||'')+'\ndetail='+(d.detail||'');try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt);toast('اتنسخت التفاصيل')}else{toast('مش قادرين ننسخ')}}catch(e){toast('مش قادرين ننسخ')}return}
@@ -1603,6 +1607,77 @@ function driveCard(){
   +(ok?"<div class='sub' style='margin-top:6px'>بيترفع لوحده كل ربع ساعة مع النسخة المحلية · آخر "+(d.keep||20)+" نسخ على الدرايف · صلاحية drive.file بس</div>":"<div class='sub' style='margin-top:6px'>دوس «اربط جوجل درايف» وكمّل الدخول في المتصفح، وارجع للتطبيق لوحده. الصلاحية drive.file بس.</div>")
   +"</div>"
   +"<div class='acts'>"+(ok?"<button data-a='drvnow'>ارفع دلوقتي</button><button class='ghost' data-a='drvconnect'>إعادة الربط</button>":"<button data-a='drvconnect'>اربط جوجل درايف</button><button class='ghost' data-a='drvcopy'>نسخ تفاصيل الطلب</button>")+"</div>"}
+/* ===== v125: شاشة تشخيص المايك — كل خطوة بنتيجتها وكودها، والتسجيل native ===== */
+var DIAG={rows:[],running:false,at:0};
+function diagAdd(name,ok,detail){DIAG.rows.push({n:name,ok:!!ok,d:String(detail||'')});if(pSub=='mdiag')render()}
+function diagReport(){
+ var t='تقرير تشخيص المايك — '+new Date().toLocaleString('en-GB')+'\n';
+ t+='النسخة: '+String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—')+'\n\n';
+ DIAG.rows.forEach(function(r,i){t+=(i+1)+') '+r.n+': '+(r.ok?'نجح':'فشل')+(r.d?' — '+r.d:'')+'\n'});
+ return t}
+function diagCopy(){try{if(window.Android&&window.Android.copyText){window.Android.copyText(diagReport());toast('اتنسخ التقرير');return}}catch(e){}
+ try{navigator.clipboard.writeText(diagReport());toast('اتنسخ التقرير')}catch(e){toast('مش قادرين ننسخ')}}
+function diagShare(){var t=diagReport();try{if(window.Android&&window.Android.shareText){window.Android.shareText(t);return}}catch(e){}
+ try{navigator.share?navigator.share({text:t}):diagCopy()}catch(e){diagCopy()}}
+function diagSleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function diagAndroid(){return !!(window.Android&&window.Android.diagPerm)}
+async function diagRun(){
+ if(DIAG.running)return;
+ DIAG={rows:[],running:true,at:Date.now()};
+ render();
+ var A=diagAndroid();
+ // 1) الإذن
+ var perm=A?String(window.Android.diagPerm()):'غير متاح (متصفح)';
+ diagAdd('إذن RECORD_AUDIO',perm=='granted',perm);
+ if(!A){diagAdd('تسجيل native','','مش متاح هنا — الشاشة دي بتشتغل على التليفون');DIAG.running=false;render();return}
+ // 2) إنشاء التسجيل
+ var st=String(window.Android.diagStart());
+ diagAdd('إنشاء MediaRecorder + start',st=='ok',st);
+ if(st!='ok'){DIAG.running=false;render();return}
+ // 3) تسجيل 3 ثواني مع قياس الصوت
+ var maxA=0,t0=Date.now(),samples=0;
+ while(Date.now()-t0<3000){try{var a=window.Android.recAmp();if(a>maxA)maxA=a;samples++}catch(e){}await diagSleep(100)}
+ diagAdd('تسجيل 3 ثواني',true,'أعلى مستوى صوت '+(maxA/32767).toFixed(3)+' · '+samples+' قراءة');
+ // 4) إيقاف وحفظ
+ var stop={};try{stop=JSON.parse(window.Android.diagStop())}catch(e){stop={err:String(e)}}
+ diagAdd('إيقاف وحفظ الملف',!!(stop.bytes>0),(stop.bytes||0)+' بايت · '+(stop.ms||0)+' م.ث');
+ // 5) فحص الملف
+ diagAdd('قراءة أول بايتات الملف',!stop.empty,'head: '+(stop.head||'—'));
+ // 6) رفع لـGroq
+ var g=String(window.Android.diagGroq());
+ if(g!='ok'){diagAdd('رفع لـGroq',false,g)}
+ else{
+  var res={},wait=0;
+  while(wait<70000){await diagSleep(700);wait+=700;try{res=JSON.parse(window.Android.diagStatus())}catch(e){res={}}
+   if(res.state=='done'||res.state=='error')break}
+  diagAdd('رفع لـGroq',res.state=='done','HTTP '+(res.code||'—')+(res.err?' · '+res.err:''));
+  diagAdd('النص الراجع',!!(res.text||'').trim(),(res.text||'—'));
+ }
+ // 7) تنفيذ أمر تجريبي + تراجع
+ var k=dkey(Date.now()),d0=daySum(k),items=[];
+ try{
+  items=vSessionRun('ربح تجربة تشخيص 1 جنيه');
+  var okRun=items.length==1&&items[0].ok&&r2(daySum(k)-d0)==1;
+  items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)});
+  var okBack=r2(daySum(k))==r2(d0);
+  diagAdd('تنفيذ أمر تجريبي',okRun&&okBack,okRun?(okBack?'اتنفذ واتشال — رجع زي ما كان':'اتنفذ بس التراجع مش رجّع الرقم'):'مش اتنفذ');
+ }catch(e){diagAdd('تنفيذ أمر تجريبي',false,String(e&&e.message||e));items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)})}
+ DIAG.running=false;render();
+}
+function vDiagView(){
+ var rows=DIAG.rows.map(function(r){
+  var ic=r.ok?'✓':'✗';
+  var col=r.ok?'#0a7d3c':'#b00020';
+  return "<div style='display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)'><b style='color:"+col+";font-size:17px;flex:none'>"+ic+"</b><div style='flex:1;min-width:0;text-align:right'><b style='font-size:14px'>"+esc(r.n)+"</b>"+(r.d?"<div class='sub' style='direction:auto;word-break:break-word'>"+esc(r.d)+"</div>":"")+"</div></div>"}).join('');
+ var head="<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>تشخيص المايك</b><span class='sub'>"+DIAG.rows.length+" خطوة</span></div>"
+  +"<div class='sub' style='margin-top:6px'>التسجيل هنا native بالكامل (MediaRecorder في أندرويد). كل خطوة بتسجل نتيجتها وكود الخطأ الحقيقي.</div>"
+  +(rows?("<div style='margin-top:10px'>"+rows+"</div>"):"")
+  +"</div>"
+  +"<div class='acts'><button data-a='diagrun'>"+(DIAG.running?'بيشتغل...':'ابدأ التشخيص')+"</button></div>"
+  +(DIAG.rows.length?"<div class='acts'><button class='ghost' data-a='diagcopy'>انسخ التقرير</button><button class='ghost' data-a='diagshare'>ابعت التقرير</button></div>":"")
+  +"<div style='height:24px'></div>";
+ return pBackBar('تشخيص المايك','كل خطوة بنتيجتها','bksettings')+head}
+
 function pBackupView(){
  var i=bkInfo();
  var lastOk=i&&i.lastOk?dt(i.lastOk):'لسه مفيش نسخة';
@@ -1998,6 +2073,7 @@ function pView(){if(pStat)return pStatementView();if(view=='pexp')return expPCat
 if(pSub==='more')return pMoreView();
 if(pSub==='expcats')return pExpCats();
 if(pSub==='backup')return pBackupView();
+if(pSub==='mdiag')return vDiagView();
 if(pSub==='exparch')return pExpArch();
 if(pSub==='expcat')return pExpCat();
 if(pSub==='mview'||pSub==='wview')return pRangeDays();
@@ -2574,7 +2650,7 @@ var arcCard='<div class="card" style="padding:16px" id="expArcCard"><div class="
 }
 function expScreen(){return expGeneralView()}
 /* v91: شاشة المصروفات بقت لمصاريف الربح بس. مصروفات رأس المال بياناتها زي ما هي وبتتخصم من النقدية زي ما هي، بس مش بتتعرض هنا. */
-$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="bkopen" style="width:100%;margin-bottom:8px">النسخة الاحتياطية (محلي + جوجل درايف)</button><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
+$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="bkopen" style="width:100%;margin-bottom:8px">النسخة الاحتياطية (محلي + جوجل درايف)</button><button type="button" class="ghost" data-a="diagopen" style="width:100%;margin-bottom:8px">تشخيص المايك</button><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 bootStart();
 </script>
 </body>

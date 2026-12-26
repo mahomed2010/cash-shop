@@ -82,6 +82,51 @@ class GroqStt(private val ctx: Context) {
         .put("mask", keyMask())
         .toString()
 
+    // ---------- تشخيص ----------
+    fun diagStatusJson(): String = JSONObject()
+        .put("state", prefs.getString("d_state", "idle"))
+        .put("code", prefs.getInt("d_code", 0))
+        .put("text", prefs.getString("d_text", ""))
+        .put("err", prefs.getString("d_err", ""))
+        .toString()
+
+    fun diagTranscribe(bytes: ByteArray, mime: String) {
+        prefs.edit().putString("d_state", "running").putInt("d_code", 0)
+            .putString("d_text", "").putString("d_err", "").apply()
+        val k = key() ?: run {
+            prefs.edit().putString("d_state", "error").putString("d_err", "مفيش مفتاح Groq").apply()
+            return
+        }
+        val boundary = "----diag" + System.currentTimeMillis()
+        val head = ("--$boundary\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" + MODEL + "\r\n" +
+                "--$boundary\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nar\r\n" +
+                "--$boundary\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n" +
+                "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.m4a\"\r\n" +
+                "Content-Type: audio/mp4\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val body = head + bytes + tail
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"; connectTimeout = 20000; readTimeout = 120000; doOutput = true
+                setRequestProperty("Authorization", "Bearer $k")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                setFixedLengthStreamingMode(body.size)
+            }
+            conn.outputStream.use { it.write(body) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
+            val txt = stream?.use { s -> BufferedReader(InputStreamReader(s, Charsets.UTF_8)).readText() } ?: ""
+            val out = try { JSONObject(txt).optString("text", "") } catch (e: Exception) { "" }
+            prefs.edit().putString("d_state", if (code in 200..299) "done" else "error")
+                .putInt("d_code", code).putString("d_text", out)
+                .putString("d_err", if (code in 200..299) "" else txt.take(200)).apply()
+        } catch (e: Exception) {
+            prefs.edit().putString("d_state", "error").putInt("d_code", -1)
+                .putString("d_err", e.message ?: "شبكة").apply()
+        } finally { conn?.disconnect() }
+    }
+
     // ---------- التحويل ----------
     fun transcribe(bytes: ByteArray, mime: String) {
         val k = key()
