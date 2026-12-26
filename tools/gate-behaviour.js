@@ -3232,6 +3232,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       }
       if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
     });
+    await step('v121-backup-in-settings',async function(){
+      // v121: مدخل النسخة الاحتياطية بقى من الإعدادات، واتشال من «المزيد»
+      tab='home';cur=0;render();
+      document.getElementById('sheet').innerHTML='';
+      document.getElementById('cap').click();
+      var sh=document.getElementById('sheet').textContent||'';
+      if(sh.indexOf('إعدادات المحل')<0)throw new Error('settings did not open');
+      if(!document.querySelector("[data-a=bkopen]"))throw new Error('no backup entry inside settings');
+      document.querySelector("[data-a=bkopen]").click();
+      var app=document.getElementById('app').textContent||'';
+      if(pSub!=='backup')throw new Error('the backup screen did not open from settings');
+      if(app.indexOf('النسخة المحلية')<0)throw new Error('the local backup card is missing');
+      if(!document.querySelector("[data-a=drvconnect]"))throw new Error('the drive connect button is missing');
+      var back=document.querySelector("[data-a=bksettings]");
+      if(!back)throw new Error('the backup screen has no back-to-settings button');
+      back.click();
+      if(pSub!=='')throw new Error('back from backup did not leave the screen');
+      var sh2=document.getElementById('sheet').textContent||'';
+      if(sh2.indexOf('إعدادات المحل')<0)throw new Error('back from backup did not reopen settings');
+      document.getElementById('sheet').innerHTML='';
+      // المزيد: مفيش مدخل نسخة احتياطية تاني
+      tab='profit';cur='P';view='act';pSub='more';render();
+      var more=document.getElementById('app').textContent||'';
+      if(more.indexOf('نسخة محلية تلقائية')>-1)throw new Error('the old backup row is still in المزيد');
+      if(document.querySelector("[data-v=backup]"))throw new Error('the old backup entry button is still in المزيد');
+      pSub='';render();
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

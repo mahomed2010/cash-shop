@@ -630,6 +630,9 @@ if(a=='padkey'){padKey(t.dataset.k);return}
 if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null}pendingAnim='back';render();return}
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
 if(a=='padsave'){padSave();return}
+  if(a=='bkopen'){document.getElementById('sheet').innerHTML='';tab='profit';cur='P';view='act';pSub='backup';render();return}
+  if(a=='bksettings'){pSub='';render();var _cb=document.getElementById('cap');if(_cb)_cb.click();return}
+  if(a=='drvcopy'){var d=driveStat();var txt='client_id='+d.client_id+'\nredirect_uri='+d.redirect+'\nerror='+(d.err||'')+'\ndetail='+(d.detail||'');try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt);toast('اتنسخت التفاصيل')}else{toast('مش قادرين ننسخ')}}catch(e){toast('مش قادرين ننسخ')}return}
   if(a=='drvconnect'){try{window.Android.driveAuth();toast('كمّل الدخول في المتصفح');driveWatch()}catch(e){toast('الربط مش متاح')}return}
   if(a=='drvnow'){driveUploadNow();return}
   if(a=='vsess'){VSESS.open=true;vSessionSheet();return}
@@ -1515,9 +1518,12 @@ function driveCard(){
  return "<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>جوجل درايف</b><span class='tag' style='"+(ok?'color:#1d6fe0':'')+"'>"+label+"</span></div>"
   +"<div class='row' style='padding:10px 0;border-bottom:1px solid var(--line)'><div><b style='font-size:15px'>آخر نسخة مرفوعة</b><div class='sub'>مجلد CityCash Backups</div></div><b style='font-size:14px;text-align:left;max-width:55%'>"+lastTxt+"</b></div>"
   +(d.err?"<div class='sub' style='margin-top:8px;color:var(--bad)'>"+esc(d.err)+"</div>":"")
+  +(d.state=='browser'?"<div class='sub' style='margin-top:8px'>لو المتصفح عرض صفحة خطأ، يبقى جوجل ما رجعتش للتطبيق — صوّر الصفحة وابعتها. السطر اللي تحت بيقول الطلب اللي اتبعت بالحرف.</div>":"")
+  +"<div class='sub' style='margin-top:6px;direction:ltr;text-align:left;font-size:10px;opacity:.75;word-break:break-all'>redirect_uri: "+esc(d.redirect||'')+"</div>"
+  +(d.detail?"<div class='sub' style='margin-top:2px;direction:ltr;text-align:left;font-size:10px;opacity:.75;word-break:break-all'>"+esc(d.detail)+"</div>":"")
   +(ok?"<div class='sub' style='margin-top:6px'>الحساب: Mahomed2010@gmail.com · صلاحية drive.file بس</div>":"<div class='sub' style='margin-top:6px'>دوس «اربط جوجل درايف» وكمّل الدخول في المتصفح، وارجع للتطبيق لوحده. الصلاحية drive.file بس.</div>")
   +"</div>"
-  +"<div class='acts'>"+(ok?"<button data-a='drvnow'>ارفع دلوقتي</button><button class='ghost' data-a='drvconnect'>إعادة الربط</button>":"<button data-a='drvconnect'>اربط جوجل درايف</button>")+"</div>"}
+  +"<div class='acts'>"+(ok?"<button data-a='drvnow'>ارفع دلوقتي</button><button class='ghost' data-a='drvconnect'>إعادة الربط</button>":"<button data-a='drvconnect'>اربط جوجل درايف</button><button class='ghost' data-a='drvcopy'>نسخ تفاصيل الطلب</button>")+"</div>"}
 function pBackupView(){
  var i=bkInfo();
  var lastOk=i&&i.lastOk?dt(i.lastOk):'لسه مفيش نسخة';
@@ -1531,7 +1537,7 @@ function pBackupView(){
   +"</div>"
   +"<div class='acts'><button data-a='bknow'>نسخة دلوقتي</button><button class='ghost' data-a='bkdrive'>جوجل درايف</button></div>"
     +driveCard()
-  return pBackBar('النسخ الاحتياطي','محلي على الجهاز · درايف اختياري','pback')+body+"<div style='height:24px'></div>";
+  return pBackBar('النسخ الاحتياطي','محلي على الجهاز · درايف اختياري','bksettings')+body+"<div style='height:24px'></div>";
 }
 function pMoreView(){
  var archN=(S.profit.e||[]).filter(function(x){return !!x.arch}).length;
@@ -1544,7 +1550,6 @@ function pMoreView(){
   +row(IC.cal,'أسابيع','إجمالي الأسبوع وصافي الأسبوع','psub','weeks')
   +row(IC.cal,'أيام','ربح وخصم وصافي كل يوم','psub','days')
   +row(IC.rep,'الإجماليات','إجمالي الربح والخصم والصافي','psub','totals')
-  +row(IC.box,'النسخ الاحتياطي','نسخة محلية تلقائية + جوجل درايف','psub','backup')
   +row(IC.rep,'تقرير الأرباح','تصدير التقرير PDF ومشاركته','prep','')
   +"<div style='height:24px'></div>";
 }
@@ -2490,7 +2495,7 @@ var arcCard='<div class="card" style="padding:16px" id="expArcCard"><div class="
 }
 function expScreen(){return expGeneralView()}
 /* v91: شاشة المصروفات بقت لمصاريف الربح بس. مصروفات رأس المال بياناتها زي ما هي وبتتخصم من النقدية زي ما هي، بس مش بتتعرض هنا. */
-$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
+$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="bkopen" style="width:100%;margin-bottom:8px">النسخة الاحتياطية (محلي + جوجل درايف)</button><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 bootStart();
 </script>
 </body>
