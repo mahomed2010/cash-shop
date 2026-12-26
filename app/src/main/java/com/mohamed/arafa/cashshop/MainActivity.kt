@@ -360,11 +360,12 @@ class MainActivity : Activity() {
         fun recCancel() { try { voiceRec().cancel() } catch (e: Exception) { } }
 
         @JavascriptInterface
-        fun recTranscribe(): String {
+        fun recTranscribe(prompt: String?): String {
             val b = try { voiceRec().bytes() } catch (e: Exception) { null }
             if (b == null || b.isEmpty()) { vErr(-3, "EMPTY_RECORDING", "مفيش بايتات تتبعت"); return "0" }
+            val hint = (prompt ?: "").trim()
             Thread {
-                try { voiceStt().transcribe(b, "audio/mp4") }
+                try { voiceStt().transcribe(b, "audio/mp4", hint) }
                 catch (e: Exception) { vErr(-4, "TRANSCRIBE_FAILED", e.message ?: "?") }
             }.start()
             return "1"

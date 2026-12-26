@@ -3229,7 +3229,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(r2(beforeCb-cb(c))!==3)throw new Error('المبلغ مش 3: فرق '+(beforeCb-cb(c)));
         // (ب) رقم بالحروف: «مية وخمسين» = 150
         var c2=S.cust.filter(function(x){return x.n==='عميل رقم 2'})[0];
-        var b2=cb(c2);SR.sec='cust:'+c2.id;window.srDone('مية وخمسين','');
+        var b2=cb(c2);SR.sec='cust:'+c2.id;window.srDone('خد مية وخمسين','');
         document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
         if(r2(b2-cb(c2))!==150)throw new Error('مية وخمسين مش 150: '+(b2-cb(c2)));
         // (ج) عشرة آلاف
@@ -3661,6 +3661,52 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         window.Android=bak;document.getElementById('sheet').innerHTML='';srBarHide();
         SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0,lastSound:0,heard:false};clearTimeout(SR.poll);
         tab='home';cur=0;render();
+      }
+    });
+    await step('v133-voice-verbs-split',async function(){
+      // v133: «أعطيت» إيداع · مفيش فعل = مش أمر · أمرين في جلسة واحدة · قاموس التصحيح · استخراج الاسم
+      var snap=JSON.parse(JSON.stringify(S.cust||[]));
+      try{
+        S.cust=[
+          {id:9101,n:'احمد',p:'01000000011',e:[]},
+          {id:9102,n:'مصطفي',p:'01000000012',e:[]}
+        ];
+        // (أ) «أعطيت عشرين ألف» = إيداع مش سحب
+        var o=srParse(srFixDict('أعطيت عشرين ألف'),'cust');
+        if(o.none)throw new Error('«أعطيت عشرين ألف» اتقرا كإنه مش أمر');
+        if(o.type!=='gave')throw new Error('«أعطيت عشرين ألف» اتجاهه '+o.type+' مش gave');
+        if(o.amount!==20000)throw new Error('مبلغ «عشرين ألف» = '+o.amount+' مش 20000');
+        // (ب) كلام عادي فيه رقم = مش أمر
+        var n1=srParse(srFixDict('فيه ٣ عملاء جداد النهاردة'),'cust');
+        if(!n1.none)throw new Error('كلام عادي فيه رقم اتحول لأمر نوعه '+n1.type);
+        var n2=srParse(srFixDict('الشهر ده أحسن من اللي فات'),'cust');
+        if(!n2.none)throw new Error('كلام من غير رقم اتحول لأمر');
+        // (ج) قاموس التصحيح
+        var d1=srParse(srFixDict('احمد أخاستي ٢٠'),'cust');
+        if(d1.none||d1.type!=='took')throw new Error('«أخاستي» ماتصلحتش لـ«أخدت»: '+d1.type);
+        if(d1.amount!==20)throw new Error('مبلغ «أخاستي ٢٠» = '+d1.amount);
+        var d2=srParse(srFixDict('مصطفي دفع عشنين'),'cust');
+        if(d2.amount!==20)throw new Error('«عشنين» ماتصلحتش لـ20: '+d2.amount);
+        // (د) أمرين في جلسة واحدة
+        SR.sec='cust';window.srDone('احمد خد ٣، مصطفي طلعت له ٥٠','');
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('أمر 1 من 2')<0)throw new Error('مفيش عدّاد أوامر (1 من 2): '+sh.slice(0,60));
+        var before1=cb(S.cust[0]);
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(before1-cb(S.cust[0]))!==3)throw new Error('الأمر الأول مش 3: '+(before1-cb(S.cust[0])));
+        await new Promise(function(r){setTimeout(r,600)});
+        var sh2=document.getElementById('sheet').textContent||'';
+        if(sh2.indexOf('أمر 2 من 2')<0)throw new Error('الأمر التاني مشفتحش لوحده: '+sh2.slice(0,60));
+        if(sh2.indexOf('مصطفي')<0)throw new Error('الأمر التاني مش باسم مصطفي | text='+sh2.replace(/\s+/g,' ').slice(0,160));
+        var before2=cb(S.cust[1]);
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(cb(S.cust[1])-before2)!==50)throw new Error('الأمر التاني مش 50 إيداع: '+(cb(S.cust[1])-before2));
+        // (هـ) استخراج الاسم من شاشة العملاء
+        var o3=srParse(srFixDict('أحمد أعطيت ٧'),'cust');
+        if(!o3.cust||o3.cust.id!==9101)throw new Error('الاسم مش اتطابق: '+(o3.name||'فاضي'));
+      } finally {
+        S.cust=snap;document.getElementById('sheet').innerHTML='';SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0,queue:[],total:0,idx:0};
+        tab='home';cur=0;save();render();
       }
     });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});

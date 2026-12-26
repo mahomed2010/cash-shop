@@ -143,7 +143,7 @@ class GroqStt(private val ctx: Context) {
     }
 
     // ---------- التحويل ----------
-    fun transcribe(bytes: ByteArray, mime: String) {
+    fun transcribe(bytes: ByteArray, mime: String, prompt: String = "") {
         val k = key()
         if (k == null) { fail(-20, "NO_KEY", "مفيش مفتاح Groq — الصقه من الإعدادات"); return }
         if (bytes.isEmpty()) { fail(-3, "EMPTY_RECORDING", "مفيش صوت في التسجيل (0 بايت)"); return }
@@ -162,6 +162,7 @@ class GroqStt(private val ctx: Context) {
         part("language", "ar")
         part("response_format", "json")
         part("temperature", "0")
+        if (prompt.isNotEmpty()) part("prompt", prompt.take(900))
         val fileHead = ("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.$ext\"\r\n" +
                 "Content-Type: $ctype\r\n\r\n").toByteArray(Charsets.UTF_8)
         val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)

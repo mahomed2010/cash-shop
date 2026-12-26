@@ -1320,6 +1320,37 @@ var AR1={'صفر':0,'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'�
 var AR2={'حداشر':11,'اتناشر':12,'تلاتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19};
 var AR10={'عشرين':20,'تلاتين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'تسعين':90};
 var AR100={'ميه':100,'مايه':100,'مئه':100,'مئتين':200,'ميتين':200,'متين':200,'تلتميه':300,'تلاتميه':300,'ربعميه':400,'خمسميه':500,'ستميه':600,'سبعميه':700,'تمانميه':800,'تسعميه':900};
+/* v133: تصحيح كلمات بتتقال غلط في التفريغ — بيتطبق بعد التطبيع وقبل أي تحليل */
+var SR_FIX={'يجني':'جنيه','ميجني':'ميه جنيه','عشنين':'عشرين','اخاستي':'اخدت','اعطايت':'اعطيت','اخدتي':'اخدت','اديت':'اديت'};
+function srFixDict(txt){
+ var n=arNormTxt(txt);
+ return n.split(' ').map(function(t){return SR_FIX[t]||t}).join(' ');
+}
+/* v133: تقسيم الأوامر — على الترقيم، وقبل أي فعل لو اللي قبله فيه مبلغ */
+function srSplit(txt){
+ /* v133: الترقيم بيتقطع قبل التطبيع (التطبيع بيحوّل الفاصلة لمسافة)،
+    ولو لقينا فعل بعد مبلغ بنقطع بعد آخر رقم — عشان اسم العميل اللي بعده يفضل مع أمره. */
+ var chunks=String(txt||'').split(/[،,.؛;!?\n]+/).map(function(x){return arNormTxt(x).trim()}).filter(Boolean),out=[];
+ chunks.forEach(function(ch){
+  var toks=ch.split(' ').filter(Boolean),cur=[];
+  for(var i=0;i<toks.length;i++){
+   var t=toks[i].replace(/^و(?=[\u0600-\u06FF])/,'');
+   var isVerb=!!(SR_TOOK[t]||SR_GAVE[t]);
+   if(isVerb&&cur.length){
+    var am=arFindAmount(cur);
+    if(am){
+     var end=am.at;
+     while(end<cur.length&&arWordsNum([cur[end]])!=null)end++;
+     if(end>=cur.length){out.push(cur.join(' '));cur=[]}
+     else{out.push(cur.slice(0,end).join(' '));cur=cur.slice(end)}
+    }
+   }
+   cur.push(toks[i]);
+  }
+  if(cur.length)out.push(cur.join(' '));
+ });
+ return out.filter(function(x){return x.trim()});
+}
 /* v132: مفتاح مطابقة الأسماء — نفس التطبيع ده بيتطبّق على الاسم اللي في البيانات وعلى اللي جاي من الكلام/البحث */
 function nmKey(v){
  var t=arNormTxt(v).replace(/\s+/g,' ').trim();
@@ -1351,7 +1382,7 @@ function arFindAmount(toks){
  return null}
 var SR_FILL={'جنيه':1,'جنية':1,'ج':1,'من':1,'في':1,'علي':1,'الي':1,'عن':1,'كان':1,'بقى':1,'ده':1,'دي':1,'بس':1,'و':1,'ثم':1,'يعني':1,'كمان':1,'تاني':1,'لو':1,'سمعت':1};
 var SR_TOOK={'خد':1,'اخد':1,'خدت':1,'اخدت':1,'سحب':1,'سحبت':1,'اتسحب':1,'خدوا':1};
-var SR_GAVE={'دفع':1,'دفعت':1,'طلعت':1,'طلعتله':1,'اودع':1,'اودعت':1,'حطيت':1,'سدد':1,'سددت':1,'استلمت':1,'قبضت':1,'وصلني':1};
+var SR_GAVE={'دفع':1,'دفعت':1,'طلعت':1,'طلعتله':1,'اودع':1,'اودعت':1,'حطيت':1,'سدد':1,'سددت':1,'استلمت':1,'قبضت':1,'وصلني':1,'اعطيت':1,'عطيت':1,'اديت':1,'حولت':1,'دفعتله':1,'سلمت':1,'اعطيتله':1};
 function lev(a,b){a=String(a);b=String(b);var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var p=[],i,j;for(j=0;j<=n;j++)p[j]=j;
  for(i=1;i<=m;i++){var prev=p[0];p[0]=i;for(j=1;j<=n;j++){var tmp=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,prev+(a.charAt(i-1)==b.charAt(j-1)?0:1));prev=tmp}}return p[n]}
 function custMatch(name){
@@ -1367,11 +1398,12 @@ function srParse(text,sec){
  var words=toks.slice(0,am?am.at:toks.length).filter(function(t){return !SR_FILL[t]&&!/^[0-9]/.test(t)});
  var verb=null;
  toks.forEach(function(t){var q=t.replace(/^و(?=[\u0600-\u06FF])/,'');if(SR_TOOK[q])verb='took';else if(SR_GAVE[q]&&!verb)verb='gave'});
- if(sec.indexOf('cust:')===0){o.cust=(S.cust||[]).filter(function(c){return c.id==+sec.split(':')[1]})[0]||null;o.name=o.cust?o.cust.n:'';o.type=verb||'took'}
- else if(sec=='cust'){o.type=verb||'took';var nmWords=words.filter(function(t){return !SR_TOOK[t]&&!SR_GAVE[t]});
+ if(sec.indexOf('cust:')===0){o.cust=(S.cust||[]).filter(function(c){return c.id==+sec.split(':')[1]})[0]||null;o.name=o.cust?o.cust.n:'';o.type=verb||'';if(!verb)o.none=true}
+ else if(sec=='cust'){o.type=verb||'';if(!verb)o.none=true;var nmWords=words.filter(function(t){return !SR_TOOK[t]&&!SR_GAVE[t]});
   o.name=nmWords.join(' ');var m=custMatch(o.name);o.cust=m.best;o.cands=m.cands}
  else if(sec.indexOf('line:')===0){var ln=(S.lines||[]).filter(function(x){return x.id==+sec.split(':')[1]})[0];o.line=ln||null;o.name=ln?(ln.nm||ln.n):'';
-  if(/شحن|تحويل|حول/.test(n))o.type='topup';else if(/خروج|سحب|اخرج/.test(n))o.type='send';else if(/دخول|ايداع|زود/.test(n))o.type='recv';else o.type='topup'}
+  if(/شحن|تحويل|حول/.test(n))o.type='topup';else if(/خروج|سحب|اخرج/.test(n))o.type='send';else if(/دخول|ايداع|زود/.test(n))o.type='recv';else o.type='';
+  if(!verb&&!o.type)o.none=true}
  else if(sec=='day'){o.type='profit';o.name=words.join(' ')}
  else if(sec=='exp'){o.type='expense';o.name=words.join(' ')}
  return o}
@@ -1415,6 +1447,12 @@ function srTick(){
  if(ms>=SR_GRACE&&quiet>=SR_SIL){srEnd();return}
  if(ms>=60000){srEnd();return}
  SR.poll=setTimeout(srTick,120)}
+function srPrompt(){
+ var names=(S.cust||[]).slice(-30).map(function(c){return c.n}).filter(Boolean).join('، ');
+ return 'أوامر عربية مصرية لمحل كاش. الأفعال: أخدت، أعطيت، دفعت، طلعت، حولت، سلمت. '
+  +'الأرقام: مية، ألف، عشرين، خمسين، عشرة آلاف. '
+  +(names?('أسماء العملاء: '+names):'');
+}
 function srEnd(){
  if(!SR.on)return;
  SR.on=false;clearTimeout(SR.poll);
@@ -1424,7 +1462,7 @@ function srEnd(){
   toast((st&&st.err)||'التسجيل طلع فاضي (0 بايت) — المايك مش بيسجل',9000);
   return}
  srBar('بيتحوّل لنص… '+Number(st.bytes).toLocaleString('en-US')+' بايت',true);
- var r='0';try{r=window.Android.recTranscribe()}catch(e){r='0'}
+ var r='0';try{r=window.Android.recTranscribe(srPrompt())}catch(e){r='0'}
  if(r!='1'){srBarHide();toast('مش قادرين نبعت التسجيل للتحويل',9000);return}
  srPollGroq()}
 function srPollGroq(){
@@ -1465,7 +1503,7 @@ function voiceTestTick(){
  var st={};try{st=JSON.parse(window.Android.recStop())}catch(e){st={ok:false,err:'?'}}
  VT.st=st;
  if(!st||!st.ok||!(st.bytes>0)){VT.on=false;VT.err=(st&&st.err)||'التسجيل طلع 0 بايت';voiceTestReport();return}
- var r='0';try{r=window.Android.recTranscribe()}catch(e){r='0'}
+ var r='0';try{r=window.Android.recTranscribe(srPrompt())}catch(e){r='0'}
  if(r!='1'){VT.on=false;VT.err='مش قادرين نبعت التسجيل للتحويل';voiceTestReport();return}
  var t0=Date.now();
  VT.timer=setInterval(function(){
@@ -1488,7 +1526,16 @@ window.srDone=function(t,why){
  SR.on=false;srBarHide();
  var txt=String(t||'').trim();
  if(!txt){toast('مسمعتش كلام — جرّب تاني وأتكلم أقرب من المايك',7000);return}
- SR.text=txt;SR.cmd=srParse(txt,SR.sec);srConfirmSheet()};
+ var parts=srSplit(srFixDict(txt));
+ var cmds=parts.map(function(p){return srParse(p,SR.sec)}).filter(function(o){return o&&!o.none&&o.amount});
+ if(!cmds.length){toast('مفيش أمر واضح — قول «أخدت» أو «أعطيت» والرقم',8000);return}
+ SR.queue=cmds.slice(1);SR.total=cmds.length;SR.idx=0;
+ SR.cmd=cmds[0];srConfirmSheet()};
+function srNextCmd(){
+ if(!SR.queue||!SR.queue.length)return;
+ SR.idx=(SR.idx||0)+1;
+ SR.cmd=SR.queue.shift();
+ srConfirmSheet()}
 function srConfirmSheet(){
  var o=SR.cmd;if(!o)return;
  var typeTxt=o.type=='profit'?'سطر ربح':o.type=='expense'?'مصروف':o.type=='gave'?'إيداع / دفع':'سحب / أخذ';
@@ -1502,7 +1549,12 @@ function srConfirmSheet(){
  if(!o.amount)h+="<div class='sub' style='margin-top:10px;color:var(--bad)'>المبلغ مش واضح — قول الرقم تاني</div>";
  if(o.sec=='cust'&&!o.cust)h+="<div class='sub' style='margin-top:6px;color:var(--bad)'>مفيش عميل بالاسم ده</div>";
  okL='نفّذ';
+ if(SR.total>1)h="<div class='sub' style='margin-bottom:8px;color:var(--sky)'>أمر "+((SR.idx||0)+1)+" من "+SR.total+"</div>"+h;
  sheet('تأكيد الأمر',h,function(){
+  var _r=srExecCmd();
+  if(!_r&&SR.queue&&SR.queue.length)setTimeout(srNextCmd,350);
+  return _r});
+ function srExecCmd(){
   var c=SR.cmd;if(!c)return 'مفيش أمر';
   if(!c.amount)return 'المبلغ مش واضح.';
   if(c.type=='profit'){var k=dkey(Date.now()),r=dayGet(k);r.items.push({id:newId(r.items),n:c.name||'ربح',a:r2(c.amount),t:Date.now()});daySync(k);save();toast('اتسجل ربح '+f(c.amount)+(c.name?' · '+c.name:''));return}
@@ -1518,8 +1570,7 @@ function srConfirmSheet(){
   if(c.sec.indexOf('cust')===0){var cu=c.cust;if(!cu)return 'العميل مش واضح.';
    cu.e=cu.e||[];var nid=newId(cu.e);cu.e.unshift({id:nid,k:(c.type=='gave'?'gave':'took'),a:r2(c.amount),d:'أمر صوتي',t:Date.now(),src:'voice'});cu.e.sort(function(a,b){return b.t-a.t});save();
    toast((c.type=='gave'?'اتسجل إيداع ':'اتسجل سحب ')+f(c.amount)+' · '+cu.n);return}
-  return 'مش عارف أسجله'
- });
+  return 'مش عارف أسجله'}
  var frm=document.querySelector('#sheet form');
  if(frm){var b=document.createElement('div');b.style.cssText='margin-top:8px;display:flex;gap:8px';
   b.innerHTML="<button type='button' class='ghost' data-a='sredit' style='width:100%;padding:11px'>عدّل الحركة بدل التسجيل</button>";
