@@ -3586,6 +3586,83 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         S.lines=snap;S.delLines=snapDel;document.getElementById('sheet').innerHTML='';tab='lines';cur=0;save();render();
       }
     });
+    await step('v132-name-match',async function(){
+      // v132: مطابقة الأسماء بعد التطبيع العربي — همزة/ألف، ة/ه، ى/ي، تشكيل، تطويل، مسافات، و«ال»
+      var snap=JSON.parse(JSON.stringify(S.cust||[]));
+      try{
+        S.cust=[
+          {id:9001,n:'احمد',p:'01000000001',e:[]},
+          {id:9002,n:'مصطفي',p:'01000000002',e:[]},
+          {id:9003,n:'فاطمه',p:'01000000003',e:[]},
+          {id:9004,n:'عبدالله',p:'01000000004',e:[]},
+          {id:9005,n:'محمود',p:'01000000005',e:[]},
+          {id:9006,n:'محمد',p:'01000000006',e:[]}
+        ];
+        var pairs=[['أحمد',9001],['مصطفى',9002],['فاطمة',9003],['عبد الله',9004],['أَحْمَد',9001],['الأحمد',9001],['  أحمد  ',9001],['مُحَمَّد',9006]];
+        pairs.forEach(function(pr){
+          var m=custMatch(pr[0]);
+          if(pr[1]===null){if(m.best)throw new Error('«'+pr[0]+'» اتطابق غلط مع '+m.best.n);return}
+          if(!m.best)throw new Error('«'+pr[0]+'» مش لاقي '+pr[1]);
+          if(m.best.id!==pr[1])throw new Error('«'+pr[0]+'» طابق '+m.best.n+' بدل '+pr[1]);
+        });
+        // نفس التطبيع في البحث
+        if(!cmatch(S.cust[0],'أحمد'))throw new Error('البحث بـ«أحمد» مش لاقي «احمد»');
+        if(!cmatch(S.cust[3],'عبد الله'))throw new Error('البحث بـ«عبد الله» مش لاقي «عبدالله»');
+        if(!cmatch(S.cust[1],'مصطفى'))throw new Error('البحث بـ«مصطفى» مش لاقي «مصطفي»');
+        if(!cmatch(S.cust[2],'فاطمة'))throw new Error('البحث بـ«فاطمة» مش لاقي «فاطمه»');
+        if(!cmatch(S.cust[0],'الأحمد'))throw new Error('البحث بـ«الأحمد» مش لاقي «احمد»');
+        // والأمر الصوتي بيربط الاسم الصح
+        var o=srParse('أحمد خد ٣','cust');
+        if(!o.cust||o.cust.id!==9001)throw new Error('الأمر الصوتي «أحمد خد ٣» مش طابق «احمد» | name='+o.name+' type='+o.type+' amount='+o.amount+' best='+(custMatch(o.name).best||{}).n+' cands='+JSON.stringify((custMatch(o.name).cands||[]).map(function(c){return c.n})));
+        if(o.amount!==3)throw new Error('مبلغ الأمر الصوتي مش 3: '+o.amount);
+        var o2=srParse('عبد الله طلعت له ٢٥','cust');
+        if(!o2.cust||o2.cust.id!==9004)throw new Error('«عبد الله» مش طابق «عبدالله» في الأمر الصوتي');
+      } finally {
+        S.cust=snap;document.getElementById('sheet').innerHTML='';tab='home';cur=0;save();render();
+      }
+    });
+    await step('v132-voice-autostop',async function(){
+      // v132: الجلسة بتقفل لوحدها بعد ثانيتين سكوت، والكلام المستمر مايقفلهاش، و«تم» اختصار شغال
+      var bak=window.Android;
+      try{
+        var calls=[];
+        window.Android={
+          recStart:function(){calls.push('start');return 'ok'},
+          recLevel:function(){return 0},
+          recStop:function(){calls.push('stop');return JSON.stringify({ok:true,bytes:12000,ms:3200})},
+          recCancel:function(){},
+          recTranscribe:function(){calls.push('transcribe');return '1'},
+          groqStatus:function(){return JSON.stringify({state:'done',text:'مصطفى ٥٠',mask:'••••abcd'})},
+          voiceSupport:function(){return JSON.stringify({mic:'ok',rec:'ok',key:'••••abcd',lastBytes:12000,lastMs:3200,lastErr:'',lastCode:0,lastMsg:''})}
+        };
+        SR.sec='day';srBegin('day');
+        await new Promise(function(r){setTimeout(r,600)});
+        var bar=document.getElementById('srbar');
+        if(!bar)throw new Error('الشريط مش ظاهر');
+        if(bar.textContent.indexOf('بيقفل بعد ثانيتين')<0)throw new Error('الشريط مش بيقول بيقفل بعد ثانيتين: '+bar.textContent);
+        await new Promise(function(r){setTimeout(r,3000)});
+        if(calls.indexOf('stop')<0)throw new Error('الجلسة مااتقفلتش لوحدها بعد السكوت');
+        if(calls.indexOf('transcribe')<0)throw new Error('مافيش تحويل بعد القفل التلقائي');
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('تأكيد الأمر')<0)throw new Error('مفيش ورقة تأكيد بعد القفل التلقائي: '+sh.slice(0,60));
+        document.getElementById('sheet').innerHTML='';
+        // كلام مستمر: مايقفلش
+        calls=[];
+        window.Android.recLevel=function(){return 9000};
+        SR.sec='day';srBegin('day');
+        await new Promise(function(r){setTimeout(r,2500)});
+        if(calls.indexOf('stop')>-1)throw new Error('الجلسة اتقفلت وهو بيتكلم');
+        if(!document.getElementById('srbar'))throw new Error('الشريط اختفى وهو بيتكلم');
+        // «تم» لسه شغال كاختصار
+        srEnd();
+        await new Promise(function(r){setTimeout(r,800)});
+        if(calls.indexOf('stop')<0)throw new Error('زرار «تم» مابقاش بيوقف التسجيل');
+      } finally {
+        window.Android=bak;document.getElementById('sheet').innerHTML='';srBarHide();
+        SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0,lastSound:0,heard:false};clearTimeout(SR.poll);
+        tab='home';cur=0;render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

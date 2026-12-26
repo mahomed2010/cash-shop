@@ -1091,14 +1091,15 @@ function sDateHit(t,q,label){
 /* الوزن: اسم مطابق تمامًا 100 · بداية الاسم 80 · الاسم جواه 60 · المبلغ 50 · البند 40 · البيان 30 · التاريخ 20 */
 function sScoreRec(rec,q){
  if(!q)return {s:1,f:''};
- var name=sNorm(rec.name),cat=sNorm(rec.cat),note=sNorm(rec.note),num=sNorm(rec.num),best=0,field='',any=false,all=true;
+ var name=sNorm(rec.name),nkey=nmKey(rec.name),cat=sNorm(rec.cat),note=sNorm(rec.note),num=sNorm(rec.num),best=0,field='',any=false,all=true;
  if(q.min!=null||q.max!=null){if(sAmountHit(rec.amount,q)){best=Math.max(best,50);field='المبلغ'}else all=false}
  if(q.rel||q.day||q.mon){if(sDateHit(rec.t,q,rec.dateLabel)){best=Math.max(best,20);field=field||'التاريخ'}else all=false}
  q.tokens.forEach(function(tok){
   var hit=false;
-  if(name===tok){best=Math.max(best,100);field='الاسم';hit=true}
-  else if(name.indexOf(tok)===0){best=Math.max(best,80);field=field||'الاسم';hit=true}
-  else if(name.indexOf(tok)>-1){best=Math.max(best,60);field=field||'الاسم';hit=true}
+  var tk=nmKey(tok);
+  if(name===tok||(nkey&&nkey===tk)){best=Math.max(best,100);field='الاسم';hit=true}
+  else if(name.indexOf(tok)===0||(nkey&&tk&&nkey.indexOf(tk)===0)){best=Math.max(best,80);field=field||'الاسم';hit=true}
+  else if(name.indexOf(tok)>-1||(nkey&&tk&&nkey.indexOf(tk)>-1)){best=Math.max(best,60);field=field||'الاسم';hit=true}
   if(sNumHit(rec.amount,tok)){best=Math.max(best,50);field=field||'المبلغ';hit=true}
   if(cat&&cat.indexOf(tok)>-1){best=Math.max(best,40);field=field||'البند';hit=true}
   if(note&&note.indexOf(tok)>-1){best=Math.max(best,30);field=field||'البيان';hit=true}
@@ -1319,6 +1320,12 @@ var AR1={'صفر':0,'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'�
 var AR2={'حداشر':11,'اتناشر':12,'تلاتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19};
 var AR10={'عشرين':20,'تلاتين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'تسعين':90};
 var AR100={'ميه':100,'مايه':100,'مئه':100,'مئتين':200,'ميتين':200,'متين':200,'تلتميه':300,'تلاتميه':300,'ربعميه':400,'خمسميه':500,'ستميه':600,'سبعميه':700,'تمانميه':800,'تسعميه':900};
+/* v132: مفتاح مطابقة الأسماء — نفس التطبيع ده بيتطبّق على الاسم اللي في البيانات وعلى اللي جاي من الكلام/البحث */
+function nmKey(v){
+ var t=arNormTxt(v).replace(/\s+/g,' ').trim();
+ t=t.replace(/^ال(?=[\u0600-\u06FF]{3})/,'');
+ return t.replace(/\s+/g,'');
+}
 function arNormTxt(v){return String(v==null?'':v).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
  .replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
  .replace(/[,٬،]/g,' ').replace(/\s+/g,' ').trim().toLowerCase()}
@@ -1336,7 +1343,11 @@ function arWordsNum(toks){
  }
  return seen?(total+cur):null}
 function arFindAmount(toks){
- for(var i=0;i<toks.length;i++){var v=arWordsNum(toks.slice(i));if(v!=null&&v>0)return {v:v,at:i}}
+ /* v132: at لازم يكون مكان أول توكن رقم فعلاً — قبل كده كان بيرجع مكان بداية البحث،
+    فاسم زي «أحمد» قبل الرقم كان بيتقص ويفضل فاضي. */
+ for(var i=0;i<toks.length;i++){var v=arWordsNum(toks.slice(i));if(v!=null&&v>0){
+  var j=i;while(j<toks.length&&arWordsNum([toks[j]])==null)j++;
+  return {v:v,at:j}}}
  return null}
 var SR_FILL={'جنيه':1,'جنية':1,'ج':1,'من':1,'في':1,'علي':1,'الي':1,'عن':1,'كان':1,'بقى':1,'ده':1,'دي':1,'بس':1,'و':1,'ثم':1,'يعني':1,'كمان':1,'تاني':1,'لو':1,'سمعت':1};
 var SR_TOOK={'خد':1,'اخد':1,'خدت':1,'اخدت':1,'سحب':1,'سحبت':1,'اتسحب':1,'خدوا':1};
@@ -1344,8 +1355,8 @@ var SR_GAVE={'دفع':1,'دفعت':1,'طلعت':1,'طلعتله':1,'اودع':1,
 function lev(a,b){a=String(a);b=String(b);var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var p=[],i,j;for(j=0;j<=n;j++)p[j]=j;
  for(i=1;i<=m;i++){var prev=p[0];p[0]=i;for(j=1;j<=n;j++){var tmp=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,prev+(a.charAt(i-1)==b.charAt(j-1)?0:1));prev=tmp}}return p[n]}
 function custMatch(name){
- var nm=arNormTxt(name);if(!nm)return {best:null,cands:[]};
- var scored=(S.cust||[]).map(function(c){var cn=arNormTxt(c.n||'');var d=lev(nm,cn);
+ var nm=nmKey(name);if(!nm)return {best:null,cands:[]};
+ var scored=(S.cust||[]).map(function(c){var cn=nmKey(c.n||'');var d=lev(nm,cn);
   if(cn.indexOf(nm)===0||nm.indexOf(cn)===0)d=Math.min(d,1);
   return {c:c,d:d}}).sort(function(a,b){return a.d-b.d});
  var cands=scored.filter(function(x){return x.d<=Math.max(2,Math.floor(nm.length/3))}).slice(0,3);
@@ -1384,20 +1395,26 @@ function srBarHide(){var d=document.getElementById('srbar');if(d)d.remove()}
 function srLevel(amp){var a=Math.max(0,Math.min(32767,+amp||0));return Math.min(100,Math.round(Math.sqrt(a/32767)*140))}
 function srFmt(ms){var s=Math.floor((ms||0)/1000);return (s<10?'0':'')+s}
 /* v131: التسجيل بقى native (MediaRecorder) والتحويل عند Groq — مفيش SpeechRecognizer. */
+/* v132: الجلسة بتقفل لوحدها بعد ثانيتين سكوت من آخر صوت حقيقي — «تم» اختصار بس. */
+var SR_SIL=2000,SR_LOUD=1500,SR_GRACE=1200;
 function srBegin(sec){
- SR={sec:sec,on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0};
+ SR={sec:sec,on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0,lastSound:0,heard:false};
  var r='noget';try{r=(window.Android&&window.Android.recStart)?window.Android.recStart():'noget'}catch(e){r='err:'+((e&&e.message)||'?')}
  if(r=='perm'){toast('التطبيق محتاج إذن المايك — اضغط «سماح» في النافذة',7000);return}
  if(r!='ok'){toast('مش قادرين نفتح المايك: '+String(r).replace(/^err:/,''),9000);return}
- SR.on=true;SR.t0=Date.now();srBar('بيتسجل… 00 · دوس «تم» لما تخلص');srTick()}
+ SR.on=true;SR.t0=Date.now();SR.lastSound=SR.t0;
+ srBar('اتكلم عادي… هيمشي لوحده لما تسكت');srTick()}
 function srTick(){
  if(!SR.on)return;
- var ms=Date.now()-SR.t0,amp=0;
+ var now=Date.now(),ms=now-SR.t0,amp=0;
  try{amp=(window.Android&&window.Android.recLevel)?window.Android.recLevel():0}catch(e){}
- srBarText('بيتسجل… '+srFmt(ms)+' · دوس «تم» لما تخلص');
+ if(amp>=SR_LOUD){SR.lastSound=now;SR.heard=true}
+ var quiet=now-SR.lastSound;
+ srBarText(quiet>250?('بيقفل بعد ثانيتين… '+srFmt(ms)):('بيتسجل… '+srFmt(ms)+' · «تم» اختصار'));
  var lv=document.getElementById('srlvl');if(lv)lv.style.width=srLevel(amp)+'%';
+ if(ms>=SR_GRACE&&quiet>=SR_SIL){srEnd();return}
  if(ms>=60000){srEnd();return}
- SR.poll=setTimeout(srTick,180)}
+ SR.poll=setTimeout(srTick,120)}
 function srEnd(){
  if(!SR.on)return;
  SR.on=false;clearTimeout(SR.poll);
