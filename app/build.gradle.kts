@@ -13,12 +13,24 @@ android {
         applicationId = "com.mohamed.arafa.cashshop"
         minSdk = 23
         targetSdk = 34
-        versionCode = 117
-        versionName = "117"
+        versionCode = 118
+        versionName = "118"
+    }
+
+    signingConfigs {
+        // v118: مفتاح توقيع واحد مثبّت في الريبو — البصمة لازم تفضل 1E:8B:BE:...:3E:F8
+        // (مسجّلة عند جوجل للـOAuth). لو المفتاح اتغير، التطبيق مش هيقدر يتحدّث فوق القديم.
+        getByName("debug") {
+            storeFile = rootProject.file("tools/signing/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
         }
         release {
