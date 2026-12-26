@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
@@ -49,6 +51,9 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private lateinit var drive: DriveOAuth
+    private var sr: android.speech.SpeechRecognizer? = null
+    private var srOffline = true
+    private var srRetried = false
     private lateinit var assetLoader: WebViewAssetLoader
     private val ui = Handler(Looper.getMainLooper())
     private val updater = Executors.newSingleThreadExecutor()
@@ -134,6 +139,14 @@ class MainActivity : Activity() {
         intent.data?.let { drive.handleRedirect(it) }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            webView.post { webView.evaluateJavascript("window.srPerm&&window.srPerm(" + ok + ")", null) }
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
@@ -216,6 +229,9 @@ class MainActivity : Activity() {
     private val BK_KEEP = 20
     private val BK_EVERY_MS = 15L * 60L * 1000L
     private var bkLastTry = 0L
+    private fun hasMic(): Boolean =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
     private fun bkPrefs() = getSharedPreferences("cashshop", MODE_PRIVATE)
     private fun bkDir(): File = File(filesDir, "backups").apply { if (!exists()) mkdirs() }
     private fun sha256(b: ByteArray): String =
@@ -301,6 +317,89 @@ class MainActivity : Activity() {
     inner class Bridge {
 
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
+        // ===== v128: جلسة استماع مستمرة على SpeechRecognizer (حلقة إعادة تشغيل) =====
+        private var srActive = false
+        private var srTextBuf = ""
+        private var srLastAt = 0L
+        private var srStartAt = 0L
+        private var srFatal = false
+
+        @JavascriptInterface
+        fun srStart(): String {
+            if (!hasMic()) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC); return "perm" }
+            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this@MainActivity)) return "norec"
+            srActive = true; srTextBuf = ""; srFatal = false
+            srLastAt = System.currentTimeMillis(); srStartAt = srLastAt
+            runOnUiThread { srListenOnce() ; srWatchdog() }
+            return "ok"
+        }
+
+        @JavascriptInterface
+        fun srFinish() { runOnUiThread { finishSr("") } }
+
+        @JavascriptInterface
+        fun srCancel() { runOnUiThread { srActive = false; try { sr?.cancel(); sr?.destroy(); sr = null } catch (e: Exception) { } } }
+
+        private fun js(code: String) { webView.post { webView.evaluateJavascript(code, null) } }
+
+        private fun srWatchdog() {
+            ui.postDelayed({
+                if (!srActive) return@postDelayed
+                val now = System.currentTimeMillis()
+                if (now - srLastAt >= 2500 || now - srStartAt >= 60000) { finishSr("") } else srWatchdog()
+            }, 400)
+        }
+
+        private fun finishSr(why: String) {
+            if (!srActive) return
+            srActive = false
+            try { sr?.stopListening() } catch (e: Exception) { }
+            val txt = srTextBuf.trim()
+            js("window.srDone&&window.srDone(" + org.json.JSONObject.quote(txt) + "," + org.json.JSONObject.quote(why) + ")")
+        }
+
+        private fun srListenOnce() {
+            try {
+                if (sr == null) sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
+                sr?.setRecognitionListener(object : android.speech.RecognitionListener {
+                    override fun onReadyForSpeech(params: android.os.Bundle?) { js("window.srEvent&&window.srEvent('ready')") }
+                    override fun onBeginningOfSpeech() { js("window.srEvent&&window.srEvent('speech')") }
+                    override fun onRmsChanged(rmsdB: Float) { }
+                    override fun onBufferReceived(buffer: ByteArray?) { }
+                    override fun onEndOfSpeech() { }
+                    override fun onPartialResults(partialResults: android.os.Bundle?) { }
+                    override fun onEvent(eventType: Int, params: android.os.Bundle?) { }
+                    override fun onResults(results: android.os.Bundle?) {
+                        if (!srActive) return
+                        val list = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                        val first = list?.firstOrNull()?.trim() ?: ""
+                        if (first.isNotEmpty()) { srTextBuf = (srTextBuf + " " + first).trim(); srLastAt = System.currentTimeMillis() }
+                        js("window.srPartial&&window.srPartial(" + org.json.JSONObject.quote(srTextBuf) + ")")
+                        if (srActive) { runOnUiThread { srListenOnce() } }
+                    }
+                    override fun onError(error: Int) {
+                        if (!srActive) return
+                        // 1/9 = إذن، 11 = مفيش محرك → وقف وبلّغ
+                        if (error == 1 || error == 9 || error == 11) { srFatal = true; srActive = false; js("window.srError&&window.srError(" + error + ")"); return }
+                        // 6/7 = سكوت، 12/13 = شبكة/محرك: نعيد المحاولة لو لسه في وقت
+                        val now = System.currentTimeMillis()
+                        if (now - srLastAt >= 2500 || now - srStartAt >= 60000) { finishSr("") } else { runOnUiThread { srListenOnce() } }
+                    }
+                })
+                val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
+                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-EG")
+                    putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200)
+                }
+                sr?.startListening(i)
+            } catch (e: Exception) { srActive = false; js("window.srError&&window.srError(-1)") }
+        }
+
         @JavascriptInterface
         fun driveAuth(): String = drive.startAuth()
 
@@ -647,6 +746,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        const val REQ_MIC = 4712
         const val APP_DOMAIN = "appassets.androidplatform.net"
         const val ASSET_VERSION = 70
         const val JS_BRIDGE = "Android"

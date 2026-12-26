@@ -3211,6 +3211,60 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         document.getElementById('sheet').innerHTML='';tab='home';cur=0;render();
       }
     });
+    await step('v128-voice-sections',async function(){
+      // v128: مايك لكل قسم — فهم حسب القسم، تطبيع أرقام مصري، تأكيد قبل التسجيل
+      var k=dkey(Date.now()),snap=JSON.parse(JSON.stringify(S.cust)),snapDay=dayGet(k).items.slice();
+      try{
+        // (أ) أمر واضح في ملف عميل: «محمد خد ٣»
+        var c=S.cust.filter(function(x){return x.n==='عميل رقم 1'})[0];
+        var beforeE=(c.e||[]).length,beforeCb=cb(c);
+        SR.sec='cust:'+c.id;SR.on=true;window.srDone('محمد خد ٣','');
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('تأكيد الأمر')<0)throw new Error('مفيش ورقة تأكيد بعد النص');
+        if(sh.indexOf('سحب')<0)throw new Error('نوع الحركة مش سحب: '+sh.slice(0,60));
+        if(sh.indexOf('٣')>-1&&sh.indexOf('3')<0)throw new Error('الرقم العربي مش اتطبع');
+        if((c.e||[]).length!==beforeE)throw new Error('اتسجل قبل التأكيد!');
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if((c.e||[]).length!==beforeE+1)throw new Error('مفيش حركة اتسجلت بعد التأكيد');
+        if(r2(beforeCb-cb(c))!==3)throw new Error('المبلغ مش 3: فرق '+(beforeCb-cb(c)));
+        // (ب) رقم بالحروف: «مية وخمسين» = 150
+        var c2=S.cust.filter(function(x){return x.n==='عميل رقم 2'})[0];
+        var b2=cb(c2);SR.sec='cust:'+c2.id;window.srDone('مية وخمسين','');
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(b2-cb(c2))!==150)throw new Error('مية وخمسين مش 150: '+(b2-cb(c2)));
+        // (ج) عشرة آلاف
+        var c3=S.cust.filter(function(x){return x.n==='عميل رقم 3'})[0];
+        var b3=cb(c3);SR.sec='cust:'+c3.id;window.srDone('طلعت له عشرة آلاف','');
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(cb(c3)-b3)!==10000)throw new Error('عشرة آلاف مش 10000: '+(cb(c3)-b3));
+        // (د) يومي: أمر بلا اسم → سطر ربح بالمبلغ بس
+        var d0=daySum(k);SR.sec='day';window.srDone('٨٠','');
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(daySum(k)-d0)!==80)throw new Error('سطر اليوم مش 80: '+(daySum(k)-d0));
+        // (هـ) يومي باسم قريب: «مصطفا ٢٥»
+        var d1=daySum(k);SR.sec='day';window.srDone('مصطفا ٢٥','');
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        if(r2(daySum(k)-d1)!==25)throw new Error('سطر مصطفا مش 25');
+        // (و) اسم عميل قريب مش مطابق → اقتراحات
+        SR.sec='cust';window.srDone('عميل رقم ١ خد ٧','');
+        var sh2=document.getElementById('sheet').textContent||'';
+        if(sh2.indexOf('تأكيد الأمر')<0)throw new Error('مفيش تأكيد لأمر العملاء');
+        var pick=document.querySelector("[data-a=srpick]");
+        if(pick)pick.click();
+        var b4=c?cb(S.cust.filter(function(x){return x.id==c.id})[0]):0;
+        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
+        // (ز) مفيش نتايج
+        document.getElementById('sheet').innerHTML='';
+        SR.sec='day';window.srDone('','');
+        if(document.getElementById('sheet').innerHTML.trim())throw new Error('نص فاضي فتح ورقة تأكيد');
+        // (ح) خطأ إذن → رسالة عربي مش كراش
+        window.srError(9);
+        if(document.getElementById('srbar'))throw new Error('شريط الاستماع فضل مفتوح بعد الخطأ');
+      } finally {
+        S.cust=snap;dayGet(k).items=snapDay;daySync(k);save();
+        document.getElementById('sheet').innerHTML='';srBarHide();SR.on=false;tab='home';cur=0;render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
