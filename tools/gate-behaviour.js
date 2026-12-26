@@ -3829,6 +3829,102 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           if(!l2||l2.arch)throw new Error('الاسترجاع من الأرشيف مش شغال');}
       } finally { S.lines=snap;document.getElementById('sheet').innerHTML='';lineArch=false;lmOpen=false;lmKey='';rp.t='custs';tab='lines';cur=0;save();render(); }
     });
+    /* ===== v140: قاعدة «أي تعديل بيشغّل اختبار كل الأقسام» — بنلمس كل زرار في كل قسم ===== */
+    function sweepReset(){
+      try{pad=null}catch(e){}
+      try{var ok=document.getElementById('okcard');if(ok){ok.style.display='none';ok.innerHTML=''}}catch(e){}
+      try{var sb=document.getElementById('sheet');if(sb)sb.innerHTML=''}catch(e){}
+      try{curE=0;selMode=false}catch(e){}
+      var ph=document.getElementById('padhost');
+      if(ph){ph.innerHTML='';ph.style.display='none'}
+      document.getElementById('sheet').innerHTML='';
+    }
+    async function screenSweep(label, setup, opts){
+      opts = opts || {};
+      sweepReset();setup();
+      var acts = [],seenAll = {};
+      document.querySelectorAll('#app [data-a], #fab [data-a], #nav [data-a]').forEach(function(b){ if(b.dataset.a) acts.push(b.dataset.a) });
+      document.querySelectorAll('#app [data-a], #fab [data-a], #nav [data-a]').forEach(function(b){ if(b.dataset.a) seenAll[b.dataset.a]=1 });
+      var uniq = [];
+      acts.forEach(function(a){ if(uniq.indexOf(a)<0) uniq.push(a) });
+      var bad = [];
+      for (var i=0;i<uniq.length;i++){
+        var a = uniq[i];
+        var snap = JSON.stringify(S);
+        try{
+          sweepReset();setup();
+          var el = null;
+          var list = document.querySelectorAll('#app [data-a]');
+          for (var j=0;j<list.length;j++){ if(list[j].dataset.a===a){ el=list[j]; break } }
+          if(!el) continue;
+          el.click();
+          await new Promise(function(r){setTimeout(r,25)});
+          document.querySelectorAll('#app [data-a], #fab [data-a], #nav [data-a]').forEach(function(b){ if(b.dataset.a) seenAll[b.dataset.a]=1 });
+          var sh = document.getElementById('sheet');
+          if(sh && sh.innerHTML.trim()){ sh.innerHTML=''; }
+          if(document.getElementById('errbar')) bad.push(a+': شريط خطأ');
+          var body = (document.getElementById('app')||{}).textContent||'';
+          if(body.indexOf('undefined')>-1||body.indexOf('NaN')>-1) bad.push(a+': undefined/NaN على الشاشة');
+        }catch(e){ bad.push(a+': '+((e&&e.message)||e)) }
+        finally{
+          try{ S = JSON.parse(snap) }catch(e){}
+          sweepReset();setup();
+        }
+      }
+      if(!uniq.length) throw new Error(label+': مفيش أي زرار اتلقط — الشاشة مش بتترسم');
+      if(bad.length) throw new Error(label+': '+bad.slice(0,4).join(' | '));
+      return {n:uniq.length,seen:Object.keys(seenAll)};
+    }
+    await step('v140-every-button-every-section',async function(){
+      // v140: كل قسم — كل زرار بيتدوس عليه مرة، ومايتكسرش حاجة
+      var bakS=JSON.stringify(S);
+      var counts={};
+      try{
+        var today=dkey(Date.now());
+        S.days=S.days||{};dayGet(today).items=[{id:991001,n:'سطر',a:10,t:Date.now()}];
+        S.lines=S.lines||[];if(!S.lines.length)S.lines=[{id:9911,nm:'خط أ',n:'01011110011',b:100,mi:0,mk:mkey(),lim:200000,e:[]}];
+        S.cust=S.cust||[];if(!S.cust.length)S.cust=[{id:9912,n:'عميل أ',p:'01000000000',e:[]}];
+        S.exp=S.exp||[];if(!S.exp.length)S.exp=[{id:9913,n:'مصروف أ',a:10,cat:'حر',t:Date.now()}];
+        save();
+        counts['الرئيسية']=await screenSweep('الرئيسية',function(){lmOpen=false;lmKey='';tab='home';cur=0;view='act';pSub='';pStat=null;dayInline=false;render()});
+        counts['يومي']=await screenSweep('يومي',function(){lmOpen=false;tab='profit';cur='P';view='act';pSub='';pStat=null;dayInline=true;dayK=dkey(Date.now());render()});
+        counts['ربح اليوم']=await screenSweep('ربح اليوم',function(){lmOpen=false;tab='profit';cur='P';view='act';pSub='day';pStat=dkey(Date.now());dayInline=false;render()});
+        counts['الأرباح']=await screenSweep('الأرباح',function(){lmOpen=false;tab='profit';cur='P';view='act';pSub='';pStat=null;dayInline=false;render()});
+        counts['الخطوط']=await screenSweep('الخطوط',function(){lmOpen=false;tab='lines';cur=0;view='act';lineArch=false;render()});
+        counts['أرشيف الخطوط']=await screenSweep('أرشيف الخطوط',function(){lmOpen=false;tab='lines';cur=0;lineArch=true;render()});
+        counts['أرشيف الشهور']=await screenSweep('أرشيف الشهور',function(){lmOpen=true;lmKey='';tab='lines';cur=0;render()});
+        counts['العملاء']=await screenSweep('العملاء',function(){lmOpen=false;tab='cust';cur=0;render()});
+        counts['ملف العميل']=await screenSweep('ملف العميل',function(){lmOpen=false;tab='cust';cur=(S.cust[0]||{}).id;view='act';render()});
+        counts['المصروفات']=await screenSweep('المصروفات',function(){lmOpen=false;tab='exp';cur=0;render()});
+        counts['التقارير']=await screenSweep('التقارير',function(){lmOpen=false;tab='rep';rp.t='custs';render()});
+        counts['المزيد']=await screenSweep('المزيد',function(){lmOpen=false;tab='profit';cur='P';view='act';pSub='more';render()});
+        // الإعدادات (زرارها برّه #app)
+        var sSnap=JSON.stringify(S);
+        document.getElementById('cap').click();
+        var capTxt=(document.getElementById('sheet').textContent||'');
+        if(capTxt.indexOf('إعدادات المحل')<0)throw new Error('الإعدادات مش بتفتح');
+        document.getElementById('sheet').innerHTML='';
+        S=JSON.parse(sSnap);
+        // كل قسم لازم يكون فيه الأزرار الأساسية بتاعته (حماية من قسم مش بيترسم)
+        function hasActs(label,need){
+          var got=((counts[label]||{}).seen)||[];
+          need.forEach(function(a){ if(got.indexOf(a)<0) throw new Error('قسم '+label+': زرار '+a+' مش موجود — اللي اتشاف: '+got.slice(0,25).join(',')) });
+        }
+        lmOpen=false;tab='home';cur=0;view='act';pSub='';pStat=null;dayInline=false;render();hasActs('الرئيسية',['op','exp','topup']);
+        tab='lines';cur=0;lineArch=false;render();hasActs('الخطوط',['lineimp','linearch','linemonths','lineshare','lineedit','linedel']);
+        lineArch=true;render();hasActs('أرشيف الخطوط',['lineshare','linemenu']);
+        lmOpen=true;lmKey='';render();hasActs('أرشيف الشهور',['lmopen']);
+        lmOpen=false;tab='cust';cur=0;render();hasActs('العملاء',['cust']);
+        tab='exp';cur=0;render();hasActs('المصروفات',['exp']);
+        tab='profit';cur='P';view='act';pSub='';dayInline=false;render();hasActs('الأرباح',['dayopen']);
+        // لازم كل قسم يكون فيه أزرار اتلمست
+        Object.keys(counts).forEach(function(k){ if(!(counts[k]&&counts[k].n>0)) throw new Error('قسم '+k+' من غير أي زرار'); });
+        window.__sweepCounts=counts;
+      } finally {
+        S=JSON.parse(bakS);document.getElementById('sheet').innerHTML='';
+        lmOpen=false;lmKey='';lineArch=false;pSub='';tab='home';cur=0;save();render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
