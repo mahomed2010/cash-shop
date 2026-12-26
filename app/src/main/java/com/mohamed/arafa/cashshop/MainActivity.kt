@@ -231,7 +231,7 @@ class MainActivity : Activity() {
     private fun stateFile(): File = File(filesDir, STATE_FILE)
 
     /* ===== v111: النسخ الاحتياطي المحلي التلقائي ===== */
-    private val BK_KEEP = 10
+    private val BK_KEEP = 20
     private val BK_EVERY_MS = 15L * 60L * 1000L
     private var bkLastTry = 0L
     private fun bkPrefs() = getSharedPreferences("cashshop", MODE_PRIVATE)
@@ -263,6 +263,12 @@ class MainActivity : Activity() {
             p.edit().putLong("bk_last_ok", System.currentTimeMillis())
                 .putString("bk_last_file", f.name).putLong("bk_last_size", f.length())
                 .remove("bk_last_err").apply()
+            // v122: رفع تلقائي للنسخة الجديدة على درايف — محاولة واحدة، والنسخة المحلية هي الأساس دايماً
+            try {
+                if (drive.isConnected()) {
+                    Thread { drive.uploadAuto(f.name, bytes) }.start()
+                }
+            } catch (e: Exception) { }
             null
         } catch (e: Exception) {
             p.edit().putLong("bk_last_fail", System.currentTimeMillis())

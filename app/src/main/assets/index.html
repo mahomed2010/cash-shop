@@ -1512,16 +1512,16 @@ function driveUploadNow(){try{if(!(window.Android&&window.Android.driveUpload)){
 function driveWatch(){if(drivePoll)clearInterval(drivePoll);drivePoll=setInterval(function(){var d=driveStat();if(d.state=='browser'||d.state=='code'||d.state=='token'||d.state=='uploading'){if(pSub==='backup')render()}else{clearInterval(drivePoll);drivePoll=0;if(pSub==='backup')render()}},1500)}
 function driveCard(){
  var d=driveStat();
- var label={idle:'مش متصل',browser:'مستني الموافقة في المتصفح',code:'رجعت من جوجل',token:'بنجيب التوكن',connected:'متصل',uploading:'بيرفع دلوقتي',done:'آخر رفع نجح',error:'مشكلة'}[d.state]||'مش متصل';
+ var label={idle:'مش متصل',browser:'مستني الموافقة في المتصفح',code:'رجعت من جوجل',token:'بنجيب التوكن',connected:'متصل',uploading:'بيرفع دلوقتي',done:'آخر رفع نجح',error:'مشكلة',relink:'محتاج تعيد الربط'}[d.state]||'مش متصل';
  var ok=(d.state=='connected'||d.state=='done');
  var lastTxt=d.last?(esc(d.last)+(d.last_at?' · '+dt(d.last_at):'')):'لسه مرفعتش ولا نسخة';
  return "<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>جوجل درايف</b><span class='tag' style='"+(ok?'color:#1d6fe0':'')+"'>"+label+"</span></div>"
   +"<div class='row' style='padding:10px 0;border-bottom:1px solid var(--line)'><div><b style='font-size:15px'>آخر نسخة مرفوعة</b><div class='sub'>مجلد CityCash Backups</div></div><b style='font-size:14px;text-align:left;max-width:55%'>"+lastTxt+"</b></div>"
   +(d.err?"<div class='sub' style='margin-top:8px;color:var(--bad)'>"+esc(d.err)+"</div>":"")
   +(d.state=='browser'?"<div class='sub' style='margin-top:8px'>لو المتصفح عرض صفحة خطأ، يبقى جوجل ما رجعتش للتطبيق — صوّر الصفحة وابعتها. السطر اللي تحت بيقول الطلب اللي اتبعت بالحرف.</div>":"")
-  +"<div class='sub' style='margin-top:6px;direction:ltr;text-align:left;font-size:10px;opacity:.75;word-break:break-all'>redirect_uri: "+esc(d.redirect||'')+"</div>"
+  +((d.state=='error'||d.state=='browser')?"<div class='sub' style='margin-top:6px;direction:ltr;text-align:left;font-size:10px;opacity:.75;word-break:break-all'>redirect_uri: "+esc(d.redirect||'')+"</div>":"")
   +(d.detail?"<div class='sub' style='margin-top:2px;direction:ltr;text-align:left;font-size:10px;opacity:.75;word-break:break-all'>"+esc(d.detail)+"</div>":"")
-  +(ok?"<div class='sub' style='margin-top:6px'>الحساب: Mahomed2010@gmail.com · صلاحية drive.file بس</div>":"<div class='sub' style='margin-top:6px'>دوس «اربط جوجل درايف» وكمّل الدخول في المتصفح، وارجع للتطبيق لوحده. الصلاحية drive.file بس.</div>")
+  +(ok?"<div class='sub' style='margin-top:6px'>بيترفع لوحده كل ربع ساعة مع النسخة المحلية · آخر "+(d.keep||20)+" نسخ على الدرايف · صلاحية drive.file بس</div>":"<div class='sub' style='margin-top:6px'>دوس «اربط جوجل درايف» وكمّل الدخول في المتصفح، وارجع للتطبيق لوحده. الصلاحية drive.file بس.</div>")
   +"</div>"
   +"<div class='acts'>"+(ok?"<button data-a='drvnow'>ارفع دلوقتي</button><button class='ghost' data-a='drvconnect'>إعادة الربط</button>":"<button data-a='drvconnect'>اربط جوجل درايف</button><button class='ghost' data-a='drvcopy'>نسخ تفاصيل الطلب</button>")+"</div>"}
 function pBackupView(){
