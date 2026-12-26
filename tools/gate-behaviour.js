@@ -3211,60 +3211,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         document.getElementById('sheet').innerHTML='';tab='home';cur=0;render();
       }
     });
-    await step('v128-voice-sections',async function(){
-      // v128: مايك لكل قسم — فهم حسب القسم، تطبيع أرقام مصري، تأكيد قبل التسجيل
-      var k=dkey(Date.now()),snap=JSON.parse(JSON.stringify(S.cust)),snapDay=dayGet(k).items.slice();
-      try{
-        // (أ) أمر واضح في ملف عميل: «محمد خد ٣»
-        var c=S.cust.filter(function(x){return x.n==='عميل رقم 1'})[0];
-        var beforeE=(c.e||[]).length,beforeCb=cb(c);
-        SR.sec='cust:'+c.id;SR.on=true;window.srDone('محمد خد ٣','');
-        var sh=document.getElementById('sheet').textContent||'';
-        if(sh.indexOf('تأكيد الأمر')<0)throw new Error('مفيش ورقة تأكيد بعد النص');
-        if(sh.indexOf('سحب')<0)throw new Error('نوع الحركة مش سحب: '+sh.slice(0,60));
-        if(sh.indexOf('٣')>-1&&sh.indexOf('3')<0)throw new Error('الرقم العربي مش اتطبع');
-        if((c.e||[]).length!==beforeE)throw new Error('اتسجل قبل التأكيد!');
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if((c.e||[]).length!==beforeE+1)throw new Error('مفيش حركة اتسجلت بعد التأكيد');
-        if(r2(beforeCb-cb(c))!==3)throw new Error('المبلغ مش 3: فرق '+(beforeCb-cb(c)));
-        // (ب) رقم بالحروف: «مية وخمسين» = 150
-        var c2=S.cust.filter(function(x){return x.n==='عميل رقم 2'})[0];
-        var b2=cb(c2);SR.sec='cust:'+c2.id;window.srDone('خد مية وخمسين','');
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if(r2(b2-cb(c2))!==150)throw new Error('مية وخمسين مش 150: '+(b2-cb(c2)));
-        // (ج) عشرة آلاف
-        var c3=S.cust.filter(function(x){return x.n==='عميل رقم 3'})[0];
-        var b3=cb(c3);SR.sec='cust:'+c3.id;window.srDone('طلعت له عشرة آلاف','');
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if(r2(cb(c3)-b3)!==10000)throw new Error('عشرة آلاف مش 10000: '+(cb(c3)-b3));
-        // (د) يومي: أمر بلا اسم → سطر ربح بالمبلغ بس
-        var d0=daySum(k);SR.sec='day';window.srDone('٨٠','');
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if(r2(daySum(k)-d0)!==80)throw new Error('سطر اليوم مش 80: '+(daySum(k)-d0));
-        // (هـ) يومي باسم قريب: «مصطفا ٢٥»
-        var d1=daySum(k);SR.sec='day';window.srDone('مصطفا ٢٥','');
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if(r2(daySum(k)-d1)!==25)throw new Error('سطر مصطفا مش 25');
-        // (و) اسم عميل قريب مش مطابق → اقتراحات
-        SR.sec='cust';window.srDone('عميل رقم ١ خد ٧','');
-        var sh2=document.getElementById('sheet').textContent||'';
-        if(sh2.indexOf('تأكيد الأمر')<0)throw new Error('مفيش تأكيد لأمر العملاء');
-        var pick=document.querySelector("[data-a=srpick]");
-        if(pick)pick.click();
-        var b4=c?cb(S.cust.filter(function(x){return x.id==c.id})[0]):0;
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        // (ز) مفيش نتايج
-        document.getElementById('sheet').innerHTML='';
-        SR.sec='day';window.srDone('','');
-        if(document.getElementById('sheet').innerHTML.trim())throw new Error('نص فاضي فتح ورقة تأكيد');
-        // (ح) خطأ إذن → رسالة عربي مش كراش
-        window.srError(9);
-        if(document.getElementById('srbar'))throw new Error('شريط الاستماع فضل مفتوح بعد الخطأ');
-      } finally {
-        S.cust=snap;dayGet(k).items=snapDay;daySync(k);save();
-        document.getElementById('sheet').innerHTML='';srBarHide();SR.on=false;tab='home';cur=0;render();
-      }
-    });
     await step('v129-line-last-activity',async function(){
       // v129: «آخر حركة» لكل خط — من آخر عملية حقيقية، حتى لو الخط اتصفّر أو دخل الأرشيف
       var snapOps=JSON.parse(JSON.stringify(S.ops||[])),snapLines=JSON.parse(JSON.stringify(S.lines));
@@ -3310,7 +3256,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         op.click();
         var t=document.getElementById('app').textContent||'';
         if(t.indexOf('ربح اليوم')<0)throw new Error('شاشة ربح اليوم مش ظاهرة');
-        if(!document.querySelector("[data-a=mic][data-v=day]"))throw new Error('مفيش مايك صوت في شاشة ربح اليوم');
         var rows=document.querySelectorAll("[data-a=dayrow]");
         if(!rows.length)throw new Error('سطور ربح اليوم مش قابلة للضغط');
         var rid=+rows[0].dataset.id,before=daySum(k),item=dayGet(k).items.filter(function(x){return x.id==rid})[0];
@@ -3326,65 +3271,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         document.getElementById('sheet').innerHTML='';
         dayGet(k).items=snap;daySync(k);save();
         tab='profit';cur='P';view='act';pSub='';render();
-      }
-    });
-    await step('v131-recorder-flow',async function(){
-      // v131: تسجيل native — بايتات صفر = رسالة واضحة، بايتات > 0 = تحويل لنص وتأكيد
-      var bak=window.Android;
-      try{
-        var calls=[];
-        window.Android={
-          recStart:function(){calls.push('start');return 'ok'},
-          recLevel:function(){return 9000},
-          recStop:function(){calls.push('stop');return JSON.stringify({ok:true,bytes:24576,ms:2600})},
-          recCancel:function(){calls.push('cancel')},
-          recTranscribe:function(){calls.push('transcribe');return '1'},
-          groqStatus:function(){return JSON.stringify({state:'done',text:'محمد خد ٣',mask:'••••abcd'})},
-          voiceSupport:function(){return JSON.stringify({mic:'ok',rec:'ok',key:'••••abcd',state:'idle',lastBytes:24576,lastMs:2600,lastOkAt:Date.now(),lastErr:'',lastCode:0,lastMsg:'',lastErrAt:0})}
-        };
-        SR.sec='cust';srBegin('cust');
-        var bar=document.getElementById('srbar');
-        if(!bar)throw new Error('مفيش شريط تسجيل بعد بدء التسجيل');
-        if(bar.textContent.indexOf('بيتسجل')<0)throw new Error('الشريط مش بيقول بيتسجل: '+bar.textContent);
-        if(!document.getElementById('srlvl'))throw new Error('مفيش مؤشر مستوى الصوت');
-        if(calls.indexOf('start')<0)throw new Error('التسجيل ما بدأش في أندرويد');
-        srEnd();
-        await new Promise(function(r){setTimeout(r,800)});
-        var sh=document.getElementById('sheet').textContent||'';
-        if(calls.indexOf('transcribe')<0)throw new Error('التسجيل ما اتبعتش للتحويل');
-        if(sh.indexOf('تأكيد الأمر')<0)throw new Error('مفيش ورقة تأكيد بعد التحويل: '+sh.slice(0,60));
-        if(document.getElementById('srbar'))throw new Error('شريط التسجيل فضل مفتوح');
-        document.getElementById('sheet').innerHTML='';
-        window.Android.recStop=function(){return JSON.stringify({ok:false,bytes:0,ms:900,err:'التسجيل طلع فاضي (0 بايت) — المايك مش بيسجل'})};
-        SR.sec='day';srBegin('day');srEnd();
-        var tt=document.getElementById('toast');
-        if(!tt||tt.textContent.indexOf('0 بايت')<0)throw new Error('رسالة التسجيل الفاضي مش واضحة: '+(tt?tt.textContent:''));
-        if(document.getElementById('srbar'))throw new Error('الشريط فضل مفتوح بعد التسجيل الفاضي');
-        window.Android.recStop=function(){return JSON.stringify({ok:true,bytes:9000,ms:1500})};
-        window.Android.groqStatus=function(){return JSON.stringify({state:'error',err:'المفتاح غلط أو اتلغى (401) — راجع مفتاح Groq',mask:'••••abcd'})};
-        srBegin('day');srEnd();
-        await new Promise(function(r){setTimeout(r,700)});
-        var tt2=document.getElementById('toast');
-        if(!tt2||tt2.textContent.indexOf('401')<0)throw new Error('خطأ التحويل مش بكوده: '+(tt2?tt2.textContent:''));
-        window.Android.groqStatus=function(){return JSON.stringify({state:'idle',text:'',mask:'••••abcd'})};
-        window.Android.voiceSupport=function(){return JSON.stringify({mic:'ok',rec:'ok',key:'••••abcd',state:'error',lastBytes:24576,lastMs:2600,lastOkAt:Date.now(),lastErr:'UNAUTHORIZED',lastCode:401,lastMsg:'المفتاح غلط',lastErrAt:Date.now()})};
-        click('#cap');
-        var st=document.getElementById('sheet').textContent||'';
-        if(st.indexOf('التسجيل: جاهز')<0)throw new Error('مفيش سطر حالة التسجيل في الإعدادات');
-        if(st.indexOf('24,576 بايت')<0)throw new Error('عدد بايتات آخر تسجيل مش ظاهر: '+st.slice(0,120));
-        if(st.indexOf('UNAUTHORIZED')<0||st.indexOf('401')<0)throw new Error('آخر خطأ صوت مش بكوده في الإعدادات');
-        if(!document.querySelector("[data-a=vtest]"))throw new Error('مفيش زرار اختبار المايك');
-        if(!document.querySelector("[data-a=vkey]"))throw new Error('مفيش زرار مفتاح Groq');
-        VT.st={ok:true,bytes:24576,ms:2600};VT.text='محمد خد ٣';VT.err='';
-        voiceTestReport();
-        var rep=document.getElementById('sheet').textContent||'';
-        if(rep.indexOf('اختبار المايك')<0)throw new Error('مفيش ورقة تقرير الاختبار');
-        if(rep.indexOf('24,576')<0)throw new Error('التقرير مش بيقول البايتات');
-        if(rep.indexOf('محمد خد ٣')<0)throw new Error('التقرير مش بيقول النص اللي رجع');
-      } finally {
-        window.Android=bak;document.getElementById('sheet').innerHTML='';srBarHide();
-        SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0};clearTimeout(SR.poll);
-        VT={on:false,left:0,timer:0,st:null,text:'',err:''};tab='home';cur=0;render();
       }
     });
     await step('v131-dayrow-crossday',async function(){
@@ -3586,128 +3472,135 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         S.lines=snap;S.delLines=snapDel;document.getElementById('sheet').innerHTML='';tab='lines';cur=0;save();render();
       }
     });
-    await step('v132-name-match',async function(){
-      // v132: مطابقة الأسماء بعد التطبيع العربي — همزة/ألف، ة/ه، ى/ي، تشكيل، تطويل، مسافات، و«ال»
+    await step('v134-line-share',async function(){
+      // v134: شير شيت بنص الاسم والرقم بس — من الكارت ومن ملف الخط
+      var bak=window.Android,snap=JSON.parse(JSON.stringify(S.lines||[]));
+      try{
+        var sent=[];
+        window.Android={shareText:function(t){sent.push(t)}};
+        S.lines=[
+          {id:9401,nm:'هدى عثمان',n:'01061167445',b:120,mi:0,mk:mkey(),lim:200000,e:[]},
+          {id:9402,nm:'',n:'01111112222',b:0,mi:0,mk:mkey(),lim:200000,e:[]}
+        ];
+        tab='lines';cur=0;lineArch=false;render();
+        var b=[].slice.call(document.querySelectorAll("[data-a=lineshare]")).filter(function(x){return x.dataset.id=='9401'})[0];
+        if(!b)throw new Error('مفيش زرار مشاركة على كارت الخط');
+        b.click();
+        if(!sent.length)throw new Error('الشير مااتفتحش');
+        var want='هدى عثمان رقم - 1\\n01061167445';
+        if(sent[0]!==want)throw new Error('نص المشاركة غلط: '+JSON.stringify(sent[0]));
+        // خط من غير اسم → الرقم بس في السطر الأول
+        sent=[];
+        var b2=[].slice.call(document.querySelectorAll("[data-a=lineshare]")).filter(function(x){return x.dataset.id=='9402'})[0];
+        b2.click();
+        if(sent[0]!==('01111112222 رقم - 2\\n01111112222'))throw new Error('نص مشاركة الخط من غير اسم: '+JSON.stringify(sent[0]));
+        // من ملف الخط
+        sent=[];
+        cur='L9401';view='act';render();
+        var b3=document.querySelector("[data-a=lineshare]");
+        if(!b3)throw new Error('مفيش زرار مشاركة في ملف الخط');
+        b3.click();
+        if(sent[0]!==want)throw new Error('نص المشاركة من ملف الخط غلط: '+JSON.stringify(sent[0]));
+      } finally {
+        window.Android=bak;S.lines=snap;cur=0;tab='lines';save();render();
+      }
+    });
+    await step('v134-line-months',async function(){
+      // v134: أرشيف شهري للخطوط — يتعمل مرة واحدة عند تغيير الشهر، ويفضل بعد التصفير والحذف
+      var snap=JSON.parse(JSON.stringify(S.lines||[])),snapM=JSON.parse(JSON.stringify(S.lineMonths||{})),snapOps=JSON.parse(JSON.stringify(S.ops||[]));
+      try{
+        var now=new Date(),curK=mkeyOf(now.getTime()),prevK=mkPrev(curK);
+        var p=new Date(now.getFullYear(),now.getMonth()-1,15,12,0,0).getTime();
+        S.lineMonths={};
+        S.lines=[
+          {id:9501,nm:'هدى عثمان',n:'01061167445',b:200,mi:1000,mk:prevK,lim:50000,
+           e:[{id:1,k:'took',a:1000,d:'دخول',t:p},{id:2,k:'gave',a:300,d:'خروج',t:p}]},
+          {id:9502,nm:'مصطفي',n:'01099998888',b:0,mi:0,mk:curK,lim:200000,e:[]}
+        ];
+        S.ops=[{k:'recv',a:500,fee:0,l:9502,ln:'01099998888',c:0,t:p},{k:'send',a:200,fee:0,l:9502,ln:'01099998888',c:0,t:p}];
+        save();
+        var added=lineMonthsEnsure(now.getTime());
+        if(!S.lineMonths[prevK])throw new Error('مفيش أرشيف للشهر اللي فات ('+prevK+')');
+        var rows=S.lineMonths[prevK].lines;
+        if(rows.length!==2)throw new Error('عدد سطور الأرشيف '+rows.length+' مش 2');
+        var a=rows.filter(function(r){return r.id==9501})[0],b=rows.filter(function(r){return r.id==9502})[0];
+        if(!a||!b)throw new Error('الخطين مش في الأرشيف');
+        if(a.inc!==1000||a.out!==300)throw new Error('أرقام الخط الأول: داخل '+a.inc+' خارج '+a.out);
+        if(a.tot!==1300)throw new Error('إجمالي الخط الأول '+a.tot);
+        if(a.lim!==50000||a.rem!==49000)throw new Error('حد/باقي الخط الأول: '+a.lim+' / '+a.rem);
+        if(b.inc!==500||b.out!==200)throw new Error('أرقام الخط التاني: داخل '+b.inc+' خارج '+b.out);
+        // مايتكررش
+        var at1=S.lineMonths[prevK].at;
+        lineMonthsEnsure(now.getTime());
+        if(S.lineMonths[prevK].at!==at1)throw new Error('الأرشيف اتعاد تاني لنفس الشهر');
+        // يفضل بعد التصفير
+        S.lines[0].b=0;S.lines[0].mi=0;S.lines[0].mk=curK;save();
+        if(!S.lineMonths[prevK].lines.filter(function(r){return r.id==9501}).length)throw new Error('الأرشيف ضاع بعد تصفير الخط');
+        // يفضل بعد الحذف
+        S.delLines=S.delLines||[];S.delLines.push(S.lines[0]);S.lines.splice(0,1);save();
+        if(!S.lineMonths[prevK].lines.filter(function(r){return r.id==9501}).length)throw new Error('الأرشيف ضاع بعد حذف الخط');
+        // الشاشة: قايمة الشهور + إجمالي الشهر
+        lmOpen=true;lmKey='';tab='lines';cur=0;render();
+        var t1=document.getElementById('app').textContent||'';
+        if(t1.indexOf('أرشيف الشهور')<0)throw new Error('شاشة أرشيف الشهور مش ظاهرة');
+        if(t1.indexOf(mkLabel(prevK))<0)throw new Error('الشهر مش في القايمة: '+t1.slice(0,80));
+        lmKey=prevK;render();
+        var t2=document.getElementById('app').textContent||'';
+        if(t2.indexOf('إجمالي الشهر')<0)throw new Error('مفيش إجمالي الشهر');
+        if(t2.indexOf('1,500')<0)throw new Error('إجمالي الداخل مش 1500: '+t2.slice(0,140));
+        if(t2.indexOf('500')<0)throw new Error('إجمالي الخارج مش ظاهر');
+        if(t2.indexOf('هدى عثمان')<0)throw new Error('الخط المحذوف مش ظاهر في الأرشيف');
+        // يتعمل في النسخة الاحتياطية
+        if(JSON.stringify(S).indexOf('lineMonths')<0)throw new Error('الأرشيف مش داخل في البيانات المحفوظة');
+      } finally {
+        S.lines=snap;S.lineMonths=snapM;S.ops=snapOps;
+        if(S.delLines)S.delLines=(S.delLines||[]).filter(function(l){return l.id!=9501});
+        lmOpen=false;lmKey='';tab='lines';cur=0;save();render();
+      }
+    });
+    await step('v134-search-normalize',async function(){
+      // v134: تطبيع البحث العربي باقي بعد شيل الصوت — أحمد=احمد، مصطفى=مصطفي، عبد الله=عبدالله، «ال»
       var snap=JSON.parse(JSON.stringify(S.cust||[]));
       try{
-        S.cust=[
-          {id:9001,n:'احمد',p:'01000000001',e:[]},
-          {id:9002,n:'مصطفي',p:'01000000002',e:[]},
-          {id:9003,n:'فاطمه',p:'01000000003',e:[]},
-          {id:9004,n:'عبدالله',p:'01000000004',e:[]},
-          {id:9005,n:'محمود',p:'01000000005',e:[]},
-          {id:9006,n:'محمد',p:'01000000006',e:[]}
-        ];
-        var pairs=[['أحمد',9001],['مصطفى',9002],['فاطمة',9003],['عبد الله',9004],['أَحْمَد',9001],['الأحمد',9001],['  أحمد  ',9001],['مُحَمَّد',9006]];
-        pairs.forEach(function(pr){
-          var m=custMatch(pr[0]);
-          if(pr[1]===null){if(m.best)throw new Error('«'+pr[0]+'» اتطابق غلط مع '+m.best.n);return}
-          if(!m.best)throw new Error('«'+pr[0]+'» مش لاقي '+pr[1]);
-          if(m.best.id!==pr[1])throw new Error('«'+pr[0]+'» طابق '+m.best.n+' بدل '+pr[1]);
+        S.cust=[{id:9601,n:'احمد',p:'01000000001',e:[]},{id:9602,n:'مصطفي',p:'01000000002',e:[]},
+                {id:9603,n:'فاطمه',p:'01000000003',e:[]},{id:9604,n:'عبدالله',p:'01000000004',e:[]}];
+        var cases=[['أحمد',9601],['مصطفى',9602],['فاطمة',9603],['عبد الله',9604],['الأحمد',9601],['  أحمد  ',9601]];
+        cases.forEach(function(c){
+          var hit=S.cust.filter(function(x){return cmatch(x,c[0])}).map(function(x){return x.id});
+          if(hit.indexOf(c[1])<0)throw new Error('البحث بـ«'+c[0]+'» مش لاقي '+c[1]+' (لقى '+JSON.stringify(hit)+')');
         });
-        // نفس التطبيع في البحث
-        if(!cmatch(S.cust[0],'أحمد'))throw new Error('البحث بـ«أحمد» مش لاقي «احمد»');
-        if(!cmatch(S.cust[3],'عبد الله'))throw new Error('البحث بـ«عبد الله» مش لاقي «عبدالله»');
-        if(!cmatch(S.cust[1],'مصطفى'))throw new Error('البحث بـ«مصطفى» مش لاقي «مصطفي»');
-        if(!cmatch(S.cust[2],'فاطمة'))throw new Error('البحث بـ«فاطمة» مش لاقي «فاطمه»');
-        if(!cmatch(S.cust[0],'الأحمد'))throw new Error('البحث بـ«الأحمد» مش لاقي «احمد»');
-        // والأمر الصوتي بيربط الاسم الصح
-        var o=srParse('أحمد خد ٣','cust');
-        if(!o.cust||o.cust.id!==9001)throw new Error('الأمر الصوتي «أحمد خد ٣» مش طابق «احمد» | name='+o.name+' type='+o.type+' amount='+o.amount+' best='+(custMatch(o.name).best||{}).n+' cands='+JSON.stringify((custMatch(o.name).cands||[]).map(function(c){return c.n})));
-        if(o.amount!==3)throw new Error('مبلغ الأمر الصوتي مش 3: '+o.amount);
-        var o2=srParse('عبد الله طلعت له ٢٥','cust');
-        if(!o2.cust||o2.cust.id!==9004)throw new Error('«عبد الله» مش طابق «عبدالله» في الأمر الصوتي');
-      } finally {
-        S.cust=snap;document.getElementById('sheet').innerHTML='';tab='home';cur=0;save();render();
-      }
+      } finally { S.cust=snap;save();render(); }
     });
-    await step('v132-voice-autostop',async function(){
-      // v132: الجلسة بتقفل لوحدها بعد ثانيتين سكوت، والكلام المستمر مايقفلهاش، و«تم» اختصار شغال
-      var bak=window.Android;
+    await step('v134-line-remain',async function(){
+      // v134: كارت الخط بيوري «المستخدم» و«الباقي» بنفس الحجم — في الشاشة وفي الأرشيف، والباقي صح لو عدّى الحد
+      var snap=JSON.parse(JSON.stringify(S.lines||[]));
       try{
-        var calls=[];
-        window.Android={
-          recStart:function(){calls.push('start');return 'ok'},
-          recLevel:function(){return 0},
-          recStop:function(){calls.push('stop');return JSON.stringify({ok:true,bytes:12000,ms:3200})},
-          recCancel:function(){},
-          recTranscribe:function(){calls.push('transcribe');return '1'},
-          groqStatus:function(){return JSON.stringify({state:'done',text:'مصطفى ٥٠',mask:'••••abcd'})},
-          voiceSupport:function(){return JSON.stringify({mic:'ok',rec:'ok',key:'••••abcd',lastBytes:12000,lastMs:3200,lastErr:'',lastCode:0,lastMsg:''})}
-        };
-        SR.sec='day';srBegin('day');
-        await new Promise(function(r){setTimeout(r,600)});
-        var bar=document.getElementById('srbar');
-        if(!bar)throw new Error('الشريط مش ظاهر');
-        if(bar.textContent.indexOf('بيقفل بعد ثانيتين')<0)throw new Error('الشريط مش بيقول بيقفل بعد ثانيتين: '+bar.textContent);
-        await new Promise(function(r){setTimeout(r,3000)});
-        if(calls.indexOf('stop')<0)throw new Error('الجلسة مااتقفلتش لوحدها بعد السكوت');
-        if(calls.indexOf('transcribe')<0)throw new Error('مافيش تحويل بعد القفل التلقائي');
-        var sh=document.getElementById('sheet').textContent||'';
-        if(sh.indexOf('تأكيد الأمر')<0)throw new Error('مفيش ورقة تأكيد بعد القفل التلقائي: '+sh.slice(0,60));
-        document.getElementById('sheet').innerHTML='';
-        // كلام مستمر: مايقفلش
-        calls=[];
-        window.Android.recLevel=function(){return 9000};
-        SR.sec='day';srBegin('day');
-        await new Promise(function(r){setTimeout(r,2500)});
-        if(calls.indexOf('stop')>-1)throw new Error('الجلسة اتقفلت وهو بيتكلم');
-        if(!document.getElementById('srbar'))throw new Error('الشريط اختفى وهو بيتكلم');
-        // «تم» لسه شغال كاختصار
-        srEnd();
-        await new Promise(function(r){setTimeout(r,800)});
-        if(calls.indexOf('stop')<0)throw new Error('زرار «تم» مابقاش بيوقف التسجيل');
-      } finally {
-        window.Android=bak;document.getElementById('sheet').innerHTML='';srBarHide();
-        SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0,lastSound:0,heard:false};clearTimeout(SR.poll);
-        tab='home';cur=0;render();
-      }
-    });
-    await step('v133-voice-verbs-split',async function(){
-      // v133: «أعطيت» إيداع · مفيش فعل = مش أمر · أمرين في جلسة واحدة · قاموس التصحيح · استخراج الاسم
-      var snap=JSON.parse(JSON.stringify(S.cust||[]));
-      try{
-        S.cust=[
-          {id:9101,n:'احمد',p:'01000000011',e:[]},
-          {id:9102,n:'مصطفي',p:'01000000012',e:[]}
+        S.lines=[
+          {id:9701,nm:'هدى عثمان',n:'01061167445',b:100,mi:0,mk:mkey(),lim:200000,e:[]},
+          {id:9702,nm:'مصطفي',n:'01099998888',b:50,mi:50000,mk:mkey(),lim:50000,e:[]},
+          {id:9703,nm:'خط مؤرشف',n:'01077776666',b:0,mi:200000,mk:mkey(),lim:200000,e:[],arch:true}
         ];
-        // (أ) «أعطيت عشرين ألف» = إيداع مش سحب
-        var o=srParse(srFixDict('أعطيت عشرين ألف'),'cust');
-        if(o.none)throw new Error('«أعطيت عشرين ألف» اتقرا كإنه مش أمر');
-        if(o.type!=='gave')throw new Error('«أعطيت عشرين ألف» اتجاهه '+o.type+' مش gave');
-        if(o.amount!==20000)throw new Error('مبلغ «عشرين ألف» = '+o.amount+' مش 20000');
-        // (ب) كلام عادي فيه رقم = مش أمر
-        var n1=srParse(srFixDict('فيه ٣ عملاء جداد النهاردة'),'cust');
-        if(!n1.none)throw new Error('كلام عادي فيه رقم اتحول لأمر نوعه '+n1.type);
-        var n2=srParse(srFixDict('الشهر ده أحسن من اللي فات'),'cust');
-        if(!n2.none)throw new Error('كلام من غير رقم اتحول لأمر');
-        // (ج) قاموس التصحيح
-        var d1=srParse(srFixDict('احمد أخاستي ٢٠'),'cust');
-        if(d1.none||d1.type!=='took')throw new Error('«أخاستي» ماتصلحتش لـ«أخدت»: '+d1.type);
-        if(d1.amount!==20)throw new Error('مبلغ «أخاستي ٢٠» = '+d1.amount);
-        var d2=srParse(srFixDict('مصطفي دفع عشنين'),'cust');
-        if(d2.amount!==20)throw new Error('«عشنين» ماتصلحتش لـ20: '+d2.amount);
-        // (د) أمرين في جلسة واحدة
-        SR.sec='cust';window.srDone('احمد خد ٣، مصطفي طلعت له ٥٠','');
-        var sh=document.getElementById('sheet').textContent||'';
-        if(sh.indexOf('أمر 1 من 2')<0)throw new Error('مفيش عدّاد أوامر (1 من 2): '+sh.slice(0,60));
-        var before1=cb(S.cust[0]);
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if(r2(before1-cb(S.cust[0]))!==3)throw new Error('الأمر الأول مش 3: '+(before1-cb(S.cust[0])));
-        await new Promise(function(r){setTimeout(r,600)});
-        var sh2=document.getElementById('sheet').textContent||'';
-        if(sh2.indexOf('أمر 2 من 2')<0)throw new Error('الأمر التاني مشفتحش لوحده: '+sh2.slice(0,60));
-        if(sh2.indexOf('مصطفي')<0)throw new Error('الأمر التاني مش باسم مصطفي | text='+sh2.replace(/\s+/g,' ').slice(0,160));
-        var before2=cb(S.cust[1]);
-        document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
-        if(r2(cb(S.cust[1])-before2)!==50)throw new Error('الأمر التاني مش 50 إيداع: '+(cb(S.cust[1])-before2));
-        // (هـ) استخراج الاسم من شاشة العملاء
-        var o3=srParse(srFixDict('أحمد أعطيت ٧'),'cust');
-        if(!o3.cust||o3.cust.id!==9101)throw new Error('الاسم مش اتطابق: '+(o3.name||'فاضي'));
-      } finally {
-        S.cust=snap;document.getElementById('sheet').innerHTML='';SR={sec:'',on:false,text:'',cmd:null,t0:0,poll:0,gpoll:0,queue:[],total:0,idx:0};
-        tab='home';cur=0;save();render();
-      }
+        tab='lines';cur=0;lineArch=false;render();
+        var app=document.getElementById('app').textContent||'';
+        if(app.indexOf('المستخدم')<0)throw new Error('مفيش سطر «المستخدم» في كارت الخط');
+        if(app.indexOf('الباقي')<0)throw new Error('مفيش سطر «الباقي» في كارت الخط');
+        var card=[].slice.call(document.querySelectorAll('[data-l]')).filter(function(b){return b.dataset.l=='9701'})[0];
+        if(!card)throw new Error('كارت الخط مش موجود');
+        var ct=card.textContent||'';
+        if(ct.indexOf('0 من 200,000')<0)throw new Error('المستخدم مش 0 من 200,000: '+ct.slice(0,80));
+        if(ct.indexOf('200,000')<0)throw new Error('الباقي مش 200,000');
+        // خط عدّى الحد: الباقي بالسالب وبالأحمر
+        var card2=[].slice.call(document.querySelectorAll('[data-l]')).filter(function(b){return b.dataset.l=='9702'})[0];
+        var c2=card2.textContent||'';
+        if(c2.indexOf('50,000 من 50,000')<0)throw new Error('المستخدم مش 50,000 من 50,000: '+c2.slice(0,90));
+        if(c2.indexOf('-0')>-1||c2.indexOf('0-')>-1)throw new Error('الباقي متطبع غلط');
+        if(!/الباقي\s*0/.test(c2.replace(/\s+/g,' ')))throw new Error('الباقي مش 0 لما المستخدم وصل الحد: '+c2.replace(/\s+/g,' ').slice(0,120));
+        // الأرشيف: نفس السطرين
+        lineArch=true;render();
+        var arc=document.getElementById('app').textContent||'';
+        if(arc.indexOf('الباقي')<0)throw new Error('مفيش «الباقي» في كارت الأرشيف');
+        if(arc.indexOf('المستخدم')<0)throw new Error('مفيش «المستخدم» في كارت الأرشيف');
+      } finally { S.lines=snap;lineArch=false;tab='lines';cur=0;save();render(); }
     });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});

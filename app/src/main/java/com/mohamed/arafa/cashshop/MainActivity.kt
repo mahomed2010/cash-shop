@@ -138,10 +138,6 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC) {
-            val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            webView.post { webView.evaluateJavascript("window.srPerm&&window.srPerm(" + ok + ")", null) }
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -226,9 +222,6 @@ class MainActivity : Activity() {
     private val BK_KEEP = 20
     private val BK_EVERY_MS = 15L * 60L * 1000L
     private var bkLastTry = 0L
-    private fun hasMic(): Boolean =
-        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
     private fun bkPrefs() = getSharedPreferences("cashshop", MODE_PRIVATE)
     private fun bkDir(): File = File(filesDir, "backups").apply { if (!exists()) mkdirs() }
     private fun sha256(b: ByteArray): String =
@@ -316,90 +309,22 @@ class MainActivity : Activity() {
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
         private fun js(code: String) { webView.post { webView.evaluateJavascript(code, null) } }
 
-        // ===== v131: تسجيل native (MediaRecorder) + تحويل لنص عند Groq =====
-        private var vrec: VoiceRec? = null
-        private var vstt: GroqStt? = null
-
-        private fun voiceRec(): VoiceRec = vrec ?: VoiceRec(this@MainActivity).also { vrec = it }
-        private fun voiceStt(): GroqStt = vstt ?: GroqStt(this@MainActivity).also { vstt = it }
-
-        private fun vErr(code: Int, name: String, msg: String) {
-            getSharedPreferences("cashshop", MODE_PRIVATE).edit()
-                .putString("v_last_err", name).putInt("v_last_code", code)
-                .putString("v_last_msg", msg).putLong("v_last_err_at", System.currentTimeMillis()).apply()
-        }
-
+        /** v134: شير شيت أندرويد عادي بنص جاهز (اسم الخط ورقمه). */
         @JavascriptInterface
-        fun recStart(): String {
-            val r = voiceRec().start()
-            if (r == "perm") { vErr(1, "PERMISSION_DENIED", "إذن المايك مرفوض"); return "perm" }
-            if (r.startsWith("err:")) { vErr(-2, "RECORDER_FAILED", r.removePrefix("err:")); return r }
-            return "ok"
-        }
-
-        @JavascriptInterface
-        fun recLevel(): Int = try { voiceRec().amp() } catch (e: Exception) { 0 }
-
-        /** v131: بيقفل التسجيل ويرجّع عدد البايتات الحقيقي — ده اللي بيثبت إن المايك سجّل. */
-        @JavascriptInterface
-        fun recStop(): String {
-            val ms = try { voiceRec().stop() } catch (e: Exception) { 0L }
-            val n = try { voiceRec().bytes()?.size ?: 0 } catch (e: Exception) { 0 }
-            if (n <= 0) {
-                vErr(-3, "EMPTY_RECORDING", "التسجيل طلع 0 بايت")
-                return JSONObject().put("ok", false).put("bytes", 0).put("ms", ms)
-                    .put("err", "التسجيل طلع فاضي (0 بايت) — المايك مش بيسجل").toString()
+        fun shareText(text: String?) {
+            val t = (text ?: "").trim()
+            if (t.isEmpty()) return
+            runOnUiThread {
+                try {
+                    val i = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, t)
+                    }
+                    startActivity(Intent.createChooser(i, "مشاركة الخط"))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "مش قادرين نفتح المشاركة", Toast.LENGTH_SHORT).show()
+                }
             }
-            getSharedPreferences("cashshop", MODE_PRIVATE).edit()
-                .putLong("v_last_bytes", n.toLong()).putLong("v_last_ms", ms)
-                .putLong("v_last_ok_at", System.currentTimeMillis()).apply()
-            return JSONObject().put("ok", true).put("bytes", n).put("ms", ms).toString()
-        }
-
-        @JavascriptInterface
-        fun recCancel() { try { voiceRec().cancel() } catch (e: Exception) { } }
-
-        @JavascriptInterface
-        fun recTranscribe(prompt: String?): String {
-            val b = try { voiceRec().bytes() } catch (e: Exception) { null }
-            if (b == null || b.isEmpty()) { vErr(-3, "EMPTY_RECORDING", "مفيش بايتات تتبعت"); return "0" }
-            val hint = (prompt ?: "").trim()
-            Thread {
-                try { voiceStt().transcribe(b, "audio/mp4", hint) }
-                catch (e: Exception) { vErr(-4, "TRANSCRIBE_FAILED", e.message ?: "?") }
-            }.start()
-            return "1"
-        }
-
-        @JavascriptInterface
-        fun groqStatus(): String = try { voiceStt().statusJson() } catch (e: Exception) { "{\"state\":\"error\",\"err\":\"\",\"mask\":\"\"}" }
-
-        @JavascriptInterface
-        fun groqSetKey(v: String): String {
-            return try { voiceStt().setKey(v); voiceStt().keyMask() } catch (e: Exception) { "" }
-        }
-
-        @JavascriptInterface
-        fun groqMask(): String = try { voiceStt().keyMask() } catch (e: Exception) { "" }
-
-        /** v131: حالة الصوت كاملة لسطر الإعدادات — إذن المايك، آخر تسجيل بالبايتات، المفتاح، وآخر خطأ بكوده. */
-        @JavascriptInterface
-        fun voiceSupport(): String {
-            val p = getSharedPreferences("cashshop", MODE_PRIVATE)
-            val st = try { org.json.JSONObject(voiceStt().statusJson()) } catch (e: Exception) { org.json.JSONObject() }
-            return JSONObject()
-                .put("mic", if (hasMic()) "ok" else "no")
-                .put("rec", if (Build.VERSION.SDK_INT >= 23) "ok" else "old")
-                .put("key", st.optString("mask", ""))
-                .put("state", st.optString("state", "idle"))
-                .put("lastBytes", p.getLong("v_last_bytes", 0L))
-                .put("lastMs", p.getLong("v_last_ms", 0L))
-                .put("lastOkAt", p.getLong("v_last_ok_at", 0L))
-                .put("lastErr", p.getString("v_last_err", "") ?: "")
-                .put("lastCode", p.getInt("v_last_code", 0))
-                .put("lastMsg", p.getString("v_last_msg", "") ?: "")
-                .put("lastErrAt", p.getLong("v_last_err_at", 0L))
-                .toString()
         }
 
         @JavascriptInterface
@@ -408,59 +333,6 @@ class MainActivity : Activity() {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.parse("package:" + packageName)))
             } catch (e: Exception) { }
-        }
-
-        @JavascriptInterface
-        fun groqAskKey() {
-            // مفتاح Groq في نافذة أندرويد أصلية (EditText) — الكيبورد مضمون يفتح
-            runOnUiThread {
-                val ed = android.widget.EditText(this@MainActivity).apply {
-                    hint = "gsk_..."
-                    setSingleLine(true)
-                }
-                val pad = android.widget.LinearLayout(this@MainActivity).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    val lp = android.widget.LinearLayout.LayoutParams(
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
-                    val m = (16 * resources.displayMetrics.density).toInt()
-                    lp.setMargins(m, m / 2, m, 0)
-                    addView(ed, lp)
-                }
-                val dlg = android.app.AlertDialog.Builder(this@MainActivity)
-                    .setTitle("مفتاح Groq")
-                    .setMessage("الصق المفتاح من console.groq.com — بيتخزن مشفّر على الجهاز")
-                    .setView(pad)
-                    .setPositiveButton("حفظ", null)
-                    .setNeutralButton("لصق", null)
-                    .setNegativeButton("إلغاء", null)
-                    .create()
-                dlg.setOnShowListener {
-                    ed.requestFocus()
-                    dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-                    dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                        try {
-                            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            val c = cm.primaryClip
-                            if (c != null && c.itemCount > 0) {
-                                ed.setText(c.getItemAt(0).coerceToText(this@MainActivity)?.toString()?.trim() ?: "")
-                                ed.setSelection(ed.text.length)
-                            }
-                        } catch (e: Exception) { }
-                    }
-                    dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val v = ed.text.toString().trim()
-                        if (!v.startsWith("gsk_")) {
-                            Toast.makeText(this@MainActivity, "المفتاح لازم يبدأ بـ gsk_", Toast.LENGTH_LONG).show()
-                        } else {
-                            voiceStt().setKey(v)
-                            js("window.groqKeySaved&&window.groqKeySaved(" + org.json.JSONObject.quote(voiceStt().keyMask()) + ")")
-                            dlg.dismiss()
-                        }
-                    }
-                }
-                dlg.show()
-            }
         }
 
         @JavascriptInterface
@@ -809,7 +681,6 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        const val REQ_MIC = 4712
         const val APP_DOMAIN = "appassets.androidplatform.net"
         const val ASSET_VERSION = 70
         const val JS_BRIDGE = "Android"
