@@ -1,0 +1,143 @@
+package com.mohamed.arafa.cashshop
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * v120: تحويل صوت الجلسة لنص عند Groq (whisper-large-v3-turbo، لغة عربية).
+ * المفتاح بيتخزن مشفّر بمفتاح AES-GCM جوه Android Keystore — مش بيتكتب في أي لوج،
+ * والواجهة بتشوف آخر 4 حروف بس.
+ */
+class GroqStt(private val ctx: Context) {
+
+    companion object {
+        private const val ENDPOINT = "https://api.groq.com/openai/v1/audio/transcriptions"
+        private const val MODEL = "whisper-large-v3-turbo"
+        private const val PREFS = "groq_stt"
+        private const val ALIAS = "citycash_groq_key"
+    }
+
+    private val prefs get() = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // ---------- المفتاح ----------
+    private fun secretKey(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        val kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        kg.init(
+            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .build()
+        )
+        return kg.generateKey()
+    }
+
+    fun setKey(raw: String) {
+        val k = raw.trim()
+        if (k.isEmpty()) return
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, secretKey())
+        val enc = c.iv + c.doFinal(k.toByteArray(Charsets.UTF_8))
+        prefs.edit().putString("key", Base64.encodeToString(enc, Base64.NO_WRAP)).apply()
+    }
+
+    private fun key(): String? {
+        val b = prefs.getString("key", null) ?: return null
+        return try {
+            val all = Base64.decode(b, Base64.NO_WRAP)
+            val iv = all.copyOfRange(0, 12)
+            val body = all.copyOfRange(12, all.size)
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+            String(c.doFinal(body), Charsets.UTF_8)
+        } catch (e: Exception) { null }
+    }
+
+    fun keyMask(): String {
+        val k = key() ?: return ""
+        return if (k.length <= 4) "••••" else "••••" + k.substring(k.length - 4)
+    }
+
+    private fun setState(state: String, text: String = "", err: String = "") {
+        prefs.edit().putString("state", state).putString("text", text).putString("err", err).apply()
+    }
+
+    fun statusJson(): String = JSONObject()
+        .put("state", prefs.getString("state", "idle"))
+        .put("text", prefs.getString("text", ""))
+        .put("err", prefs.getString("err", ""))
+        .put("mask", keyMask())
+        .toString()
+
+    // ---------- التحويل ----------
+    fun transcribe(bytes: ByteArray, mime: String) {
+        val k = key()
+        if (k == null) { setState("error", "", "مفيش مفتاح Groq — الصقه في إعدادات الفويس"); return }
+        if (bytes.isEmpty()) { setState("error", "", "مفيش صوت في الجلسة"); return }
+        setState("uploading")
+        val boundary = "----citycash" + System.currentTimeMillis()
+        val ext = when {
+            mime.contains("webm") -> "webm"; mime.contains("ogg") -> "ogg"
+            mime.contains("wav") -> "wav"; else -> "m4a"
+        }
+        val ctype = if (mime.isNotEmpty()) mime else "audio/mp4"
+        val head = StringBuilder()
+        fun part(name: String, value: String) {
+            head.append("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n")
+        }
+        part("model", MODEL)
+        part("language", "ar")
+        part("response_format", "json")
+        part("temperature", "0")
+        val fileHead = ("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.$ext\"\r\n" +
+                "Content-Type: $ctype\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val body = head.toString().toByteArray(Charsets.UTF_8) + fileHead + bytes + tail
+
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 120000
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer $k")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                setFixedLengthStreamingMode(body.size)
+            }
+            conn.outputStream.use { it.write(body) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
+            val text = stream?.use { s -> BufferedReader(InputStreamReader(s, Charsets.UTF_8)).readText() } ?: ""
+            when {
+                code in 200..299 -> {
+                    val out = try { JSONObject(text).optString("text", "") } catch (e: Exception) { "" }
+                    if (out.trim().isEmpty()) setState("error", "", "مسمعتش كلام — جرّب تاني وأتكلم أوضح")
+                    else setState("done", out, "")
+                }
+                code == 401 -> setState("error", "", "المفتاح غلط أو اتلغى (401) — راجع مفتاح Groq")
+                code == 429 -> setState("error", "", "تعديت حد Groq (429) — استنى شوية وجرّب تاني")
+                code == 413 -> setState("error", "", "الجلسة طويلة على الرفع (413)")
+                code >= 500 -> setState("error", "", "مشكلة عند Groq ($code) — جرّب تاني بعد شوية")
+                else -> setState("error", "", "التحويل فشل ($code): " + text.take(120))
+            }
+        } catch (e: Exception) {
+            setState("error", "", "مشكلة شبكة — اتأكد من النت وجرّب تاني")
+        } finally {
+            conn?.disconnect()
+        }
+    }
+}

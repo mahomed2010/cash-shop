@@ -3132,6 +3132,106 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(e2&&getComputedStyle(e2).display!='none')throw new Error('the card did not close');
       cur=0;tab='cust';render();
     });
+    await step('v117-session-multi',async function(){
+      // v117: جلسة واحدة فيها 4 أوامر مختلفة — كلهم لازم يتنفذوا ويظهروا في القايمة، وكل واحد ليه تراجع
+      var k=dkey(Date.now());
+      var d0=daySum(k),x0=S.exp.reduce(function(a,e){return a+e.a},0);
+      var t0=(S.profit.e||[]).filter(function(x){return x.k=='took'&&!x.arch}).reduce(function(a,x){return a+x.a},0);
+      var c0=cashNow();
+      var items=vSessionRun('ضيفت 10 جنيه ربح عمرو، ضيفت 10 جنيه ربح مصطفى، خصم من الأرباح 20، خصم من المصروفات العامة 150');
+      try{
+        if(items.length!==4)throw new Error('split gave '+items.length+' commands instead of 4');
+        items.forEach(function(it,i){if(!it.ok)throw new Error('command '+(i+1)+' did not run: '+(it.why||'')+' ['+(it.raw||'')+']')});
+        if(items[0].kind!=='ربح'||items[1].kind!=='ربح')throw new Error('the two profit commands were not read as profit');
+        if(items[2].kind!=='خصم من الأرباح')throw new Error('the deduction was not read as خصم من الأرباح');
+        if(items[3].kind!=='مصروفات عامة')throw new Error('the expense was not read as مصروفات عامة');
+        var d1=daySum(k),x1=S.exp.reduce(function(a,e){return a+e.a},0);
+        var t1=(S.profit.e||[]).filter(function(x){return x.k=='took'&&!x.arch}).reduce(function(a,x){return a+x.a},0);
+        if(r2(d1-d0)!==20)throw new Error('named profits: day total moved by '+(d1-d0)+' instead of 20');
+        if(r2(t1-t0)!==20)throw new Error('deduction: خصم من الأرباح moved by '+(t1-t0)+' instead of 20');
+        if(r2(x1-x0)!==150)throw new Error('general expense: expenses moved by '+(x1-x0)+' instead of 150');
+        if(r2(cashNow()-c0)!==-150)throw new Error('general expense must hit cash only: cash moved '+(cashNow()-c0));
+        vSessionSheet();
+        var btns=document.querySelectorAll('[data-a=vundo]');
+        if(btns.length!==4)throw new Error('the list shows '+btns.length+' undo buttons instead of 4');
+        if((document.getElementById('sheet').textContent||'').indexOf('اتنفّذ 4 من 4')<0)throw new Error('the executed count is missing from the list');
+        if(!vSessionUndo(0))throw new Error('undo failed on the first profit line');
+        if(r2(daySum(k)-d0)!==10)throw new Error('after undo the day total should be 10, it is '+(daySum(k)-d0));
+        vSessionSheet();
+        if(document.querySelectorAll('[data-a=vundo]').length!==3)throw new Error('after undo the list should show 3 undo buttons');
+      } finally {
+        items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)});
+        document.getElementById('sheet').innerHTML='';render();
+      }
+      if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
+      if(r2(S.exp.reduce(function(a,e){return a+e.a},0))!==r2(x0))throw new Error('the expenses total did not return after cleanup');
+    });
+    await step('v117-timing',async function(){
+      // v117: قياس من طاقة الصوت — 4 ثواني حد أدنى، سكوت 2.5 ثانية يقفل، سقف 60
+      var S0=0.001,SP=0.2;
+      function rep(v,n){var a=[];for(var i=0;i<n;i++)a.push(v);return a}
+      function run(levels){var st={t0:100000,sil:0,speaking:false,floor:0,dt:100},t=100000,last='wait';
+        for(var i=0;i<levels.length;i++){t+=100;last=vAmpStep(st,levels[i],t);if(last=='stop')return {r:'stop',at:t-100000}}
+        return {r:last,at:t-100000}}
+      var a=run(rep(S0,30));
+      if(a.r=='stop')throw new Error('closed during the first 3 seconds of silence');
+      var b=run(rep(S0,50));
+      if(b.r=='stop')throw new Error('closed on silence before any speech');
+      var c=run(rep(SP,20).concat(rep(S0,60)));
+      if(c.r!='stop')throw new Error('did not close after 2.5s of silence');
+      if(Math.abs(c.at-4500)>200)throw new Error('closed at '+c.at+'ms instead of ~4500ms (2s speech + 2.5s silence)');
+      var d=run(rep(SP,20).concat(rep(S0,20)).concat(rep(SP,10)).concat(rep(S0,15)));
+      if(d.r=='stop')throw new Error('closed on a short pause under 2.5s');
+      var e=run(rep(SP,650));
+      if(e.r!='stop'||Math.abs(e.at-60000)>200)throw new Error('the 60s cap did not fire: '+JSON.stringify(e));
+      var f=run(rep(S0,10).concat(rep(SP,40)));
+      if(f.r=='stop')throw new Error('closed while he was still talking after the minimum');
+    });
+    await step('v117-five-commands',async function(){
+      var k=dkey(Date.now()),d0=daySum(k);
+      var items=vSessionRun('ربح عمرو 10 جنيه، ربح مصطفى 10، ربح خالد 5، خصم من الأرباح 20، خصم من المصروفات العامة 150');
+      try{
+        if(items.length!==5)throw new Error('5 commands in one session gave '+items.length);
+        items.forEach(function(it,i){if(!it.ok)throw new Error('command '+(i+1)+' did not run: '+(it.why||'')+' ['+(it.raw||'')+']')});
+        if(r2(daySum(k)-d0)!==25)throw new Error('the three profits should add 25 to the day, they added '+(daySum(k)-d0));
+        vSessionSheet();
+        if(document.querySelectorAll('[data-a=vundo]').length!==5)throw new Error('the list does not show 5 undo buttons');
+        if((document.getElementById('sheet').textContent||'').indexOf('اتنفّذ 5 من 5')<0)throw new Error('the 5/5 counter is missing');
+      } finally {
+        items.forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)});
+        document.getElementById('sheet').innerHTML='';render();
+      }
+      if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
+    });
+    await step('v120-groq-mock',async function(){
+      // v120: تحويل الصوت لنص بطبقة مزيفة — الجلسة لازم توصل للنص وبعده للأوامر
+      var k=dkey(Date.now()),d0=daySum(k);
+      window.__groqMock=function(){return 'ربح عمرو 10 جنيه، ربح مصطفى 10، خصم من الأرباح 20'};
+      GT.state='idle';GT.err='';GT.text='';VSESS.items=[];
+      var done=new Promise(function(res){var iv=setInterval(function(){if(GT.state=='done'||GT.state=='error'){clearInterval(iv);res()}},60);setTimeout(function(){clearInterval(iv);res()},3000)});
+      groqSend(new Blob(['fake-audio'],{type:'audio/mp4'}));
+      await done;
+      try{
+        if(GT.state!=='done')throw new Error('mock transcription did not finish: '+GT.state+' '+(GT.err||''));
+        if((VSESS.text||'').indexOf('ربح عمرو')<0)throw new Error('the transcript did not reach the session');
+        if(VSESS.items.length!==3)throw new Error('the session made '+VSESS.items.length+' commands instead of 3');
+        VSESS.items.forEach(function(it,i){if(!it.ok)throw new Error('command '+(i+1)+' did not run: '+(it.why||''))});
+        if(r2(daySum(k)-d0)!==20)throw new Error('the two profits should add 20 to the day, added '+(daySum(k)-d0));
+        window.__groqMock=function(){return '   '};
+        GT.state='idle';GT.err='';
+        var done2=new Promise(function(res){var iv=setInterval(function(){if(GT.state=='error'){clearInterval(iv);res()}},60);setTimeout(function(){clearInterval(iv);res()},2000)});
+        groqSend(new Blob(['x'],{type:'audio/mp4'}));
+        await done2;
+        if(GT.state!=='error')throw new Error('an empty transcript did not stop the session');
+        if((GT.err||'').indexOf('مسمعتش كلام')<0)throw new Error('an empty transcript should say «مسمعتش كلام»');
+        if((VSESS.items||[]).length!==3)throw new Error('an empty transcript must not add commands');
+      } finally {
+        (VSESS.items||[]).forEach(function(it){if(it&&it.undo)vUndoApply(it.undo)});
+        window.__groqMock=null;GT.state='idle';GT.err='';GT.text='';VSESS.items=[];
+        document.getElementById('sheet').innerHTML='';render();
+      }
+      if(r2(daySum(k))!==r2(d0))throw new Error('the day total did not return after cleanup');
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());
