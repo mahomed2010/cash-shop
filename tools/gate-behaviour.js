@@ -3220,12 +3220,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var d4=Date.now()-4*86400000;
         S.ops=(S.ops||[]).filter(function(o){return o.l!=l1.id&&o.l!=l2.id&&o.l!=l3.id});
         S.ops.push({k:'recv',a:10,fee:0,l:l1.id,ln:l1.n,c:0,t:d4});
-        l2.b=0;S.ops.push({k:'send',a:5,fee:0,l:l2.id,ln:l2.n,c:0,t:Date.now()-3*3600000});
+        // وقت «3 ساعات» لازم يفضل في نفس اليوم عشان الحساب ميلخبطش بعد نص الليل
+        var _now=Date.now(),_ds=new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()).getTime();
+        var _t2=Math.max(_ds+60000,_now-3*3600000),_dh=Math.floor((_now-_t2)/3600000);
+        var _exp2=_dh>=1?('مضى '+_dh+(_dh==1?' ساعة':' ساعات')):('مضى '+Math.floor((_now-_t2)/60000)+' دقيقة');
+        l2.b=0;S.ops.push({k:'send',a:5,fee:0,l:l2.id,ln:l2.n,c:0,t:_t2});
         l3.arch=true;S.ops.push({k:'recv',a:7,fee:0,l:l3.id,ln:l3.n,c:0,t:Date.now()-86400000});
         var l4=S.lines[3];S.ops=(S.ops||[]).filter(function(o){return o.l!=l4.id});l4.e=[];
         save();
         if(relAgo(lineLastTs(l1))!=='مضى 4 أيام')throw new Error('خط بحركة من 4 أيام طلع: '+relAgo(lineLastTs(l1)));
-        if(relAgo(lineLastTs(l2))!=='مضى 3 ساعات')throw new Error('خط متصفّر طلع: '+relAgo(lineLastTs(l2)));
+        if(relAgo(lineLastTs(l2))!==_exp2)throw new Error('خط متصفّر طلع: '+relAgo(lineLastTs(l2))+' والمتوقع '+_exp2);
         if(relAgo(lineLastTs(l3))!=='مضى يوم')throw new Error('خط مؤرشف طلع: '+relAgo(lineLastTs(l3)));
         if(relAgo(lineLastTs(l4))!=='مفيش حركة')throw new Error('خط جديد طلع: '+relAgo(lineLastTs(l4)));
         // يظهر في القايمة (فعّال + أرشيف)
@@ -3473,36 +3477,42 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       }
     });
     await step('v134-line-share',async function(){
-      // v134: شير شيت بنص الاسم والرقم بس — من الكارت ومن ملف الخط
+      // v134: مشاركة الخط — معاينة الأول، وبعدها شير صورة + نص
       var bak=window.Android,snap=JSON.parse(JSON.stringify(S.lines||[]));
       try{
         var sent=[];
-        window.Android={shareText:function(t){sent.push(t)}};
+        window.Android={shareLineImage:function(b64,txt){sent.push(txt)}};
         S.lines=[
           {id:9401,nm:'هدى عثمان',n:'01061167445',b:120,mi:0,mk:mkey(),lim:200000,e:[]},
-          {id:9402,nm:'',n:'01111112222',b:0,mi:0,mk:mkey(),lim:200000,e:[]}
+          {id:9402,nm:'',n:'01111112222',b:0,mi:0,mk:mkey(),lim:200000,e:[]},
+          {id:9403,nm:'هدى عثمان رقم - 3',n:'01061167445',b:0,mi:0,mk:mkey(),lim:200000,e:[]}
         ];
-        tab='lines';cur=0;lineArch=false;render();
-        var b=[].slice.call(document.querySelectorAll("[data-a=lineshare]")).filter(function(x){return x.dataset.id=='9401'})[0];
-        if(!b)throw new Error('مفيش زرار مشاركة على كارت الخط');
-        b.click();
-        if(!sent.length)throw new Error('الشير مااتفتحش');
-        var want='هدى عثمان رقم - 1\\n01061167445';
-        if(sent[0]!==want)throw new Error('نص المشاركة غلط: '+JSON.stringify(sent[0]));
-        // خط من غير اسم → الرقم بس في السطر الأول
-        sent=[];
-        var b2=[].slice.call(document.querySelectorAll("[data-a=lineshare]")).filter(function(x){return x.dataset.id=='9402'})[0];
-        b2.click();
-        if(sent[0]!==('01111112222 رقم - 2\\n01111112222'))throw new Error('نص مشاركة الخط من غير اسم: '+JSON.stringify(sent[0]));
+        function shareIt(id){
+          tab='lines';cur=0;lineArch=false;render();
+          var b=[].slice.call(document.querySelectorAll("[data-a=lineshare]")).filter(function(x){return x.dataset.id==String(id)})[0];
+          if(!b)throw new Error('مفيش زرار مشاركة على كارت الخط '+id);
+          b.click();
+          var s=document.querySelector("[data-a=lmsend]");
+          if(!s)throw new Error('مفيش معاينة/زرار مشاركة للخط '+id);
+          s.click();
+          return sent[sent.length-1];
+        }
+        var t1=shareIt(9401);
+        if(t1!=='هدى عثمان\\n01061167445')throw new Error('نص المشاركة غلط: '+JSON.stringify(t1));
+        var t2=shareIt(9402);
+        if(t2!=='01111112222\\n01111112222')throw new Error('نص مشاركة الخط من غير اسم: '+JSON.stringify(t2));
+        var t3=shareIt(9403);
+        if(t3!=='هدى عثمان رقم - 3\\n01061167445')throw new Error('الاسم المخزّن اتغيّر: '+JSON.stringify(t3));
         // من ملف الخط
         sent=[];
-        cur='L9401';view='act';render();
+        tab='lines';cur='L9401';view='act';render();
         var b3=document.querySelector("[data-a=lineshare]");
         if(!b3)throw new Error('مفيش زرار مشاركة في ملف الخط');
         b3.click();
-        if(sent[0]!==want)throw new Error('نص المشاركة من ملف الخط غلط: '+JSON.stringify(sent[0]));
+        document.querySelector("[data-a=lmsend]").click();
+        if(sent[0]!=='هدى عثمان\\n01061167445')throw new Error('نص المشاركة من ملف الخط غلط: '+JSON.stringify(sent[0]));
       } finally {
-        window.Android=bak;S.lines=snap;cur=0;tab='lines';save();render();
+        window.Android=bak;S.lines=snap;document.getElementById('sheet').innerHTML='';cur=0;tab='lines';save();render();
       }
     });
     await step('v134-line-months',async function(){
@@ -3696,6 +3706,128 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         lineMonthsEnsure(Date.now());
         if(S.lineMonths[curK])throw new Error('الشهر الحالي اتأرشف!');
       } finally { S.lines=snapL;S.lineMonths=snapM;lmOpen=false;lmKey='';tab='lines';save();render(); }
+    });
+    await step('v139-line-out-not-doubled',async function(){
+      // v139: «خارج» مايتحسبش مرتين — الحركة اللي بتتسجل في سجل الخط وفي S.ops مع بعض بتتعدّ مرة
+      var snapL=JSON.parse(JSON.stringify(S.lines||[])),snapO=JSON.parse(JSON.stringify(S.ops||[]));
+      try{
+        var curK=mkey(),base=Date.now()-3600000;
+        // نفس اللي padSave بيعمله: سطر في سجل الخط + عملية في S.ops بنفس الوقت والمبلغ
+        var l={id:9991,nm:'خط اختبار',n:'01011119991',b:0,mi:600,mk:curK,lim:1000000,e:[],ops:[]};
+        l.e=[
+          {id:1,k:'gave',a:100,d:'خروج',t:base},
+          {id:2,k:'gave',a:200,d:'خروج',t:base+1000},
+          {id:3,k:'gave',a:300,d:'خروج',t:base+2000}
+        ];
+        S.ops=[
+          {k:'send',a:100,fee:0,l:9991,ln:'01011119991',c:0,t:base},
+          {k:'send',a:200,fee:0,l:9991,ln:'01011119991',c:0,t:base+1000},
+          {k:'send',a:300,fee:0,l:9991,ln:'01011119991',c:0,t:base+2000},
+          // حركة من «عملية على خط» مسجلة في S.ops بس
+          {k:'send',a:50,fee:0,l:9991,ln:'01011119991',c:0,t:base+3000}
+        ];
+        S.lines=[l];save();
+        // الحساب القديم (سجل + عمليات من غير إزالة تكرار) = 1200، الصح 600
+        var oldWay=l.e.reduce(function(a,x){return a+(x.k=='gave'?x.a:0)},0)+S.ops.reduce(function(a,o){return a+(o.k=='send'?o.a:0)},0);
+        if(r2(oldWay)!==1250)throw new Error('الحساب القديم مش 1250: '+oldWay);
+        var mv=lineMonthMoves(l,curK);
+        if(r2(mv.out)!==650)throw new Error('الخارج اتعدّ غلط: '+mv.out+' (المفروض 650 = 100+200+300 + 50)');
+        if(r2(lineMonthOut(l,curK))!==650)throw new Error('lineMonthOut مش 650: '+lineMonthOut(l,curK));
+        if(mv.list.length!==4)throw new Error('عدد الحركات في القايمة '+mv.list.length+' مش 4');
+        // الأرشيف: صف الشهر بيوري نفس الأرقام
+        var rows=lineMonthRows(curK);
+        var r=rows.filter(function(x){return x.id==9991})[0];
+        if(!r)throw new Error('الخط مش في صفوف الشهر');
+        if(r2(r.out)!==650)throw new Error('صف الأرشيف: خارج '+r.out+' مش 650');
+        // الضغط على الخط في شاشة الشهر يفتح حركاته
+        lmOpen=true;lmKey=curK;tab='lines';render();
+        var btn=[].slice.call(document.querySelectorAll("[data-a=lmline]")).filter(function(b){return b.dataset.v=='9991'})[0];
+        if(!btn)throw new Error('سطر الخط في شاشة الشهر مش قابل للضغط');
+        btn.click();
+        var sh=document.getElementById('sheet').textContent||'';
+        if(sh.indexOf('حركات الخط')<0)throw new Error('مفيش ورقة حركات الخط: '+sh.slice(0,60));
+        if(sh.indexOf('خروج')<0&&sh.indexOf('−')<0)throw new Error('الحركات مش ظاهرة في الورقة');
+        if(!document.querySelector("[data-a=lmopenline]"))throw new Error('مفيش زرار «افتح صفحة الخط»');
+      } finally { S.lines=snapL;S.ops=snapO;document.getElementById('sheet').innerHTML='';lmOpen=false;lmKey='';tab='lines';cur=0;save();render(); }
+    });
+    await step('v139-share-preview-image',async function(){
+      // v139: زرار المشاركة بيعرض الصورة اللي هتتبعت الأول، وبعدين يبعت صورة + نص في شير واحد
+      var bak=window.Android,snap=JSON.parse(JSON.stringify(S.lines||[]));
+      try{
+        var sent=[];
+        window.Android={shareLineImage:function(b64,txt,name){sent.push({b64:b64,txt:txt,name:name})}};
+        S.lines=[{id:9995,nm:'هدى عثمان رقم - 3',n:'01061167445',b:0,mi:0,mk:mkey(),lim:200000,e:[]}];
+        document.getElementById('sheet').innerHTML='';lmOpen=false;lmKey='';lineArch=false;tab='lines';cur=0;view='act';render();
+        var shb=document.querySelector("[data-a=lineshare]");
+        if(!shb)throw new Error('مفيش زرار مشاركة على الكارت | tab='+tab+' cur='+cur+' lines='+(S.lines||[]).length+' arch='+lineArch+' ids='+[].slice.call(document.querySelectorAll('#app [data-a]')).map(function(x){return x.dataset.a}).slice(0,12).join(','));
+        shb.click();
+        var img=document.getElementById('lshimg');
+        if(!img)throw new Error('مفيش معاينة صورة قبل الإرسال');
+        if((img.getAttribute('src')||'').indexOf('data:image/png;base64,')!==0)throw new Error('المعاينة مش صورة PNG');
+        if(!sent.length===false&&sent.length)throw new Error('اتشير قبل ما يدوس مشاركة');
+        var btns=[].slice.call(document.querySelectorAll('#sheet button')).map(function(b){return b.textContent.trim()});
+        if(btns.indexOf('مشاركة')<0)throw new Error('مفيش زرار مشاركة في المعاينة');
+        if(btns.some(function(x){return x.indexOf('إلغاء')>-1}))throw new Error('فيه زرار إلغاء — المفروض يتشال');
+        document.querySelector("[data-a=lmsend]").click();
+        if(!sent.length)throw new Error('الشير مااتنفذش بعد «مشاركة»');
+        var s0=sent[0];
+        if(s0.txt!=='هدى عثمان رقم - 3\\n01061167445')throw new Error('النص المرفق غلط: '+JSON.stringify(s0.txt));
+        if((s0.b64||'').indexOf('iVBOR')!==0)throw new Error('المرفق مش صورة PNG حقيقية');
+        if(s0.b64.length<3000)throw new Error('الصورة صغيرة أوي — يمكن فاضية');
+        if(!document.getElementById('sheet').innerHTML.trim()==='')throw new Error('الورقة فضلت مفتوحة بعد الإرسال');
+      } finally { window.Android=bak;S.lines=snap;document.getElementById('sheet').innerHTML='';tab='lines';cur=0;save();render(); }
+    });
+    await step('v139-line-archive-flow',async function(){
+      // v139: أرشفة الخط من الكارت — القايمة والأرشيف والتقرير
+      var snap=JSON.parse(JSON.stringify(S.lines||[]));
+      try{
+        S.lines=[{id:9997,nm:'خط للأرشفة',n:'01011119997',b:250,mi:0,mk:mkey(),lim:200000,e:[{id:1,k:'took',a:250,d:'دخول',t:Date.now()}]}];
+        document.getElementById('sheet').innerHTML='';lmOpen=false;lmKey='';lineArch=false;tab='lines';cur=0;view='act';save();render();
+        var gear=document.querySelector("[data-a=linemenu]");
+        if(!gear)throw new Error('مفيش زرار خيارات على الكارت');
+        gear.click();
+        var arc=[].slice.call(document.querySelectorAll("[data-a=linearchq]"))[0];
+        if(!arc)throw new Error('مفيش «أرشيف الخط» في خيارات الخط');
+        arc.click();
+        var f=document.querySelector('#sheet form');
+        if(!f)throw new Error('مفيش تأكيد أرشفة');
+        f.dispatchEvent(new Event('submit'));
+        var l=S.lines.filter(function(x){return x.id==9997})[0];
+        if(!l)throw new Error('الخط اتمسح بدل ما يتأرشف');
+        if(!l.arch)throw new Error('الخط مااتأرشفش (arch لسه false)');
+        if(l.b!==250)throw new Error('رصيد الخط اتغيّر وقت الأرشفة');
+        if((l.e||[]).length!==1)throw new Error('حركات الخط اتمسحت وقت الأرشفة');
+        var actTxt=(document.getElementById('app').textContent||'');
+        if(actTxt.indexOf('خط للأرشفة')>-1)throw new Error('الخط لسه ظاهر في قايمة النشط');
+        lineArch=true;render();
+        var arcTxt=(document.getElementById('app').textContent||'');
+        if(arcTxt.indexOf('خط للأرشفة')<0)throw new Error('الخط مش ظاهر في الأرشيف');
+        // التقرير
+        lineArch=false;rp.t='lines';tab='rep';render();
+        var rep=(document.getElementById('app').textContent||'');
+        if(rep.indexOf('خط للأرشفة')<0)throw new Error('الخط المؤرشف مش في التقرير');
+        if(rep.indexOf('(مؤرشف)')<0)throw new Error('الخط مش متعلّم مؤرشف في التقرير');
+        // أرشفة من داخل صفحة الخط (المسار اللي بيستخدمه هو)
+        S.lines=[{id:9998,nm:'خط من صفحته',n:'01011119998',b:90,mi:0,mk:mkey(),lim:200000,e:[]}];
+        tab='lines';cur='L9998';view='act';lineArch=false;save();render();
+        var inPage=[].slice.call(document.querySelectorAll("[data-a=linearchq]")).filter(function(b){return b.dataset.id=='9998'})[0];
+        if(!inPage)throw new Error('مفيش زرار «أرشف» في صفحة الخط');
+        inPage.click();
+        var f3=document.querySelector('#sheet form');
+        if(!f3)throw new Error('مفيش تأكيد أرشفة من صفحة الخط');
+        f3.dispatchEvent(new Event('submit'));
+        var l3=S.lines.filter(function(x){return x.id==9998})[0];
+        if(!l3||!l3.arch)throw new Error('الأرشفة من صفحة الخط مش شغالة');
+        if(String(cur)=='L9998')throw new Error('فضل في صفحة الخط بعد الأرشفة');
+        // الاسترجاع
+        tab='lines';lineArch=true;render();
+        var g2=document.querySelector("[data-a=linemenu]");
+        if(g2){g2.click();var un=[].slice.call(document.querySelectorAll("[data-a=linearchq]"))[0];
+          if(!un)throw new Error('مفيش استرجاع في الأرشيف');
+          un.click();var f2=document.querySelector('#sheet form');if(f2)f2.dispatchEvent(new Event('submit'));
+          var l2=S.lines.filter(function(x){return x.id==9998})[0];
+          if(!l2||l2.arch)throw new Error('الاسترجاع من الأرشيف مش شغال');}
+      } finally { S.lines=snap;document.getElementById('sheet').innerHTML='';lineArch=false;lmOpen=false;lmKey='';rp.t='custs';tab='lines';cur=0;save();render(); }
     });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});

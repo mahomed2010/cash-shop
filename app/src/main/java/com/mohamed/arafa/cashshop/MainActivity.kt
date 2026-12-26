@@ -311,6 +311,31 @@ class MainActivity : Activity() {
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
         private fun js(code: String) { webView.post { webView.evaluateJavascript(code, null) } }
 
+        /** v139: صورة الخط + النص المرفق في شير واحد (صورة وكاتشن). */
+        @JavascriptInterface
+        fun shareLineImage(base64: String?, text: String?, fileName: String?) {
+            if (base64.isNullOrBlank()) return
+            val bytes = try { Base64.decode(base64, Base64.DEFAULT) } catch (e: IllegalArgumentException) { return }
+            if (bytes.isEmpty()) return
+            runOnUiThread {
+                try {
+                    val dir = File(cacheDir, "shared").apply { if (!exists()) mkdirs() }
+                    val f = File(dir, fileName ?: "line.png")
+                    f.writeBytes(bytes)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+                    val i = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_TEXT, text ?: "")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(i, "مشاركة الخط"))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "مش قادرين نفتح المشاركة", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         /** v134: شير شيت أندرويد عادي بنص جاهز (اسم الخط ورقمه). */
         @JavascriptInterface
         fun shareText(text: String?) {
