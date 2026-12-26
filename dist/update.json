@@ -1,8 +1,8 @@
 {
-  "versionCode": 135,
-  "versionName": "135",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v135.apk",
-  "sha256": "53e62c63aebb71d890599a78baee4bcbfc466a74b293362afb984bf79be4b62d",
-  "size": 2844285,
-  "note": "أرشيف الخطوط بقى نمط واحد: عنوان، رقم كبير (مجموع أرصدة الخطوط المستخدمة وقت الأرشفة)، وتحته المستخدم والباقي — مع عدد الخطوط المستخدمة. إجماليات الأرشيف وأرشيف الشهور بتحسب على الخطوط المستخدمة بس، وأي شهر بصفر بيتشال من القايمة. ومعاها مشاركة الخط وسطر «الباقي» في الكارت."
+  "versionCode": 136,
+  "versionName": "136",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v136.apk",
+  "sha256": "ad90e6fdec538fd59702bf3f84bd0c99ecd3d21d0cdafebf0ce1590d938c148e",
+  "size": 2734830,
+  "note": "إصلاح حساب «الباقي» في أرشيف الخطوط: الباقي = مجموع حدود القسم − مجموع المستخدم، فقسم «عدم الاستخدام» بقى يوري 800,000 بدل 0. المستخدم في القسم ده 0 ومايدخلش في إجمالي الشهر."
 }

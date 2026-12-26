@@ -3617,7 +3617,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(txt.indexOf('عدم الاستخدام (1)')<0)throw new Error('عدد خطوط قسم «عدم الاستخدام» مش 1');
         if(txt.indexOf('المستخدم 80,000')<0)throw new Error('إجمالي المستخدم للقسم مش 80,000');
         if(txt.indexOf('الباقي 170,000')<0)throw new Error('إجمالي الباقي للقسم مش 170,000');
-        // قسم «عدم الاستخدام» مستخدمه صفر، فمش داخل في أي مجموع (زي ما اتطلب)
+        if(txt.indexOf('الباقي 200,000')<0)throw new Error('باقي قسم عدم الاستخدام مش 200,000 (حد الخط 200,000 ومستخدمه صفر)');
+        if(txt.indexOf('المستخدم 0')<0)throw new Error('مستخدم قسم عدم الاستخدام مش 0');
       } finally { S.lines=snap;lineArch=false;tab='lines';cur=0;save();render(); }
     });
     await step('v135-arc-no-zero-months',async function(){
