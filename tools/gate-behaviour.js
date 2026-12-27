@@ -2123,6 +2123,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(t3.indexOf('3 من 10')<0)throw new Error('the retention count is not shown');
       }finally{window.Android=bak2;pSub='';tab='home';cur=0;save();flushSave();render()}
     });
+    /* ===== v155: النسخ الاحتياطي اتنقل من أرشيف الأرباح للإعدادات + padding القايمة تحت الزرار العايم ===== */
+    await step('v155-backup-moved-to-settings',async function(){
+      tab='profit';cur='P';view='act';pSub='more';pStat=null;pDay=null;pQ='';render();
+      var more=document.getElementById('app').textContent||'';
+      if(more.indexOf('النسخ الاحتياطي')>=0)throw new Error('the backup row is still in the profits menu');
+      tab='home';cur=0;pSub='';render();
+      document.getElementById('cap').click();
+      var row=document.querySelector("#sheet [data-a='setbk']");
+      if(!row)throw new Error('no backup row in Settings');
+      if(row.textContent.indexOf('النسخ الاحتياطي')<0)throw new Error('settings row label: '+row.textContent.slice(0,40));
+      row.click();
+      if(document.querySelector('#sheet .sheet'))throw new Error('the settings sheet stayed open over the backup screen');
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('جوجل درايف')<0)throw new Error('the backup screen did not open from Settings');
+      if(pSub!=='backup')throw new Error('pSub is not backup after the settings row: '+pSub);
+      var back=document.querySelector("[data-a='setback']");
+      if(!back)throw new Error('no back button on the backup screen');
+      back.click();
+      if(pSub!=='')throw new Error('back did not leave the backup screen');
+      if(!document.querySelector("#sheet [data-a='setbk']"))throw new Error('back did not return to Settings');
+      document.getElementById('sheet').innerHTML='';
+      tab='cust';cur=0;curE=0;view='act';sel={};selMode=false;book='cust';custF='all';csQ='';render();
+      if(!document.getElementById('clist'))throw new Error('the customers list did not render');
+      var sp=[].slice.call(document.querySelectorAll('#app div')).filter(function(d){return (d.getAttribute('style')||'').indexOf('140px')>=0})[0];
+      if(!sp)throw new Error('the customers list lost its 140px bottom spacer');
+      tab='home';cur=0;render();
+    });
     await step('v109-archive-card-shows-everything',async function(){
       // v109: الأرشيف ليه كارت بكده وإجماليه والإجمالي معاه — ومش بيختفي من الصورة
       var bak=JSON.stringify({exp:S.exp,profit:S.profit});

@@ -1,8 +1,8 @@
 {
-  "versionCode": 154,
-  "versionName": "154",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v154.apk",
-  "sha256": "1c118709cd16a8dee40f900acc8236b61b4b5a5a02a14ae6ec45b36b63b45ab1",
-  "size": 2968930,
-  "note": "v154: البحث بقى ذكي — بيدوّر في العملاء والموردين كلهم وبيجيب الاسم مهما كان الفلتر أو القسم، والنتيجة بتظهر حتى لو الفلتر متعلم مع سطر صغير وزرار «شيل الفلتر» بضغطة. البحث بالاسم الجزئي ومن غير حساسية لتشكيل أو مسافات زيادة. الباقي زي v153."
+  "versionCode": 155,
+  "versionName": "155",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v155.apk",
+  "sha256": "c839bc45cc84b7c5818aa562bcef4038eb4881de52268ae7bc7a99a3bdba4433",
+  "size": 2969335,
+  "note": "v155: النسخ الاحتياطي اتنقل من أرشيف الأرباح للإعدادات (أول صف في شاشة الإعدادات)، واتشال من قايمة الأرباح · المزيد. وكمان القايمة تحت الزرار العايم بقى تحتها مسافة كافية فآخر صف بيبان ويتلمس كامل. البحث الذكي زي v154."
 }
