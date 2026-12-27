@@ -4129,6 +4129,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(LSHARE.txt!==(nm+'\\n'+String(l.n)))throw new Error('نص المشاركة غلط: '+JSON.stringify(LSHARE.txt));
         if(!(LSHARE.sizes&&LSHARE.sizes.n>=LSHARE.sizes.nm))throw new Error('رقم الخط في الصورة أصغر من اسم الخط: '+JSON.stringify(LSHARE.sizes));
         var z=LSHARE.sizes||{};
+        if(z.w!==1200||z.h!==700)throw new Error('مقاس كارت المشاركة لازم 1200×700 — الحالي '+z.w+'×'+z.h);
         if(!(z.w>z.h))throw new Error('كارت المشاركة مش مستطيل بالعرض: '+z.w+'×'+z.h);
         if(z.n!==z.nm)throw new Error('الاسم والرقم مش بنفس الحجم: '+JSON.stringify(z));
         if(!/^[^\s]+$/.test(String(z.numText||'')))throw new Error('رقم الخط في الصورة فيه مسافات: '+JSON.stringify(z.numText));

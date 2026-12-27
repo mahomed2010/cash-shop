@@ -780,8 +780,8 @@ function lineShareText(l){
  return nm+"\n"+String(l.n||'')}
 /* v139: بطاقة صورة بسيطة — خلفية بيضا، اسم الخط بخط كبير، وتحته الرقم */
 function lineShareCard(l){
- /* v145: كارت المشاركة مستطيل بالعرض (1200×800) — اسم الخط والرقم بنفس الحجم، وهوامش مريحة على الجانبين */
- var W=1200,H=800,M=130;
+ /* v146: كارت المشاركة 1200×700 بالظبط — اسم الخط والرقم بنفس الحجم، وهوامش مريحة على الجانبين */
+ var W=1200,H=700,M=130;
  var c=document.createElement('canvas');c.width=W;c.height=H;
  var g=c.getContext('2d');if(!g)return '';
  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
