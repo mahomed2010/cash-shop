@@ -3587,9 +3587,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(t1.indexOf(mkLabel(prevK))<0)throw new Error('الشهر مش في القايمة: '+t1.slice(0,80));
         lmKey=prevK;render();
         var t2=document.getElementById('app').textContent||'';
-        if(t2.indexOf('إجمالي الشهر')<0)throw new Error('مفيش إجمالي الشهر');
+        // v153: محمد مش عايز الرقم المجموع (داخل+خارج) — لا في كارت الشهر ولا في كارت الخط
+        if(t2.indexOf('إجمالي الشهر')>=0)throw new Error('لسه فيه «إجمالي الشهر» المجموع');
+        if(t2.indexOf('1,300')>=0)throw new Error('لسه فيه مجموع الخط الأول (1,300)');
         if(t2.indexOf('1,500')<0)throw new Error('إجمالي الداخل مش 1500: '+t2.slice(0,140));
         if(t2.indexOf('500')<0)throw new Error('إجمالي الخارج مش ظاهر');
+        // v153: الشريط السفلي بيرجّع للجذر من جوه الأرشيف
+        var nb=document.querySelector('#nav [data-t="home"]');
+        if(!nb)throw new Error('زرار الرئيسية مش موجود في الشريط');
+        nb.click();await P();
+        if(lmOpen||lmKey)throw new Error('الشريط السفلي مش رجّع من الأرشيف: lmOpen='+lmOpen+' lmKey='+lmKey);
+        if(tab!=='home')throw new Error('الشريط السفلي مش غيّر التاب: '+tab);
+        var t3=document.getElementById('app').textContent||'';
+        if(t3.indexOf('أرشيف الشهور')>=0)throw new Error('لسه شايف شاشة الأرشيف بعد الدوس على الرئيسية');
         if(t2.indexOf('هدى عثمان')<0)throw new Error('الخط المحذوف مش ظاهر في الأرشيف');
         // يتعمل في النسخة الاحتياطية
         if(JSON.stringify(S).indexOf('lineMonths')<0)throw new Error('الأرشيف مش داخل في البيانات المحفوظة');
@@ -4171,7 +4181,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(z.brandX<0||z.brandY<0||z.brandX+z.brandW>z.w||z.brandY+z.brandH>z.h)throw new Error('لوجو الكارت قريب من الحرف أو خارج الكارت: '+JSON.stringify(z));
         if(z.brandH!==210)throw new Error('ارتفاع لوجو الكارت مش 210: '+z.brandH);
         if(!(z.brandW>140&&z.brandW<260))throw new Error('عرض لوجو الكارت غريب: '+z.brandW);
-        if(z.brandX+z.brandW!==z.w)throw new Error('لوجو الكارت مش ملزوق على الحرف الأيمن: '+(z.brandX+z.brandW)+' بدل '+z.w);
+        if(z.brandX!==0)throw new Error('لوجو الكارت مش ملزوق على الحرف الأيسر: '+z.brandX);
         if(z.brandY!==0)throw new Error('لوجو الكارت مش ملزوق على الحرف العلوي: '+z.brandY);
         if(z.nm!==134||z.n!==134)throw new Error('الاسم والرقم لازم 134px: '+z.nm+'/'+z.n);
         if(!(z.nY-z.nmY>=250&&z.nY-z.nmY<=290))throw new Error('المسافة الرأسية بين الاسم والرقم غلط: '+(z.nY-z.nmY));

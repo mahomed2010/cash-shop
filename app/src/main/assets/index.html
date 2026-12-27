@@ -225,7 +225,9 @@ function todayView(){
 function nav(){var _k=[tab,cur,view,menuOpen,lineArch,pad?1:0,curE?1:0].join('|');if(_k===_navKey)return;_navKey=_k;var cu=MENU.filter(function(m){return m[0]==tab})[0],ln='<i style="display:block;height:2.5px;background:currentColor;border-radius:2px"></i>';
 var mb='width:100%;border:0;text-align:right;padding:13px;font-size:15px;';
 var _ni=function(p){return "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:block;margin:0 auto 2px'>"+p+"</svg>"};$('#nav').innerHTML=[['home','الرئيسية',_ni("<path d='M3 11l9-8 9 8'/><path d='M5 10v10h14V10'/>")],['cust','عملاء',_ni("<circle cx='9' cy='8' r='3.2'/><path d='M3 20c0-3.2 2.7-5 6-5s6 1.8 6 5'/><path d='M16 5.4a3.2 3.2 0 010 5.6'/>")],['lines','الخطوط',_ni("<path d='M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'/>")],['day','يومي',_ni("<path d='M9 6h11M9 12h11M9 18h11'/><path d='M4 6l1.6 1.6L8 5'/><path d='M4 12l1.6 1.6L8 11'/><path d='M4 18l1.6 1.6L8 17'/>")]].map(function(t){return '<button data-t="'+t[0]+'" class="'+(tab==t[0]?'on':'')+'">'+t[2]+t[1]+'</button>'}).join('')+'<button data-mn2="1" class="'+((cu&&!({'home':1,'lines':1,'cust':1}[tab]))||menuOpen?'on':'')+'" aria-expanded="'+menuOpen+'" aria-label="المزيد"><span aria-hidden="true" style="display:flex;flex-direction:column;gap:4px;width:20px;margin:0 auto 4px">'+ln+ln+ln+'</span>المزيد</button>'+(menuOpen?'<div class="card" role="menu" style="position:absolute;bottom:calc(100% + 8px);inset-inline-start:8px;width:210px;margin:0;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.2)">'+MENU.map(function(m){return '<button role="menuitem" data-t="'+m[0]+'" class="ghost" style="'+mb+(tab==m[0]?'font-weight:800;color:var(--red)':'')+'">'+m[1]+'</button>'}).join('')+'<button role="menuitem" data-a="set" class="ghost" style="'+mb+'">الإعدادات</button></div>':'')}
-$('#nav').onclick=function(e){var t=e.target.dataset.t;if(t){tab=t;cur=0;curE=0;selMode=false;menuOpen=false;if(t=='profit'){view='act';pDay=null;pQ='';pM=null}render()}};
+/* v153: أي دوسة على تاب في الشريط السفلي ترجّع للجذر بتاعه من أي عمق — مش لازم ترجع خطوة خطوة */
+function navRoot(t){tab=t;cur=0;curE=0;selMode=false;menuOpen=false;lmOpen=false;lmKey='';lineArch=false;pStat=false;pSub='';view='act';pDay=null;pQ='';pM=null;sel={};dayInline=false;render()}
+$('#nav').onclick=function(e){var t=e.target.dataset.t;if(t){navRoot(t)}};
 var OPN={send:'تحويل من خطي',recv:'استلام على خطي',topup:'شحن خط من النقدية'};
 function opRow(o){var c=S.cust.find(function(x){return x.id==o.c}),l=opLine(o);
 return '<div class="item"><div><b>'+OPN[o.k]+'</b><div class="sub">'+(c?esc(ph(c.n))+' · ':'')+esc(ph(l))+'</div><div class="sub">'+dt(o.t)+'</div></div><div style="text-align:left"><b>'+f(o.a)+'</b>'+(o.fee?'<div class="sub pos">عمولة '+f(o.fee)+'</div>':'')+'</div></div>'}
@@ -804,12 +806,12 @@ function lineShareCard(l){
  g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';
  g.fillStyle='#0f2742';g.fillText(nm,W/2,132);
  g.fillStyle='#1d6fe0';g.fillText(num,W/2,399);
- /* v152: لوك-أب شفاف (مارك + CITY CASH) 210px ملزوق في الركن الأيمن فوق — 0 يمين / 0 فوق، مفيش أي خلفية بيضا */
+ /* v153: لوك-أب شفاف (مارك + CITY CASH) 210px ملزوق في الركن الأيسر فوق — 0 شمال / 0 فوق، مفيش أي خلفية بيضا */
  var brand=false,bh=210,bw=0,bx=0,by=0;
  try{
   if(BRAND&&BRAND.complete&&BRAND.naturalWidth){
    bw=Math.round(bh*BRAND.naturalWidth/BRAND.naturalHeight);
-   bx=W-bw; by=0;
+   bx=0; by=0;
    g.globalAlpha=0.92;
    g.drawImage(BRAND,bx,by,bw,bh);
    g.globalAlpha=1;
@@ -923,7 +925,7 @@ else{body=`<div class='card' style='padding:16px;margin-bottom:12px'><div class=
 var empty=(lineArch?arc:act).length?'':'<div class="empty">'+(lineArch?'الأرشيف فاضي.':'مفيش خطوط. اضغط + خط.')+'</div>';
 return head+body+empty+(lineArch?'':`<button class='ghost' data-a='topup' style='width:100%;margin-top:8px'>شحن خط من النقدية</button>`)+`<div style='height:24px'></div>`}
 IC.eye=svg(`<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/>`);IC.eyeoff=svg(`<path d='M3 3l18 18M10.6 6.2A9.8 9.8 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.9M6.6 7.6A17 17 0 002 12s4 7 10 7c1.4 0 2.7-.3 3.9-.8'/>`);IC.swap=svg(`<path d='M7 7h11l-3-3M17 17H6l3 3'/>`);IC.out=svg(`<circle cx='12' cy='12' r='9'/><path d='M8 12h8'/>`);IC.plus=svg(`<circle cx='12' cy='12' r='9'/><path d='M12 8v8M8 12h8'/>`);
-document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;cur=0;curE=0;if(tab=='profit'){view='act';pDay=null;pQ='';pM=null;sel={};selMode=false;pSub='';dayInline=false}render()}});
+document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){navRoot(g.dataset.go)}});
 var showCu=false;document.addEventListener('click',function(e){if(e.target.closest('[data-tg="cu"]')){showCu=!showCu;render()}});
 function lineWarn(){var W=S.lines.filter(function(l){return !l.arch}).map(function(l){return {l:l,r:Math.max(0,limOf(l)-monthInc(l))}}).filter(function(o){return o.r<=20000&&o.l.b>0}).sort(function(a,b){return a.r-b.r});if(!W.length)return '';var red=W.some(function(o){return o.r<=15000});return `<div class='warn' data-go='lines' style='padding:14px;border-radius:16px;margin:0 0 14px;cursor:pointer${red?";background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad)":''}'><b>تنبيه: ${W.length>1?'خطوط قربت':'خط قرب'} من الحد الشهري</b>${W.map(function(o){return `<div class='row' style='margin-top:8px'><span>${esc(o.l.nm||o.l.n)}</span><b style='color:${o.r<=0?'var(--bad)':'inherit'}'>${o.r<=0?'وصل للحد':'باقي '+nf(o.r)}</b></div>`}).join('')}</div>`}
 function mk(n){var s='';for(var i=0;i<n;i++)s+='<i></i>';return "<span class='mk' role='img' aria-label='مخفي'>"+s+'</span>'}
@@ -1030,10 +1032,10 @@ function lmView(){
  var m=lmData(lmKey);if(!m)return lmView.call(null);
  var t=lmTotals(m),rows=(m.lines||[]).slice().sort(function(a,b){return (+b.inc||0)-(+a.inc||0)});
  h="<div style='display:flex;align-items:center;gap:6px;margin:8px 0 14px'><button class='ghost' data-a='lmback2' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><b style='flex:1;text-align:center;color:var(--sky);font-size:18px'>"+esc(mkLabel(lmKey))+(m.live?"<div class='sub' style='font-weight:400'>الشهر الحالي · أرقام حية</div>":"")+"</b><span style='width:34px'></span></div>";
- h+="<div class='card' style='padding:16px'><div class='row'><span class='k'>إجمالي الشهر</span><b style='font-size:18px'>"+f(t.tot)+"</b></div><div class='row' style='margin-top:8px'><span class='sub'>إجمالي الداخل</span><b class='pos'>"+f(t.inc)+"</b></div><div class='row' style='margin-top:4px'><span class='sub'>إجمالي الخارج</span><b class='neg'>"+f(t.out)+"</b></div><div class='row' style='margin-top:4px'><span class='sub'>الخطوط المستخدمة</span><b style='font-size:15px'>"+(m.lines||[]).filter(function(x){return (+x.inc||0)>0}).length.toLocaleString('en-US')+"</b></div></div>";
+ h+="<div class='card' style='padding:16px'><div class='row'><span class='sub'>إجمالي الداخل</span><b class='pos'>"+f(t.inc)+"</b></div><div class='row' style='margin-top:4px'><span class='sub'>إجمالي الخارج</span><b class='neg'>"+f(t.out)+"</b></div><div class='row' style='margin-top:4px'><span class='sub'>الخطوط المستخدمة</span><b style='font-size:15px'>"+(m.lines||[]).filter(function(x){return (+x.inc||0)>0}).length.toLocaleString('en-US')+"</b></div></div>";
  h+="<div class='card' style='margin-top:10px'>"+rows.map(function(r){
   return "<button data-a='lmline' data-v='"+r.id+"' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 2px;border-bottom:1px solid var(--line)'><div class='row'><b style='font-size:16px'>"+esc(r.nm||r.n)+"</b><span class='sub' style='direction:ltr'>"+esc(r.n)+"</span></div>"
-   +"<div class='row' style='margin-top:4px'><span class='sub'>داخل "+f(r.inc)+" · خارج "+f(r.out)+"</span><b style='font-size:15px'>"+f(r.tot)+"</b></div>"
+   +"<div class='row' style='margin-top:4px'><span class='sub'>داخل "+f(r.inc)+" · خارج "+f(r.out)+"</span></div>"
    +"<div class='row' style='margin-top:2px'><span class='sub'>الحد "+f(r.lim)+" · الباقي "+f(r.rem)+"</span></div></div></button>"}).join('')+"</div>";
  return h}
 function monthInc(l){return l.mk==mkey()?(l.mi||0):0}

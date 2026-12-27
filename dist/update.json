@@ -1,8 +1,8 @@
 {
-  "versionCode": 152,
-  "versionName": "152",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v152.apk",
-  "sha256": "64fb2358b5f85f5061a8bb88ef50b0b39c67d098879e2ef977566630e41cadff",
-  "size": 2968628,
-  "note": "v152: كارت المشاركة بقى 1200×500 — اللوجو الشفاف 210px ملزوق فوق يمين، والاسم والرقم 134px وبينهم سطر فاضي كامل. الأيقونة والهيدر والباقي زي v151."
+  "versionCode": 153,
+  "versionName": "153",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v153.apk",
+  "sha256": "525fac4de825badd19c4967e0b3a9bdeab3df5ce821c5643b3cd9edaed518159",
+  "size": 2968652,
+  "note": "v153: لوجو كارت المشاركة اتنقل للركن الشمال بنفس المقاس 210px (0 شمال / 0 فوق) — والاسم والرقم 134px زي ما هما. شاشة الأرقام: اتشال الرقم المجموع (داخل + خارج) من كارت الشهر ومن كارت الخط، والداخل والخارج فضلوا منفصلين، والحد/الباقي زي ما هما. أزرار الشريط السفلي بقت ترجّعك لجذر التاب من أي عمق."
 }
