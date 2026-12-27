@@ -121,6 +121,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(document.querySelector('[data-a=hgave]')||document.querySelector('[data-a=htook]'))throw new Error('the ربح/مصاريف bar is still on the home screen');
       if(document.getElementById('hbb'))throw new Error('the home bar element is still there');
     });
+    await step('brand-header',async function(){
+      tab='home';cur=0;render();await P();
+      var imgs=[].slice.call(document.querySelectorAll('header img.brand'));
+      if(imgs.length<2)throw new Error('صور اللوجو مش في الهيدر');
+      var light=imgs.filter(function(i){return i.className.indexOf('brand-light')>-1})[0];
+      if(!light)throw new Error('نسخة اللوجو الفاتحة مش موجودة');
+      if(!light.complete||!light.naturalWidth)throw new Error('صورة اللوجو مالمتش (مسار غلط؟)');
+      var r=light.getBoundingClientRect();
+      if(r.height<30)throw new Error('اللوجو صغير في الهيدر: '+Math.round(r.height)+'px');
+      var ratio=r.width/r.height, nat=light.naturalWidth/light.naturalHeight;
+      if(Math.abs(ratio-nat)>0.08)throw new Error('اللوجو متمدد أو مضغوط: '+ratio.toFixed(2)+' بدل '+nat.toFixed(2));
+      var hdr=document.querySelector('header').getBoundingClientRect();
+      if(r.right>hdr.right+1||r.left<hdr.left-1||r.bottom>hdr.bottom+1)throw new Error('اللوجو خارج حدود الهيدر');
+      var h1=document.getElementById('shop');
+      if(!h1||!h1.textContent.trim())throw new Error('اسم المحل مش في الهيدر');
+      if(h1.getBoundingClientRect().height<10)throw new Error('اسم المحل مش ظاهر');
+      var bak=S.theme;
+      try{
+        S.theme='dark';applyTheme();render();await P();
+        var vis=[].slice.call(document.querySelectorAll('header img.brand')).filter(function(i){return getComputedStyle(i).display!=='none'});
+        if(vis.length!==1||vis[0].className.indexOf('brand-dark')<0)throw new Error('في الوضع الغامق لازم تظهر نسخة اللوجو الفاتحة بس');
+        if(!vis[0].complete||!vis[0].naturalWidth)throw new Error('لوجو الوضع الغامق مالمتش');
+        S.theme='light';applyTheme();render();await P();
+        var vis2=[].slice.call(document.querySelectorAll('header img.brand')).filter(function(i){return getComputedStyle(i).display!=='none'});
+        if(vis2.length!==1||vis2[0].className.indexOf('brand-light')<0)throw new Error('في الوضع الفاتح لازم تظهر نسخة اللوجو الغامقة بس');
+      } finally {S.theme=bak;applyTheme();render()}
+    });
     await step('home-values',async function(){
       showC=showL=showCu=showCap=true;render();
       var t=document.getElementById('app').textContent||'';
@@ -3498,11 +3525,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           return sent[sent.length-1];
         }
         var t1=shareIt(9401);
-        if(t1!=='هدى عثمان\\n01061167445')throw new Error('نص المشاركة غلط: '+JSON.stringify(t1));
+        if(t1!=='هدى عثمان\\n\\n01061167445')throw new Error('نص المشاركة غلط: '+JSON.stringify(t1));
         var t2=shareIt(9402);
-        if(t2!=='01111112222\\n01111112222')throw new Error('نص مشاركة الخط من غير اسم: '+JSON.stringify(t2));
+        if(t2!=='01111112222\\n\\n01111112222')throw new Error('نص مشاركة الخط من غير اسم: '+JSON.stringify(t2));
         var t3=shareIt(9403);
-        if(t3!=='هدى عثمان رقم - 3\\n01061167445')throw new Error('الاسم المخزّن اتغيّر: '+JSON.stringify(t3));
+        if(t3!=='هدى عثمان رقم - 3\\n\\n01061167445')throw new Error('الاسم المخزّن اتغيّر: '+JSON.stringify(t3));
         // من ملف الخط
         sent=[];
         tab='lines';cur='L9401';view='act';render();
@@ -3510,7 +3537,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(!b3)throw new Error('مفيش زرار مشاركة في ملف الخط');
         b3.click();
         document.querySelector("[data-a=lmsend]").click();
-        if(sent[0]!=='هدى عثمان\\n01061167445')throw new Error('نص المشاركة من ملف الخط غلط: '+JSON.stringify(sent[0]));
+        if(sent[0]!=='هدى عثمان\\n\\n01061167445')throw new Error('نص المشاركة من ملف الخط غلط: '+JSON.stringify(sent[0]));
       } finally {
         window.Android=bak;S.lines=snap;document.getElementById('sheet').innerHTML='';cur=0;tab='lines';save();render();
       }
@@ -3771,7 +3798,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         document.querySelector("[data-a=lmsend]").click();
         if(!sent.length)throw new Error('الشير مااتنفذش بعد «مشاركة»');
         var s0=sent[0];
-        if(s0.txt!=='هدى عثمان رقم - 3\\n01061167445')throw new Error('النص المرفق غلط: '+JSON.stringify(s0.txt));
+        if(s0.txt!=='هدى عثمان رقم - 3\\n\\n01061167445')throw new Error('النص المرفق غلط: '+JSON.stringify(s0.txt));
         if((s0.b64||'').indexOf('iVBOR')!==0)throw new Error('المرفق مش صورة PNG حقيقية');
         if(s0.b64.length<3000)throw new Error('الصورة صغيرة أوي — يمكن فاضية');
         if(!document.getElementById('sheet').innerHTML.trim()==='')throw new Error('الورقة فضلت مفتوحة بعد الإرسال');
@@ -4126,7 +4153,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(!document.getElementById('lshimg'))throw new Error('صورة المعاينة مش ظاهرة');
         var bin=atob(LSHARE.card.slice(0,16));
         if(bin.charCodeAt(0)!=0x89||bin.charCodeAt(1)!=0x50||bin.charCodeAt(2)!=0x4e||bin.charCodeAt(3)!=0x47)throw new Error('الصورة اللي هتتبعت مش PNG');
-        if(LSHARE.txt!==(nm+'\\n'+String(l.n)))throw new Error('نص المشاركة غلط: '+JSON.stringify(LSHARE.txt));
+        if(LSHARE.txt!==(nm+'\\n\\n'+String(l.n)))throw new Error('نص المشاركة لازم يكون الاسم ثم سطر فاضي ثم الرقم — طلع: '+JSON.stringify(LSHARE.txt));
         if(!(LSHARE.sizes&&LSHARE.sizes.n>=LSHARE.sizes.nm))throw new Error('رقم الخط في الصورة أصغر من اسم الخط: '+JSON.stringify(LSHARE.sizes));
         var z=LSHARE.sizes||{};
         if(z.w!==1200||z.h!==700)throw new Error('مقاس كارت المشاركة لازم 1200×700 — الحالي '+z.w+'×'+z.h);
@@ -4135,6 +4162,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(!/^[^\s]+$/.test(String(z.numText||'')))throw new Error('رقم الخط في الصورة فيه مسافات: '+JSON.stringify(z.numText));
         if(z.numW>z.w-2*z.margin)throw new Error('الرقم واخد عرض الكارت كله من غير هوامش ('+z.numW+')');
         if(z.nmW>z.w-2*z.margin)throw new Error('الاسم واخد عرض الكارت كله من غير هوامش ('+z.nmW+')');
+        if(z.brand!==true)throw new Error('لوجو CITY CASH مش على كارت المشاركة');
         var im=document.getElementById('lshimg');
         if(im&&im.complete&&im.naturalWidth&&!(im.naturalWidth>im.naturalHeight))throw new Error('الصورة في المعاينة مش مستطيلة بالعرض: '+im.naturalWidth+'×'+im.naturalHeight);
         threw=null;try{lineShareSend()}catch(e){threw=String(e)}
