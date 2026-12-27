@@ -3925,6 +3925,116 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         lmOpen=false;lmKey='';lineArch=false;pSub='';tab='home';cur=0;save();render();
       }
     });
+    /* v143: كل عنصر في قايمة الترس باللمس — وكل واحد لازم ينفّذ شغله مش بس يقفل القايمة */
+    await step('touch-gear-menu-every-item',async function(){
+      var bakS=JSON.stringify(S);
+      try{
+        function tap(el){var o={bubbles:true,cancelable:true,pointerId:1,pointerType:'touch',isPrimary:true};el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',o));el.click()}
+        function openMenu(){
+          document.getElementById('sheet').innerHTML='';
+          tab='lines';cur=0;view='act';lineArch=false;render();
+          var g=document.querySelector('#app [data-a=linemenu]');
+          if(!g)throw new Error('زرار الترس مش موجود');
+          tap(g);
+          return +g.getAttribute('data-id');
+        }
+        function item(a){var b=document.querySelector('#sheet [data-a='+a+']');if(!b)throw new Error('عنصر مش موجود في القايمة: '+a);tap(b)}
+        function title(){return (document.querySelector('#sheet h2')||{}).textContent||''}
+        function submit(){var f=document.querySelector('#sheet form');if(!f)throw new Error('مفيش فورم');tap(f.querySelector('button[type=submit]'))}
+        function setv(n,v){var e=document.querySelector('#sheet [name='+n+']');if(!e)throw new Error('مفيش حقل '+n+' في الشيت');e.value=String(v)}
+        function lineOf(id){return S.lines.filter(function(x){return x.id==id})[0]}
+
+        var lid=openMenu();await P();
+        item('lineop');await P();
+        if(!document.querySelector('#sheet form')||!title())throw new Error('«عملية على خط» مافتحش شيت ('+title()+')');
+
+        lid=openMenu();await P();
+        item('linefix');await P();
+        if(title().indexOf('تصحيح الرصيد')<0)throw new Error('«تصحيح الرصيد» فتح: '+title());
+        setv('b',1234);submit();await P();await P();
+        if(lineOf(lid).b!==1234)throw new Error('تصحيح الرصيد ماتنفذش (الرصيد '+lineOf(lid).b+')');
+
+        lid=openMenu();await P();
+        item('linefixinc');await P();
+        if(title().indexOf('تصحيح الداخل')<0)throw new Error('«تصحيح الداخل» فتح: '+title());
+        var mi0=monthInc(lineOf(lid));
+        setv('mi',555);submit();await P();await P();
+        if(monthInc(lineOf(lid))===mi0)throw new Error('تصحيح الداخل ماتنفذش');
+
+        lid=openMenu();await P();
+        item('lineedit');await P();
+        if(title().indexOf('تعديل الخط')<0)throw new Error('«تعديل الخط» فتح: '+title());
+        setv('nm','اسم تجربة');submit();await P();await P();
+        if(String(lineOf(lid).nm)!=='اسم تجربة')throw new Error('تعديل الخط ماتنفذش');
+
+        lid=openMenu();await P();
+        item('linedel');await P();
+        if(title().indexOf('حذف')<0)throw new Error('«حذف الخط» فتح: '+title());
+        submit();await P();await P();
+        if(S.lines.some(function(x){return x.id==lid}))throw new Error('حذف الخط ماتنفذش');
+        if(!(S.delLines||[]).some(function(x){return x.id==lid}))throw new Error('الخط المحذوف مش في سلة الحذف');
+
+        openMenu();await P();
+        var cl=document.querySelector('#sheet [data-a=sheetclose]');
+        if(!cl)throw new Error('«إلغاء» مش في القايمة');
+        tap(cl);await P();
+        if(document.getElementById('sheet').innerHTML.length)throw new Error('«إلغاء» ماقفلش القايمة');
+      } finally {
+        S=JSON.parse(bakS);document.getElementById('sheet').innerHTML='';
+        cur=0;tab='lines';curE=0;lineArch=false;lmOpen=false;save();render();
+      }
+    });
+    /* v143: لمسة حقيقية (pointerdown + pointerup + click) على عناصر قايمة الترس ومعاينة المشاركة */
+    await step('touch-gear-archive-and-share',async function(){
+      var bakS=JSON.stringify(S);
+      try{
+        function tap(el){
+          var o={bubbles:true,cancelable:true,pointerId:1,pointerType:'touch',isPrimary:true};
+          el.dispatchEvent(new PointerEvent('pointerdown',o));
+          el.dispatchEvent(new PointerEvent('pointerup',o));
+          el.click();
+        }
+        tab='lines';cur=0;view='act';lineArch=false;lmOpen=false;render();await P();
+        var g=document.querySelector('#app [data-a=linemenu]');
+        if(!g)throw new Error('زرار الترس مش موجود في كارت الخط');
+        var lid=+g.getAttribute('data-id');
+        var l0=S.lines.filter(function(x){return x.id==lid})[0];
+        var bal0=l0.b, mv0=(l0.e||[]).length;
+        tap(g);await P();
+        var ab=document.querySelector('#sheet [data-a=linearchq]');
+        if(!ab)throw new Error('عنصر «أرشيف الخط» مش في قايمة الترس');
+        if(String(ab.getAttribute('data-id'))!==String(lid))throw new Error('عنصر الأرشفة شايل id غلط');
+        tap(ab);await P();await P();
+        if(!document.querySelector('#sheet form'))throw new Error('لمسة على «أرشيف الخط» قفلت القايمة من غير شيت تأكيد');
+        var f=document.querySelector('#sheet form');
+        var sub=f.querySelector('button[type=submit]');
+        if(!sub)throw new Error('مفيش زرار تأكيد في شيت الأرشفة');
+        tap(sub);await P();await P();
+        var q=S.lines.filter(function(x){return x.id==lid})[0];
+        if(!q||!q.arch)throw new Error('الخط ماتأرشفش من قايمة الترس');
+        if(q.b!==bal0||(q.e||[]).length!==mv0)throw new Error('رصيد أو حركات الخط اتغيروا بالأرشفة');
+        if(document.querySelector('#app [data-l="'+lid+'"]'))throw new Error('الخط المؤرشف لسه في قايمة النشط');
+        // ظهر في تقرير الخطوط متعلّم «مؤرشف»
+        rp.t='lines';tab='rep';cur=0;curE=0;render();await P();
+        var rt=document.getElementById('app').textContent||'';
+        if(rt.indexOf('مؤرشف')<0)throw new Error('تقرير الخطوط مش بيعلّم الخط المؤرشف');
+        var nmq=String(q.nm||'').trim()||String(q.n);
+        if(rt.indexOf(nmq)<0)throw new Error('الخط المؤرشف مش ظاهر في تقرير الخطوط');
+        // ومعاينة المشاركة: لمسة على «مشاركة» لازم تنفّذ الإرسال
+        var l2=(S.lines||[]).filter(function(x){return !x.arch})[0];
+        tab='lines';view='act';lineArch=false;cur='L'+l2.id;curE=0;render();await P();
+        tap(document.querySelector('#app [data-a=lineshare]'));await P();
+        if(!document.getElementById('lshimg'))throw new Error('معاينة المشاركة مفتحتش');
+        var sb=document.querySelector('#sheet [data-a=lmsend]');
+        if(!sb)throw new Error('زرار المشاركة مش في المعاينة');
+        window.__lastA='';
+        tap(sb);await P();await P();
+        if(window.__lastA!=='lmsend')throw new Error('لمسة «مشاركة» مقفلتش المعاينة من غير ما تنفّذ (آخر زر: '+window.__lastA+')');
+      } finally {
+        S=JSON.parse(bakS);document.getElementById('sheet').innerHTML='';LSHARE=null;
+        cur=0;tab='lines';curE=0;lineArch=false;lmOpen=false;save();render();
+      }
+    });
     /* v142: صفحة الخط — كل زرار باسمه ومكانه: مفيش تراكب، مفيش زرار من غير معالج، ومقاس لمس حقيقي */
     await step('line-page-buttons',async function(){
       var bakS=JSON.stringify(S);

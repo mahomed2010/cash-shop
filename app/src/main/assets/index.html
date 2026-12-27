@@ -333,11 +333,14 @@ var SHEET_GEN=0;
   new MutationObserver(function(){if(el.children.length)lock();else unlock()}).observe(el,{childList:true});
   document.addEventListener('sheetopen',lock);
   var downOut=false;
-  el.addEventListener('pointerdown',function(e){downOut=!e.target.closest('form')},true);
-  el.addEventListener('pointerup',function(e){var out=!e.target.closest('form');if(downOut&&out){el.innerHTML=''}downOut=false},true);
+  /* v143: «جوه الشيت» = جوه فورم أو جوه كارت. الشيتات اللي من غير <form> (قايمة الترس، معاينة مشاركة الخط)
+     كانت بتتقفل على pointerup قبل ما الـclick يوصل، فالزرار ماكانش بيتنفذ خالص. */
+  function inSheet(t){try{return !!(t&&t.closest&&(t.closest('form')||t.closest('.card')))}catch(e){return false}}
+  el.addEventListener('pointerdown',function(e){downOut=!inSheet(e.target)},true);
+  el.addEventListener('pointerup',function(e){var out=!inSheet(e.target);if(downOut&&out){el.innerHTML=''}downOut=false},true);
   el.addEventListener('pointercancel',function(){downOut=false},true);
-  el.addEventListener('touchmove',function(e){if(!e.target.closest('form'))e.preventDefault()},{passive:false});
-  el.addEventListener('wheel',function(e){if(!e.target.closest('form'))e.preventDefault()},{passive:false});
+  el.addEventListener('touchmove',function(e){if(!inSheet(e.target))e.preventDefault()},{passive:false});
+  el.addEventListener('wheel',function(e){if(!inSheet(e.target))e.preventDefault()},{passive:false});
  }
  if(document.readyState!=='loading')boot();else document.addEventListener('DOMContentLoaded',boot);
 })();
