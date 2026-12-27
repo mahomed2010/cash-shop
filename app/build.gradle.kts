@@ -13,8 +13,8 @@ android {
         applicationId = "com.mohamed.arafa.cashshop"
         minSdk = 23
         targetSdk = 34
-        versionCode = 140
-        versionName = "140"
+        versionCode = 141
+        versionName = "141"
     }
 
     signingConfigs {

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
+import android.content.ClipData
 import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
@@ -209,6 +210,29 @@ class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
+    /* ===== v141: سجل آخر خطأ — عشان أي كراش يبان سببه بدل ما التطبيق يقفل ===== */
+    @Volatile private var crashAt = 0L
+    @Volatile private var crashWhere = ""
+    @Volatile private var crashMsg = ""
+
+    private fun noteCrash(where: String, t: Throwable) {
+        crashAt = System.currentTimeMillis()
+        crashWhere = where
+        crashMsg = (t.message ?: t.javaClass.simpleName).take(300)
+        try {
+            File(filesDir, "last-crash.txt").writeText(
+                crashAt.toString() + "\n" + where + "\n" + crashMsg + "\n" +
+                    android.util.Log.getStackTraceString(t)
+            )
+        } catch (e: Throwable) { }
+    }
+
+    private fun crashJson(): String = try {
+        JSONObject().put("at", crashAt).put("where", crashWhere).put("msg", crashMsg).toString()
+    } catch (e: Throwable) {
+        "{\"at\":0,\"where\":\"\",\"msg\":\"\"}"
+    }
+
     private fun isStateJson(text: String): Boolean = try {
         val json = JSONObject(text)
         json.has("capital") || json.has("ops") || json.has("lines") || json.has("cust")
@@ -254,7 +278,11 @@ class MainActivity : Activity() {
                 .putString("bk_last_file", f.name).putLong("bk_last_size", f.length())
                 .remove("bk_last_err").apply()
             // v127: رفع تلقائي للنسخة الجديدة على درايف — محاولة واحدة، والنسخة المحلية هي الأساس دايماً
-            try { if (drive.isConnected()) Thread { drive.uploadAuto(f.name, bytes) }.start() } catch (e: Exception) { }
+            try {
+                if (drive.isConnected()) Thread {
+                    try { drive.uploadAuto(f.name, bytes) } catch (t: Throwable) { noteCrash("uploadAuto", t) }
+                }.start()
+            } catch (t: Throwable) { noteCrash("uploadAutoStart", t) }
             null
         } catch (e: Exception) {
             p.edit().putLong("bk_last_fail", System.currentTimeMillis())
@@ -311,29 +339,53 @@ class MainActivity : Activity() {
         /** الصفحة بتبعت ملف الـPDF كـbase64، وهنا بنحفظه ونفتح قائمة المشاركة. */
         private fun js(code: String) { webView.post { webView.evaluateJavascript(code, null) } }
 
-        /** v139: صورة الخط + النص المرفق في شير واحد (صورة وكاتشن). */
+        /**
+         * v141: صورة الخط + النص المرفق في شير واحد (صورة وكاتشن).
+         * بيرجع "ok" أو "err:..." عشان الواجهة تعرف تعرض السبب بدل ما تسكت.
+         */
         @JavascriptInterface
-        fun shareLineImage(base64: String?, text: String?, fileName: String?) {
-            if (base64.isNullOrBlank()) return
-            val bytes = try { Base64.decode(base64, Base64.DEFAULT) } catch (e: IllegalArgumentException) { return }
-            if (bytes.isEmpty()) return
+        fun shareLineImage(base64: String?, text: String?, fileName: String?): String {
+            val payload = ShareImage.payload(base64) ?: return "err:empty"
+            val bytes = try { Base64.decode(payload, Base64.DEFAULT) } catch (e: Exception) { return "err:decode" }
+            if (bytes.isEmpty()) return "err:empty"
+            if (!ShareImage.isPng(bytes)) return "err:notpng"
+            val uri = try {
+                val dir = File(cacheDir, "shared").apply { if (!exists()) mkdirs() }
+                dir.listFiles()?.forEach { if (it.isFile && it.name.endsWith(".png")) it.delete() }
+                val f = File(dir, ShareImage.fileName(fileName, "line"))
+                f.writeBytes(bytes)
+                if (f.length() <= 0L) return "err:write"
+                FileProvider.getUriForFile(this@MainActivity, packageName + ".fileprovider", f)
+            } catch (t: Throwable) {
+                noteCrash("shareLineImage.uri", t)
+                return "err:uri:" + (t.message ?: t.javaClass.simpleName)
+            }
             runOnUiThread {
                 try {
-                    val dir = File(cacheDir, "shared").apply { if (!exists()) mkdirs() }
-                    val f = File(dir, fileName ?: "line.png")
-                    f.writeBytes(bytes)
-                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
-                    val i = Intent(Intent.ACTION_SEND).apply {
-                        type = "image/png"
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/*"
                         putExtra(Intent.EXTRA_STREAM, uri)
                         putExtra(Intent.EXTRA_TEXT, text ?: "")
+                        clipData = ClipData.newRawUri("line", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    startActivity(Intent.createChooser(i, "مشاركة الخط"))
-                } catch (e: Exception) {
+                    try {
+                        packageManager.queryIntentActivities(send, 0).forEach {
+                            grantUriPermission(
+                                it.activityInfo.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
+                        }
+                    } catch (e: Exception) { }
+                    startActivity(
+                        Intent.createChooser(send, "مشاركة الخط")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    )
+                } catch (t: Throwable) {
+                    noteCrash("shareLineImage.chooser", t)
                     Toast.makeText(this@MainActivity, "مش قادرين نفتح المشاركة", Toast.LENGTH_SHORT).show()
                 }
             }
+            return "ok"
         }
 
         /** v134: شير شيت أندرويد عادي بنص جاهز (اسم الخط ورقمه). */
@@ -363,14 +415,16 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun driveAuth(): String = drive.startAuth()
+        fun driveAuth(): String = try { drive.startAuth() } catch (t: Throwable) { noteCrash("driveAuth", t); "" }
 
         @JavascriptInterface
-        fun driveStatus(): String = drive.statusJson()
+        fun driveStatus(): String = try { drive.statusJson() } catch (t: Throwable) { noteCrash("driveStatus", t); "{\"state\":\"idle\",\"connected\":false,\"err\":\"\",\"last\":\"\",\"last_at\":0}" }
 
         @JavascriptInterface
         fun driveUpload(json: String, name: String): String {
-            Thread { drive.upload(name, json.toByteArray(Charsets.UTF_8)) }.start()
+            Thread {
+                try { drive.upload(name, json.toByteArray(Charsets.UTF_8)) } catch (t: Throwable) { noteCrash("driveUpload", t) }
+            }.start()
             return "1"
         }
 
@@ -386,6 +440,10 @@ class MainActivity : Activity() {
             ui.post { saveAndShare(fileName, "application/pdf", ".pdf", bytes, R.string.share_pdf) }
         }
 
+        /** v141: آخر خطأ حصل جوه التطبيق — الواجهة بتعرضه عشان نعرف السبب. */
+        @JavascriptInterface
+        fun lastError(): String = crashJson()
+
         /** نسخة البيانات المحفوظة جوه التطبيق (بترجع للصفحة قبل ما تشتغل). */
         @JavascriptInterface
         fun loadState(): String = readState() ?: ""
@@ -398,7 +456,9 @@ class MainActivity : Activity() {
             val now = System.currentTimeMillis()
             if (now - bkLastTry >= BK_EVERY_MS) {
                 bkLastTry = now
-                Thread { writeLocalBackup(json) }.start()
+                Thread {
+                    try { writeLocalBackup(json) } catch (t: Throwable) { noteCrash("localBackup", t) }
+                }.start()
             }
         }
 

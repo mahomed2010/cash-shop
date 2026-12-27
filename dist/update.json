@@ -1,8 +1,8 @@
 {
-  "versionCode": 140,
-  "versionName": "140",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v140.apk",
-  "sha256": "fd06c90645f201cfb048974e0356e4cd8b92b1d3cdc6935096bd684e0cbf6b8c",
-  "size": 2740851,
-  "note": "إصلاح تكرار «خارج» في أرشيف الشهور (كل حركة بتتعد مرة واحدة + تصحيح الأرشيف القديم)، مشاركة الخط بمعاينة صورة + نص في شير واحد، «أرشف» جوه صفحة الخط، والضغط على أي خط في شاشة الشهر يفتح حركاته. والبوابة بقت بتلمس كل زرار في كل قسم."
+  "versionCode": 141,
+  "versionName": "141",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v141.apk",
+  "sha256": "468af297c2c7a1d5dd0700ecaa3deb5df8d680b52bd4b5088b291fab69ca066f",
+  "size": 2745092,
+  "note": "v141: شبكة أمان ضد الكراش — أي خطأ في الأرشفة أو المشاركة بيظهر رسالة عربي بدل ما التطبيق يقفل، المشاركة بقت Intent مظبوط (image/* + clipData + إذن قراءة صريح لكل تطبيق)، وبوابة جديدة بتحمي مسار المشاركة + اختبار كراش للأرشفة والمشاركة على خط حقيقي، وقواعد QA في QA-RULES.md."
 }

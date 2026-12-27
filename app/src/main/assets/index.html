@@ -629,9 +629,12 @@ if(a=='daytoday'){dayK=dkey(Date.now());dayEdit=null;render();return}
 if(a=='perf'){perfSheet();return}
 if(a=='sheetclose'){$('#sheet').innerHTML='';return}
 if(a=='linemenu'){lineMenu(t.dataset.id);return}if(a=='lineop'){$('#sheet').innerHTML='';openOp();return}if(a=='linefix'){$('#sheet').innerHTML='';lineFix(t.dataset.id);return}if(a=='linefixinc'){$('#sheet').innerHTML='';lineFixInc(t.dataset.id);return}if(a=='lineimp'){importLines();return}
-if(a=='linearchq'){var lq=S.lines.find(function(x){return x.id==+t.dataset.id});if(lq){var wasArch=lq.arch;okL=wasArch?'استرجاع':'أرشفة';var nmq=esc(ph(lq.nm||lq.n)),numq=esc(ph(lq.n));var bodyQ=wasArch?("<p>الخط <b>"+nmq+"</b> ("+numq+") هيرجع للخطوط تاني، وهيرجع يتعد في إجمالي الأرصدة وتنبيهات الحد الشهري.</p>"):("<p>الخط <b>"+nmq+"</b> ("+numq+") هيتنقل لأرشيف الخطوط: مش هيظهر في قائمة الخطوط، ومش هيتحسب في إجمالي الأرصدة ولا في تنبيهات الحد الشهري.</p><p>رصيده الحالي "+(lq.b?"هيتشال من إجمالي أرصدة الخطوط ومن النقدية المحسوبة.":"صفر، فمفيش مبالغ هتتأثر.")+"</p><p>تقدر ترجعه من الأرشيف في أي وقت.</p>");sheet(wasArch?'استرجاع الخط':'أرشفة الخط',bodyQ,function(){
- lineToggle(lq.id);
- if(String(cur)=='L'+lq.id&&!wasArch){cur=0;curE=0;view='act';tab='lines';lmOpen=false;render()}})}return}
+if(a=='linearchq'){try{var lq=S.lines.find(function(x){return x.id==+t.dataset.id});if(lq){var wasArch=lq.arch;okL=wasArch?'استرجاع':'أرشفة';var nmq=esc(ph(lq.nm||lq.n)),numq=esc(ph(lq.n));var bodyQ=wasArch?("<p>الخط <b>"+nmq+"</b> ("+numq+") هيرجع للخطوط تاني، وهيرجع يتعد في إجمالي الأرصدة وتنبيهات الحد الشهري.</p>"):("<p>الخط <b>"+nmq+"</b> ("+numq+") هيتنقل لأرشيف الخطوط: مش هيظهر في قائمة الخطوط، ومش هيتحسب في إجمالي الأرصدة ولا في تنبيهات الحد الشهري.</p><p>رصيده الحالي "+(lq.b?"هيتشال من إجمالي أرصدة الخطوط ومن النقدية المحسوبة.":"صفر، فمفيش مبالغ هتتأثر.")+"</p><p>تقدر ترجعه من الأرشيف في أي وقت.</p>");sheet(wasArch?'استرجاع الخط':'أرشفة الخط',bodyQ,function(){
+ /* v141: الأرشفة بتحصل جوه try/catch، والرسم بعدها مرة واحدة في نهاية الشيت */
+ try{
+  lineToggle(lq.id);
+  if(String(cur)=='L'+lq.id&&!wasArch){cur=0;curE=0;view='act';tab='lines';lmOpen=false}
+ }catch(err){crashLog('archive:'+crashText(err));toast('مش قادرين نأرشف الخط: '+crashText(err),5000)}})}else{toast('الخط مش موجود في القايمة',4000)}}catch(err2){crashLog('archive-open:'+crashText(err2));toast('مش قادرين نفتح الأرشفة: '+crashText(err2),5000)}return}
 if(a=='padkey'){padKey(t.dataset.k);return}
 if(a=='padback'){pad=null;if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null}pendingAnim='back';render();return}
 if(a=='padold'){var kp=pad?pad.k:'gave';pad=null;render();entry(kp);return}
@@ -768,7 +771,8 @@ function lineShareText(l){
 /* v139: بطاقة صورة بسيطة — خلفية بيضا، اسم الخط بخط كبير، وتحته الرقم */
 function lineShareCard(l){
  var W=1000,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;
- var g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
+ var g=c.getContext('2d');if(!g)return '';
+ g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
  var nm=String(l.nm||'').trim()||String(l.n||'');
  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#0f2742';
  var size=120;do{g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';size-=4}
@@ -778,10 +782,10 @@ function lineShareCard(l){
  var num=String(l.n||''),ns=96;
  do{g.font='700 '+ns+'px system-ui,Arial,sans-serif';ns-=4}while(g.measureText(num).width>W-160&&ns>40);
  g.fillText(num,W/2,H/2+110);
- return c.toDataURL('image/png').split(',')[1]}
+ try{return c.toDataURL('image/png').split(',')[1]}catch(err){crashLog('share-card:'+crashText(err));return ''}}
 /* v139: معاينة قبل الإرسال — الصورة اللي هتتبعت بالظبط، وزرار «مشاركة» بس */
 var LSHARE=null;
-function lineShare(id){
+function lineShare(id){try{
  var l=(S.lines||[]).concat(S.delLines||[]).filter(function(x){return x&&x.id==id})[0];
  if(!l){toast('الخط مش موجود');return}
  LSHARE={id:l.id,card:lineShareCard(l),txt:lineShareText(l)};
@@ -789,13 +793,24 @@ function lineShare(id){
   +"<div class='sub' style='margin-bottom:8px;text-align:center'>دي الصورة اللي هتتبعت</div>"
   +"<img id='lshimg' alt='معاينة صورة الخط' src='data:image/png;base64,"+LSHARE.card+"' style='width:100%;border-radius:14px;border:1px solid var(--line);display:block;background:#fff'>"
   +"<button type='button' data-a='lmsend' style='width:100%;margin-top:12px;padding:15px;border-radius:14px;border:0;background:var(--sky);color:#fff;font:inherit;font-weight:800;font-size:16px'>مشاركة</button>"
-  +"</div></div>"}
+  +"</div></div>"}catch(err){crashLog('share-open:'+crashText(err));toast('مش قادرين نجهّز المشاركة: '+crashText(err),5000)}}
 function lineShareSend(){
  if(!LSHARE)return;
+ if(!LSHARE.card){try{if(window.Android&&window.Android.shareText)window.Android.shareText(LSHARE.txt)}catch(e){}toast('الصورة مش جاهزة، بعتنا الاسم والرقم نص.',5000);return}
  try{
   if(window.Android&&window.Android.shareLineImage){
-   window.Android.shareLineImage(LSHARE.card,LSHARE.txt,'line-'+LSHARE.id+'.png');
-   $('#sheet').innerHTML='';return}
+   /* v141: لو الأندرويد رجّع خطأ بنقوله للمستخدم بدل ما الزرار يسكت، وبنبعت الاسم والرقم نص */
+   var r=String(window.Android.shareLineImage(LSHARE.card,LSHARE.txt,'line-'+LSHARE.id+'.png')||'');
+   $('#sheet').innerHTML='';
+   if(r.indexOf('err')===0){
+    var why=r.replace('err:','');
+    if(why=='empty')toast('الصورة طلعت فاضية، بنبعت الاسم والرقم نص.',6000);
+    else if(why=='decode')toast('مش قادرين نقرا الصورة، بنبعت الاسم والرقم نص.',6000);
+    else if(why=='notpng')toast('الصورة مش سليمة، بنبعت الاسم والرقم نص.',6000);
+    else toast('مش قادرين نجهّز الصورة للمشاركة، بنبعت الاسم والرقم نص.',6000);
+    try{if(window.Android&&window.Android.shareText)window.Android.shareText(LSHARE.txt)}catch(e){}
+   }
+   return}
  }catch(e){}
  try{if(window.Android&&window.Android.shareText){window.Android.shareText(LSHARE.txt);$('#sheet').innerHTML='';return}}catch(e){}
  if(navigator.share){try{navigator.share({text:LSHARE.txt});$('#sheet').innerHTML='';return}catch(e){}}
@@ -2086,6 +2101,15 @@ function errbar(err){try{var b=document.getElementById('errbar');if(!b){b=docume
 window.addEventListener('error',function(ev){errbar(ev&&(ev.error||ev.message))});
 window.addEventListener('unhandledrejection',function(ev){errbar(ev&&ev.reason)});
 function toast(m,ms){var t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;inset-inline:16px;top:calc(env(safe-area-inset-top,0px) + 62px);max-width:488px;margin-inline:auto;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;z-index:30;text-align:center;pointer-events:none;opacity:0;transition:opacity .14s ease;font-size:14px';document.body.appendChild(t);document.addEventListener('click',function(){if(t._on){t._on=false;clearTimeout(t._h);clearTimeout(t._h2);t.style.opacity='0';t._h2=setTimeout(function(){if(!t._on)t.style.display='none'},150)}},true)}t.textContent=m;t.style.display='block';t._on=true;t.style.opacity='1';clearTimeout(t._h);clearTimeout(t._h2);t._h=setTimeout(function(){t._on=false;t.style.opacity='0';t._h2=setTimeout(function(){if(!t._on)t.style.display='none'},150)},ms||1400)}
+
+/* v141: شبكة أمان — أي خطأ غير متوقع بيظهر رسالة عربي وبيتسجل، ومش بيسيب الشاشة بيضا ولا يقفل التطبيق */
+function crashText(e){var m=(e&&(e.message||(e.reason&&(e.reason.message||e.reason))))||e||'خطأ غير معروف';return String(m).slice(0,200)}
+function crashLog(m){try{var a=[];try{a=JSON.parse(localStorage.getItem('vcshop1.crash')||'[]')}catch(e){a=[]}a.unshift({t:Date.now(),m:String(m).slice(0,300)});localStorage.setItem('vcshop1.crash',JSON.stringify(a.slice(0,5)))}catch(e){}}
+function crashList(){try{return JSON.parse(localStorage.getItem('vcshop1.crash')||'[]')}catch(e){return []}}
+function nativeLastError(){try{if(window.Android&&window.Android.lastError)return JSON.parse(window.Android.lastError()||'{}')}catch(e){}return null}
+window.addEventListener('error',function(e){var m=crashText(e&&(e.error||e));crashLog('window:'+m);try{toast('حصل خطأ: '+m,5000)}catch(x){}try{if(!document.getElementById('app').children.length)render()}catch(x){}});
+window.addEventListener('unhandledrejection',function(e){crashLog('promise:'+crashText(e))});
+setTimeout(function(){try{var ne=nativeLastError();if(ne&&ne.at&&(Date.now()-ne.at)<600000&&ne.msg){toast('آخر خطأ في التطبيق: '+(ne.where||'')+' — '+ne.msg,6000)}}catch(e){}},2500);
 function stmtRows(c,kind){
 var es=(c.e||[]).filter(function(x){return !x.arch}).slice().sort(function(a,b){return a.t-b.t}),run=0,g=0,k=0,out=[];
 es.forEach(function(x,i){var gv=x.k=='gave';run+=gv?x.a:-x.a;if(gv)g+=x.a;else k+=x.a;

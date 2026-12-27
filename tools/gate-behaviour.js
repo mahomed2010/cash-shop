@@ -3925,6 +3925,63 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         lmOpen=false;lmKey='';lineArch=false;pSub='';tab='home';cur=0;save();render();
       }
     });
+    /* v141: اختبار كراش — الأرشفة والمشاركة على خط حقيقي: مفيش استثناء، والقايمة بتتحدث، والصورة بتتولد */
+    await step('line-archive-share-no-crash',async function(){
+      var bakS=JSON.stringify(S);
+      try{
+        var l=(S.lines||[]).filter(function(x){return !x.arch})[0];
+        if(!l)throw new Error('مفيش خط نشط للتجربة');
+        var nm=String(l.nm||'').trim()||String(l.n);
+        // (1) أرشفة من زرار صفحة الخط — من غير أي استثناء
+        cur='L'+l.id;tab='lines';curE=0;lmOpen=false;lineArch=false;render();await P();
+        var ab=document.querySelector('#app [data-a=linearchq]');
+        if(!ab)throw new Error('زرار أرشف مش موجود في صفحة الخط');
+        var threw=null;try{ab.click()}catch(e){threw=String(e)}
+        if(threw)throw new Error('زرار أرشف رمى استثناء: '+threw);
+        await P();
+        var f=document.querySelector('#sheet form');
+        if(!f)throw new Error('شيت تأكيد الأرشفة مش فتح');
+        try{f.requestSubmit()}catch(e){throw new Error('تأكيد الأرشفة رمى استثناء: '+e)}
+        await P();await P();
+        var q=S.lines.filter(function(x){return x.id==l.id})[0];
+        if(!q)throw new Error('الخط اختفى من البيانات بعد الأرشفة');
+        if(!q.arch)throw new Error('الخط ماتأرشفش');
+        if(!(q.e||[]).length&&q.b!==l.b)throw new Error('رصيد الخط اتغيّر بالأرشفة');
+        if(!document.getElementById('app').children.length)throw new Error('الشاشة فضيت بعد الأرشفة');
+        if(cur!==0)throw new Error('بعد الأرشفة لسه واقفين في صفحة الخط');
+        if((document.getElementById('app').textContent||'').indexOf('أرشيف الخطوط')>-1)throw new Error('فضلنا في شاشة الأرشيف');
+        if(!document.querySelector('#app [data-a=linein]'))throw new Error('قايمة الخطوط النشطة مش ظاهرة');
+        var actIds=[].map.call(document.querySelectorAll('#app [data-l]'),function(x){return +x.getAttribute('data-l')});
+        if(actIds.indexOf(l.id)>-1)throw new Error('الخط المؤرشف لسه في قايمة النشط');
+        // (2) ظهر في الأرشيف
+        lineArch=true;lineArcUsedOpen=true;lineArcUnusedOpen=true;render();await P();
+        if((document.getElementById('app').textContent||'').indexOf('أرشيف الخطوط')<0)throw new Error('شاشة الأرشيف مفتحتش');
+        var myCard=document.querySelector('#app [data-l="'+l.id+'"]');
+        if(!myCard)throw new Error('الخط المؤرشف مش في الأرشيف');
+        if(!myCard.querySelector('[data-a=linetog]'))throw new Error('زرار استرجاع مش في كارت الأرشيف');
+        // (3) استرجاع
+        myCard.querySelector('[data-a=linetog]').click();await P();await P();
+        if(S.lines.filter(function(x){return x.id==l.id})[0].arch)throw new Error('الاسترجاع مش شغال');
+        // (4) مشاركة: المعاينة والصورة والنص — من غير استثناء
+        lineArch=false;cur='L'+l.id;render();await P();
+        var sb=document.querySelector('#app [data-a=lineshare]');
+        if(!sb)throw new Error('زرار مشاركة مش موجود في صفحة الخط');
+        threw=null;try{sb.click()}catch(e){threw=String(e)}
+        if(threw)throw new Error('زرار مشاركة رمى استثناء: '+threw);
+        await P();
+        if(!LSHARE||!LSHARE.card)throw new Error('معاينة المشاركة مفتحتش أو الصورة فاضية');
+        if(!document.getElementById('lshimg'))throw new Error('صورة المعاينة مش ظاهرة');
+        var bin=atob(LSHARE.card.slice(0,16));
+        if(bin.charCodeAt(0)!=0x89||bin.charCodeAt(1)!=0x50||bin.charCodeAt(2)!=0x4e||bin.charCodeAt(3)!=0x47)throw new Error('الصورة اللي هتتبعت مش PNG');
+        if(LSHARE.txt!==(nm+'\\n'+String(l.n)))throw new Error('نص المشاركة غلط: '+JSON.stringify(LSHARE.txt));
+        threw=null;try{lineShareSend()}catch(e){threw=String(e)}
+        if(threw)throw new Error('زرار المشاركة رمى استثناء: '+threw);
+        if(document.getElementById('errbar'))throw new Error('شريط الخطأ الأحمر ظهر');
+      } finally {
+        S=JSON.parse(bakS);document.getElementById('sheet').innerHTML='';LSHARE=null;
+        cur=0;tab='lines';curE=0;lineArch=false;lmOpen=false;lmKey='';save();render();
+      }
+    });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});
     var _k=dkey(Date.now());

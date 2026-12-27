@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Both gates must pass before an APK is built or shipped, and the change summary
+# Every gate must pass before an APK is built or shipped, and the change summary
 # must be read before the build so an edit cannot quietly touch shared code.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,19 +10,23 @@ echo "== change summary (against $BASE) =="
 python3 tools/diff-summary.py --base "$BASE" || true
 
 echo
-echo "== gate 1/4: static =="
+echo "== gate 1/5: static =="
 python3 tools/gate-static.py app/src/main/assets/index.html
 
 echo
-echo "== gate 2/4: behaviour =="
+echo "== gate 2/5: behaviour =="
 node tools/gate-behaviour.js app/src/main/assets/index.html tools/seed.json
 
 echo
-echo "== gate 3/4: backup =="
+echo "== gate 3/5: backup =="
 python3 tools/gate-backup.py
 
 echo
-echo "== gate 4/4: soak (بيانات صناعية: عشرات العملاء · مئات الحركات · تعديل/حذف/أرشفة/نسخ واسترجاع) =="
+echo "== gate 4/5: share (مشاركة الخط على أندرويد: Intent + FileProvider + الملف نفسه) =="
+python3 tools/gate-share.py
+
+echo
+echo "== gate 5/5: soak (بيانات صناعية: عشرات العملاء · مئات الحركات · تعديل/حذف/أرشفة/نسخ واسترجاع) =="
 if node tools/soak.js app/src/main/assets/index.html > /tmp/soak-out.json; then
   python3 -c "import json;d=json.load(open('/tmp/soak-out.json'));print('gate-soak: PASS - '+str(d['checks'])+' invariant checks, 0 diffs')"
 else
