@@ -780,21 +780,24 @@ function lineShareText(l){
  return nm+"\n"+String(l.n||'')}
 /* v139: بطاقة صورة بسيطة — خلفية بيضا، اسم الخط بخط كبير، وتحته الرقم */
 function lineShareCard(l){
- var W=1000,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;
+ /* v145: كارت المشاركة مستطيل بالعرض (1200×800) — اسم الخط والرقم بنفس الحجم، وهوامش مريحة على الجانبين */
+ var W=1200,H=800,M=130;
+ var c=document.createElement('canvas');c.width=W;c.height=H;
  var g=c.getContext('2d');if(!g)return '';
  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
  var nm=String(l.nm||'').trim()||String(l.n||'');
- var num=String(l.n||'');
+ /* v145: الرقم في الصورة ملزوق (من غير أي مسافات بين الخانات) */
+ var num=String(l.n||'').replace(/\s+/g,'');
  g.textAlign='center';g.textBaseline='middle';
- /* v144: الاسم والرقم بنفس الحجم بالظبط — الحجم بينقص للاتنين مع بعض لحد ما الاتنين يدخلوا الكارت */
- var size=120;
- function fit(s){g.font='800 '+s+'px system-ui,"Segoe UI",Arial,sans-serif';
-  return g.measureText(nm).width<=W-110&&g.measureText(num).width<=W-110}
+ var size=150;
+ function fit(sz){g.font='800 '+sz+'px system-ui,"Segoe UI",Arial,sans-serif';
+  return g.measureText(nm).width<=W-2*M&&g.measureText(num).width<=W-2*M}
  while(size>34&&!fit(size))size-=4;
  g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';
- g.fillStyle='#0f2742';g.fillText(nm,W/2,H/2-95);
- g.fillStyle='#1d6fe0';g.fillText(num,W/2,H/2+105);
- try{window.__shareSizes={nm:size,n:size}}catch(e){}
+ g.fillStyle='#0f2742';g.fillText(nm,W/2,H*0.36);
+ g.fillStyle='#1d6fe0';g.fillText(num,W/2,H*0.64);
+ try{window.__shareSizes={nm:size,n:size,w:W,h:H,margin:M,numText:num,
+   nmW:Math.round(g.measureText(nm).width),numW:Math.round(g.measureText(num).width)}}catch(e){}
  try{return c.toDataURL('image/png').split(',')[1]}catch(err){crashLog('share-card:'+crashText(err));return ''}}
 /* v139: معاينة قبل الإرسال — الصورة اللي هتتبعت بالظبط، وزرار «مشاركة» بس */
 var LSHARE=null;

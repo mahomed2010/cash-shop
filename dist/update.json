@@ -1,8 +1,8 @@
 {
-  "versionCode": 144,
-  "versionName": "144",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v144.apk",
-  "sha256": "8bd2173d0947bdd22313c7992448c2ba71b9f8a398c1b7a4e2aefb499d7b705e",
-  "size": 2745811,
-  "note": "v144: رقم الخط في صورة المشاركة بقى بنفس حجم اسم الخط بالظبط (الاتنين بيتصغّروا مع بعض لو الكارت ضاق)."
+  "versionCode": 145,
+  "versionName": "145",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v145.apk",
+  "sha256": "f4a52a13c4608014749baf64398d574f0742645fdfb9efb8ae3470727a65e73f",
+  "size": 2745917,
+  "note": "v145: كارت مشاركة الخط بقى مستطيل بالعرض (1200×800) بهوامش مريحة، والرقم ملزوق من غير مسافات (0101234561)، والاسم والرقم بنفس الحجم."
 }

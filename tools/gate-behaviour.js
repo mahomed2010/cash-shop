@@ -4128,6 +4128,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(bin.charCodeAt(0)!=0x89||bin.charCodeAt(1)!=0x50||bin.charCodeAt(2)!=0x4e||bin.charCodeAt(3)!=0x47)throw new Error('الصورة اللي هتتبعت مش PNG');
         if(LSHARE.txt!==(nm+'\\n'+String(l.n)))throw new Error('نص المشاركة غلط: '+JSON.stringify(LSHARE.txt));
         if(!(LSHARE.sizes&&LSHARE.sizes.n>=LSHARE.sizes.nm))throw new Error('رقم الخط في الصورة أصغر من اسم الخط: '+JSON.stringify(LSHARE.sizes));
+        var z=LSHARE.sizes||{};
+        if(!(z.w>z.h))throw new Error('كارت المشاركة مش مستطيل بالعرض: '+z.w+'×'+z.h);
+        if(z.n!==z.nm)throw new Error('الاسم والرقم مش بنفس الحجم: '+JSON.stringify(z));
+        if(!/^[^\s]+$/.test(String(z.numText||'')))throw new Error('رقم الخط في الصورة فيه مسافات: '+JSON.stringify(z.numText));
+        if(z.numW>z.w-2*z.margin)throw new Error('الرقم واخد عرض الكارت كله من غير هوامش ('+z.numW+')');
+        if(z.nmW>z.w-2*z.margin)throw new Error('الاسم واخد عرض الكارت كله من غير هوامش ('+z.nmW+')');
+        var im=document.getElementById('lshimg');
+        if(im&&im.complete&&im.naturalWidth&&!(im.naturalWidth>im.naturalHeight))throw new Error('الصورة في المعاينة مش مستطيلة بالعرض: '+im.naturalWidth+'×'+im.naturalHeight);
         threw=null;try{lineShareSend()}catch(e){threw=String(e)}
         if(threw)throw new Error('زرار المشاركة رمى استثناء: '+threw);
         if(document.getElementById('errbar'))throw new Error('شريط الخطأ الأحمر ظهر');
