@@ -805,12 +805,12 @@ function lineShareCard(l){
  g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';
  g.fillStyle='#0f2742';g.fillText(nm,W/2,H*0.36);
  g.fillStyle='#1d6fe0';g.fillText(num,W/2,H*0.64);
- /* v148: علامة CITY CASH في الركن الأيمن تحت — 100px زي ما طلب، ولسه ثانوية، وجوه الهوامش */
+ /* v149: علامة CITY CASH في الركن الأيمن فوق — 100px، ولسه ثانوية، وجوه الهوامش */
  var brand=false,bh=100,bw=0,bx=0,by=0;
  try{
   if(BRAND&&BRAND.complete&&BRAND.naturalWidth){
    bw=Math.round(bh*BRAND.naturalWidth/BRAND.naturalHeight);
-   bx=W-M-bw; by=H-56-bh;
+   bx=W-M-bw; by=56;
    g.globalAlpha=0.92;
    g.drawImage(BRAND,bx,by,bw,bh);
    g.globalAlpha=1;
