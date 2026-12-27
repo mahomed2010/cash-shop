@@ -296,6 +296,47 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('archived lines after restore',S.lines.filter(function(l){return l.arch}).length,n-1);
       lineArch=false;render();
     });
+    await step('v158-search-includes-archive',async function(){
+      // v158: البحث في شاشة الخطوط بيشمل المؤرشف كمان — بادج «مؤرشف»، الشغّال الأول، وفلتر «مؤرشف»
+      var bak=JSON.stringify(S.lines),now=Date.now();
+      S.lines=[
+        {id:90001,nm:'خط شغّال للبحث',n:'01110000001',b:5000,lim:200000,mi:0,mk:mkey(),e:[]},
+        {id:90002,nm:'بحث مشترك',n:'01220000002',b:3000,lim:200000,mi:0,mk:mkey(),e:[]},
+        {id:90003,nm:'خط مؤرشف للبحث',n:'01090000003',b:0,lim:200000,mi:0,mk:mkey(),arch:true,archBal:900,archUsed:0,archAt:now-2592e6,e:[]},
+        {id:90004,nm:'بحث مشترك مؤرشف',n:'01090000004',b:0,lim:200000,mi:0,mk:mkey(),arch:true,archBal:0,archUsed:0,archAt:now-5184e6,e:[]}
+      ];
+      save();lsQ='';lineF='all';lineArch=false;tab='lines';cur=0;view='act';render();
+      function typ(q){var i=document.getElementById('lsr');if(!i)throw new Error('the lines search box is gone');i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}))}
+      function ids(){return [].map.call(document.querySelectorAll('#llist [data-l]'),function(e){return +e.dataset.l})}
+      function badges(){return [].map.call(document.querySelectorAll('#llist [data-l]'),function(c){return [].filter.call(c.querySelectorAll('span'),function(s){return s.textContent.trim()==='مؤرشف'}).length})}
+      if(JSON.stringify(ids())!=='[90001,90002]')throw new Error('the plain list must stay live-only, got '+JSON.stringify(ids()));
+      typ('خط مؤرشف للبحث');
+      if(JSON.stringify(ids())!=='[90003]')throw new Error('search by an archived line name missed it, got '+JSON.stringify(ids()));
+      if(JSON.stringify(badges())!=='[1]')throw new Error('the archived hit carries no «مؤرشف» badge, got '+JSON.stringify(badges()));
+      typ('0003');
+      if(JSON.stringify(ids())!=='[90003]')throw new Error('search by part of an archived number missed it, got '+JSON.stringify(ids()));
+      typ('بحث مشترك');
+      if(JSON.stringify(ids())!=='[90002,90004]')throw new Error('live must come before archived, got '+JSON.stringify(ids()));
+      if(JSON.stringify(badges())!=='[0,1]')throw new Error('the badge must sit on the archived hit only, got '+JSON.stringify(badges()));
+      lineF='arch';render();typ('بحث مشترك');
+      if(JSON.stringify(ids())!=='[90004]')throw new Error('the «مؤرشف» filter did not narrow the search, got '+JSON.stringify(ids()));
+      lineF='all';render();
+      click('[data-a=lineflt]');
+      var vals=[].map.call(document.querySelectorAll('#sheet input[name=f]'),function(r){return r.value});
+      if(vals.join(',')!=='all,used,free,arch')throw new Error('the filter sheet options are wrong: '+vals.join(','));
+      document.getElementById('sheet').innerHTML='';render();
+      typ('خط مؤرشف للبحث');
+      click('#llist [data-l="90003"]');
+      if(String(cur)!=='L90003')throw new Error('the archived hit does not open, cur='+cur);
+      if(!document.querySelector('#app [data-a=linearchq]'))throw new Error('the restore action is missing on the opened archived line');
+      if((document.getElementById('app').textContent||'').indexOf('استرجاع من الأرشيف')<0)throw new Error('the opened archived line does not say «استرجاع من الأرشيف»');
+      click('#app [data-a=linearchq]');
+      var f=document.querySelector('#sheet form');
+      if(!f)throw new Error('the restore confirm sheet did not open');
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      if((S.lines.filter(function(l){return l.id==90003})[0]||{}).arch!==false)throw new Error('restoring from a search result did not work');
+      S.lines=JSON.parse(bak);save();lsQ='';lineF='all';lineArch=false;cur=0;tab='lines';render();
+    });
     await step('ops',async function(){tab='ops';cur=0;render()});
     await step('exp',async function(){tab='exp';cur=0;render()});
     await step('rep',async function(){tab='rep';cur=0;render()});
