@@ -1,8 +1,8 @@
 {
-  "versionCode": 143,
-  "versionName": "143",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v143.apk",
-  "sha256": "0cc3014178c7ece2736c498eca2587226551856fa04abf242822c25ff69f3fde",
-  "size": 2745776,
-  "note": "v143: إصلاح جذري لقايمة الترس ومعاينة المشاركة — حارس الشيت كان بيقفل الشيت على أول لمسة قبل ما الزرار يتنفذ، فكانت كل عناصر الترس (عملية على خط / تصحيح الرصيد / تصحيح الداخل / تعديل / أرشيف / حذف) مش شغالة. اتصلح، وبوابة بلمس كل عنصر والتأكد إنه نفّذ شغله."
+  "versionCode": 144,
+  "versionName": "144",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v144.apk",
+  "sha256": "8bd2173d0947bdd22313c7992448c2ba71b9f8a398c1b7a4e2aefb499d7b705e",
+  "size": 2745811,
+  "note": "v144: رقم الخط في صورة المشاركة بقى بنفس حجم اسم الخط بالظبط (الاتنين بيتصغّروا مع بعض لو الكارت ضاق)."
 }

@@ -4127,6 +4127,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var bin=atob(LSHARE.card.slice(0,16));
         if(bin.charCodeAt(0)!=0x89||bin.charCodeAt(1)!=0x50||bin.charCodeAt(2)!=0x4e||bin.charCodeAt(3)!=0x47)throw new Error('الصورة اللي هتتبعت مش PNG');
         if(LSHARE.txt!==(nm+'\\n'+String(l.n)))throw new Error('نص المشاركة غلط: '+JSON.stringify(LSHARE.txt));
+        if(!(LSHARE.sizes&&LSHARE.sizes.n>=LSHARE.sizes.nm))throw new Error('رقم الخط في الصورة أصغر من اسم الخط: '+JSON.stringify(LSHARE.sizes));
         threw=null;try{lineShareSend()}catch(e){threw=String(e)}
         if(threw)throw new Error('زرار المشاركة رمى استثناء: '+threw);
         if(document.getElementById('errbar'))throw new Error('شريط الخطأ الأحمر ظهر');

@@ -784,21 +784,24 @@ function lineShareCard(l){
  var g=c.getContext('2d');if(!g)return '';
  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
  var nm=String(l.nm||'').trim()||String(l.n||'');
- g.textAlign='center';g.textBaseline='middle';g.fillStyle='#0f2742';
- var size=120;do{g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';size-=4}
- while(g.measureText(nm).width>W-120&&size>34);
- g.fillText(nm,W/2,H/2-80);
- g.fillStyle='#1d6fe0';g.font='700 96px system-ui,Arial,sans-serif';
- var num=String(l.n||''),ns=96;
- do{g.font='700 '+ns+'px system-ui,Arial,sans-serif';ns-=4}while(g.measureText(num).width>W-160&&ns>40);
- g.fillText(num,W/2,H/2+110);
+ var num=String(l.n||'');
+ g.textAlign='center';g.textBaseline='middle';
+ /* v144: الاسم والرقم بنفس الحجم بالظبط — الحجم بينقص للاتنين مع بعض لحد ما الاتنين يدخلوا الكارت */
+ var size=120;
+ function fit(s){g.font='800 '+s+'px system-ui,"Segoe UI",Arial,sans-serif';
+  return g.measureText(nm).width<=W-110&&g.measureText(num).width<=W-110}
+ while(size>34&&!fit(size))size-=4;
+ g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';
+ g.fillStyle='#0f2742';g.fillText(nm,W/2,H/2-95);
+ g.fillStyle='#1d6fe0';g.fillText(num,W/2,H/2+105);
+ try{window.__shareSizes={nm:size,n:size}}catch(e){}
  try{return c.toDataURL('image/png').split(',')[1]}catch(err){crashLog('share-card:'+crashText(err));return ''}}
 /* v139: معاينة قبل الإرسال — الصورة اللي هتتبعت بالظبط، وزرار «مشاركة» بس */
 var LSHARE=null;
 function lineShare(id){try{
  var l=(S.lines||[]).concat(S.delLines||[]).filter(function(x){return x&&x.id==id})[0];
  if(!l){toast('الخط مش موجود');return}
- LSHARE={id:l.id,card:lineShareCard(l),txt:lineShareText(l)};
+ LSHARE={id:l.id,card:lineShareCard(l),txt:lineShareText(l),sizes:(window.__shareSizes||null)};
  $('#sheet').innerHTML="<div class='sheet'><div class='card' style='width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))'>"
   +"<div class='sub' style='margin-bottom:8px;text-align:center'>دي الصورة اللي هتتبعت</div>"
   +"<img id='lshimg' alt='معاينة صورة الخط' src='data:image/png;base64,"+LSHARE.card+"' style='width:100%;border-radius:14px;border:1px solid var(--line);display:block;background:#fff'>"
