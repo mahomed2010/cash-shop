@@ -4163,6 +4163,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(z.numW>z.w-2*z.margin)throw new Error('الرقم واخد عرض الكارت كله من غير هوامش ('+z.numW+')');
         if(z.nmW>z.w-2*z.margin)throw new Error('الاسم واخد عرض الكارت كله من غير هوامش ('+z.nmW+')');
         if(z.brand!==true)throw new Error('لوجو CITY CASH مش على كارت المشاركة');
+        if(!(z.brandH>=64))throw new Error('لوجو الكارت صغير: '+z.brandH+'px');
+        if(z.brandX<0||z.brandY<0||z.brandX+z.brandW>z.w-40||z.brandY+z.brandH>z.h-40)throw new Error('لوجو الكارت قريب من الحرف أو خارج الكارت: '+JSON.stringify(z));
+        if(z.brandH>=z.n)throw new Error('اللوجو بقى مش ثانوي — ارتفاعه '+z.brandH+' مقابل خط '+z.n);
         var im=document.getElementById('lshimg');
         if(im&&im.complete&&im.naturalWidth&&!(im.naturalWidth>im.naturalHeight))throw new Error('الصورة في المعاينة مش مستطيلة بالعرض: '+im.naturalWidth+'×'+im.naturalHeight);
         threw=null;try{lineShareSend()}catch(e){threw=String(e)}

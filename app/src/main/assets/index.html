@@ -805,18 +805,19 @@ function lineShareCard(l){
  g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';
  g.fillStyle='#0f2742';g.fillText(nm,W/2,H*0.36);
  g.fillStyle='#1d6fe0';g.fillText(num,W/2,H*0.64);
- /* v147: علامة CITY CASH صغيرة تحت في نص الكارت — علامة صانع، مش بتنافس الاسم والرقم */
- var brand=false;
+ /* v148: علامة CITY CASH في الركن الأيمن تحت — 100px زي ما طلب، ولسه ثانوية، وجوه الهوامش */
+ var brand=false,bh=100,bw=0,bx=0,by=0;
  try{
   if(BRAND&&BRAND.complete&&BRAND.naturalWidth){
-   var bh=40,bw=Math.round(bh*BRAND.naturalWidth/BRAND.naturalHeight);
-   g.globalAlpha=0.9;
-   g.drawImage(BRAND,Math.round((W-bw)/2),H-64-bh,bw,bh);
+   bw=Math.round(bh*BRAND.naturalWidth/BRAND.naturalHeight);
+   bx=W-M-bw; by=H-56-bh;
+   g.globalAlpha=0.92;
+   g.drawImage(BRAND,bx,by,bw,bh);
    g.globalAlpha=1;
    brand=true;
   }
  }catch(e){crashLog('share-brand:'+crashText(e))}
- try{window.__shareSizes={nm:size,n:size,w:W,h:H,margin:M,numText:num,brand:brand,
+ try{window.__shareSizes={nm:size,n:size,w:W,h:H,margin:M,numText:num,brand:brand,brandH:bh,brandW:bw,brandX:bx,brandY:by,
    nmW:Math.round(g.measureText(nm).width),numW:Math.round(g.measureText(num).width)}}catch(e){}
  try{return c.toDataURL('image/png').split(',')[1]}catch(err){crashLog('share-card:'+crashText(err));return ''}}
 /* v139: معاينة قبل الإرسال — الصورة اللي هتتبعت بالظبط، وزرار «مشاركة» بس */

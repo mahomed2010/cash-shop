@@ -1,8 +1,8 @@
 {
-  "versionCode": 147,
-  "versionName": "147",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v147.apk",
-  "sha256": "5229eaa3b6c59ec930af3da37e8f78934f37891b7e6b3e585fe5b8ffb301fa6e",
-  "size": 2987283,
-  "note": "v147: هوية CITY CASH — أيقونة التطبيق (adaptive بكل الكثافات) واللوجو في الهيدر (فاتح/غامق)، واللوجو على كارت المشاركة كعلامة صغيرة، وسطر فاضي بين اسم الخط والرقم في نص المشاركة."
+  "versionCode": 148,
+  "versionName": "148",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v148.apk",
+  "sha256": "367de7d8fdde07a7b2fc40da6615b4f37158165a4b4f6bd1480d6ac7e8d737f5",
+  "size": 3123295,
+  "note": "v148: لوجو CITY CASH على كارت المشاركة بقى 100px في الركن الأيمن تحت — الباقي زي ما هو (1200×700، الاسم والرقم 134px، الرقم ملزوق)."
 }
