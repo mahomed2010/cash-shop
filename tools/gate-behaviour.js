@@ -3925,6 +3925,49 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         lmOpen=false;lmKey='';lineArch=false;pSub='';tab='home';cur=0;save();render();
       }
     });
+    /* v142: صفحة الخط — كل زرار باسمه ومكانه: مفيش تراكب، مفيش زرار من غير معالج، ومقاس لمس حقيقي */
+    await step('line-page-buttons',async function(){
+      var bakS=JSON.stringify(S);
+      try{
+        var l=(S.lines||[]).filter(function(x){return !x.arch})[0];
+        cur='L'+l.id;tab='lines';curE=0;lineArch=false;render();await P();
+        var btns=[].slice.call(document.querySelectorAll('#app .lpact button'));
+        if(btns.length!==4)throw new Error('صف أزرار صفحة الخط فيه '+btns.length+' زرار مش 4');
+        var got=btns.map(function(b){return b.getAttribute('data-a')});
+        ['lineshare','linearchq','crep','cinfo'].forEach(function(w){if(got.indexOf(w)<0)throw new Error('زرار ناقص: '+w)});
+        btns.forEach(function(b){
+          var a=b.getAttribute('data-a');
+          if(b.getAttribute('type')!=='button')throw new Error('زرار '+a+' من غير type=button');
+          var r=b.getBoundingClientRect();
+          if(r.height<44||r.width<44)throw new Error('زرار '+a+' صغير أوي: '+Math.round(r.width)+'x'+Math.round(r.height));
+          if(a=='linearchq'||a=='lineshare'){
+            if(String(b.getAttribute('data-id'))!==String(l.id))throw new Error('زرار '+a+' شايل id غلط');
+          }
+        });
+        function overlap(A,B){return (Math.min(A.right,B.right)-Math.max(A.left,B.left)>1)&&(Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top)>1)}
+        for(var i=0;i<btns.length;i++)for(var j=i+1;j<btns.length;j++){
+          if(overlap(btns[i].getBoundingClientRect(),btns[j].getBoundingClientRect()))
+            throw new Error('زرارين متراكبين: '+btns[i].getAttribute('data-a')+' / '+btns[j].getAttribute('data-a'));
+        }
+        // الهيدر زي v138 بالحرف — بنتأكد إن أزراره موجودة ومفيش تراكب بينها
+        ['back','crep','varch'].forEach(function(a){
+          if(!document.querySelector('#app [data-a='+a+']'))throw new Error('زرار هيدر ناقص: '+a);
+        });
+        var actTop=btns[0].getBoundingClientRect().top;
+        var hb=[].slice.call(document.querySelectorAll('#app button[data-a]')).filter(function(b){
+          return b.getBoundingClientRect().top<actTop-1;
+        });
+        if(hb.length<4)throw new Error('أزرار هيدر صفحة الخط ناقصة: '+hb.length);
+        for(var x=0;x<hb.length;x++)for(var y=x+1;y<hb.length;y++){
+          if(overlap(hb[x].getBoundingClientRect(),hb[y].getBoundingClientRect()))
+            throw new Error('أزرار الهيدر متراكبة: '+(hb[x].getAttribute('data-a')||'?')+' / '+(hb[y].getAttribute('data-a')||'?'));
+        }
+        hb.forEach(function(b){var r=b.getBoundingClientRect();if(r.height<30)throw new Error('زرار هيدر صغير: '+(b.getAttribute('data-a')||'?')+' '+Math.round(r.height))});
+        if((document.getElementById('app').textContent||'').indexOf('آخر زر اتضغط')<0)throw new Error('سطر «آخر زر اتضغط» مش ظاهر في صفحة الخط');
+      } finally {
+        S=JSON.parse(bakS);cur=0;tab='lines';curE=0;lineArch=false;save();render();
+      }
+    });
     /* v141: اختبار كراش — الأرشفة والمشاركة على خط حقيقي: مفيش استثناء، والقايمة بتتحدث، والصورة بتتولد */
     await step('line-archive-share-no-crash',async function(){
       var bakS=JSON.stringify(S);

@@ -80,7 +80,7 @@ for m in _re.finditer(r'Thread \{(.{0,400}?)\}\.start\(\)', kt, _re.S):
 need('function crashLog(' in html, 'مفيش تسجيل أخطاء في الواجهة (crashLog)')
 need("window.addEventListener('error'" in html, 'مفيش شبكة أمان لأخطاء الواجهة')
 need('window.addEventListener(\'unhandledrejection\'' in html, 'مفيش شبكة أمان للـpromise المرفوضة')
-need("if(a=='linearchq'){try{" in html, 'مسار الأرشفة مش جوه try/catch')
+need('function lineToggle(id){try{' in html, 'دالة تغيير حالة الخط مش جوه try/catch')
 need("function lineShare(id){try{" in html, 'مسار المشاركة مش جوه try/catch')
 need('window.Android.lastError' in html, 'الواجهة مش بتقرا آخر خطأ من الأندرويد')
 

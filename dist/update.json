@@ -1,8 +1,8 @@
 {
-  "versionCode": 141,
-  "versionName": "141",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v141.apk",
-  "sha256": "468af297c2c7a1d5dd0700ecaa3deb5df8d680b52bd4b5088b291fab69ca066f",
-  "size": 2745092,
-  "note": "v141: شبكة أمان ضد الكراش — أي خطأ في الأرشفة أو المشاركة بيظهر رسالة عربي بدل ما التطبيق يقفل، المشاركة بقت Intent مظبوط (image/* + clipData + إذن قراءة صريح لكل تطبيق)، وبوابة جديدة بتحمي مسار المشاركة + اختبار كراش للأرشفة والمشاركة على خط حقيقي، وقواعد QA في QA-RULES.md."
+  "versionCode": 142,
+  "versionName": "142",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v142.apk",
+  "sha256": "7eab2ff88affde841d62c1987c4dafc62a20eb02e311cae80f05ba0b4f9c38f2",
+  "size": 2751760,
+  "note": "v142: أزرار صفحة الخط بقت صف كبير باسم كل زرار (مشاركة الخط / أرشف الخط / تقرير الخط / تعديل بيانات الخط) وأزرار الهيدر رجعت زي v130 بالحرف — مفيش تراكب ولا لمستين على نفس المكان. وكمان سطر «آخر زر اتضغط» تحت الأزرار، وكارت «آخر خطأ في التطبيق» في الإعدادات."
 }
