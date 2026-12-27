@@ -2904,6 +2904,43 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       eq('customers rows after widening',document.querySelectorAll('#clist [data-c]').length,expected2);
       custF='all';csQ='';render();
     });
+    /* ===== v154: البحث الذكي بيتجاهل الفلتر والقسم — الاسم بيظهر مهما كان الفلتر أو التاب ===== */
+    await step('smart-search-ignores-filter-and-section',async function(){
+      tab='cust';cur=0;book='cust';custF='all';csQ='';render();
+      var tmp={id:99991,n:'رجب للاختبار',p:'',e:[{id:999911,t:Date.now(),k:'gave',a:100},{id:999912,t:Date.now(),k:'took',a:100}]};
+      S.cust.push(tmp);
+      try{
+        eq('the probe customer balance',Math.round(cb(tmp)),0);
+        custF='gave';csQ='رجب';render();
+        var inp=document.getElementById('csr');
+        if(!inp)throw new Error('no search box');
+        if(inp.value!=='رجب')throw new Error('the search box does not show the query: '+inp.value);
+        var row=document.querySelector('#clist [data-c="99991"]');
+        if(!row)throw new Error('the customer outside the filter was not shown');
+        if(row.textContent.indexOf('رجب')<0)throw new Error('wrong row for the query');
+        var notice=[].slice.call(document.querySelectorAll('#clist .sub')).filter(function(x){return x.textContent.indexOf('الفلتر شغال')>=0})[0];
+        if(!notice)throw new Error('no filter notice line while searching');
+        var w=document.querySelector('#clist [data-a=cfclear]');
+        if(!w)throw new Error('no one-tap clear-filter button');
+        w.click();
+        if(custF!=='all')throw new Error('the button did not clear the filter');
+        if(csQ!=='رجب')throw new Error('clearing the filter wiped the search');
+        var inp2=document.getElementById('csr');
+        if(!inp2||inp2.value!=='رجب')throw new Error('the search box lost the text');
+        if(!document.querySelector('#clist [data-c="99991"]'))throw new Error('the row disappeared after clearing the filter');
+        if(document.querySelector('#clist [data-a=cfclear]'))throw new Error('the clear-filter button stayed after clearing');
+        book='sup';custF='all';csQ='رجب';render();
+        var r2=document.querySelector('#clist [data-c="99991"]');
+        if(!r2)throw new Error('searching from الموردين did not find the customer');
+        if(r2.textContent.indexOf('عميل')<0)throw new Error('the row is not tagged as a customer');
+        csQ='اسم-مش-موجود-خالص';render();
+        eq('no-match rows',document.querySelectorAll('#clist [data-c]').length,0);
+        if(document.querySelector('#clist [data-a=cfclear]'))throw new Error('a clear-filter button shows with no filter on');
+      }finally{
+        var i=S.cust.indexOf(tmp);if(i>=0)S.cust.splice(i,1);
+        book='cust';custF='all';csQ='';render();
+      }
+    });
     await step('view-switch-clears-search',async function(){
       tab='cust';cur='P';pSub='';view='act';pDay=null;pQ='';sel={};selMode=false;pOpenAct=true;pOpenArch=true;render();
       var some=((S.profit&&S.profit.e)||[]).filter(function(x){return !x.arch})[0];
