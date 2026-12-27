@@ -20,7 +20,7 @@ need('brand/logo-light.png' not in html and 'brand/logo-dark.png' not in html, '
 # 1ب) الكارت: اللوجو الكامل الجديد 250px في الركن الأيمن فوق (130 يمين / 56 فوق)
 m = re.search(r"BRAND\.src='data:image/png;base64,([^']+)'", html)
 need(bool(m), 'لوجو الكارت (base64) مش موجود في index.html')
-need('var brand=false,bh=250,bw=0,bx=0,by=0;' in html, 'ارتفاع لوجو الكارت مش 250')
+need('var brand=false,bh=210,bw=0,bx=0,by=0;' in html, 'ارتفاع لوجو الكارت مش 210')
 need('bx=W-bw; by=0;' in html, 'لوجو الكارت مش ملزوق في الركن الأيمن فوق (0 يمين / 0 فوق)')
 if m:
     import base64
@@ -75,4 +75,4 @@ if fails:
     print('gate-brand: FAIL')
     for f in fails: print('   ' + f)
     sys.exit(1)
-print('gate-brand: PASS — مارك + اسم التطبيق في الهيدر، لوجو الكارت 250px فوق يمين، وأيقونة adaptive بكل الكثافات جوه المنطقة الآمنة')
+print('gate-brand: PASS — مارك + اسم التطبيق في الهيدر، لوجو الكارت 210px فوق يمين، وأيقونة adaptive بكل الكثافات جوه المنطقة الآمنة')

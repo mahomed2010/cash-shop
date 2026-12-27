@@ -1,8 +1,8 @@
 {
-  "versionCode": 151,
-  "versionName": "151",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v151.apk",
-  "sha256": "adba5889f52d8d666270fb5315401320429c3fb2e0c4f3b7c7ceec58e9b7bb96",
-  "size": 2968625,
-  "note": "v151: كارت المشاركة — اللوجو بقى لوك-أب شفاف (مارك + CITY CASH) ملزوق في الركن الأيمن فوق من غير أي قص، والاسم والرقم 134px وبينهم سطر فاضي كامل. الأيقونة والهيدر والباقي زي v150."
+  "versionCode": 152,
+  "versionName": "152",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v152.apk",
+  "sha256": "64fb2358b5f85f5061a8bb88ef50b0b39c67d098879e2ef977566630e41cadff",
+  "size": 2968628,
+  "note": "v152: كارت المشاركة بقى 1200×500 — اللوجو الشفاف 210px ملزوق فوق يمين، والاسم والرقم 134px وبينهم سطر فاضي كامل. الأيقونة والهيدر والباقي زي v151."
 }

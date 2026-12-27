@@ -787,8 +787,8 @@ function lineShareText(l){
  return nm+"\n\n"+String(l.n||'')}
 /* v139: بطاقة صورة بسيطة — خلفية بيضا، اسم الخط بخط كبير، وتحته الرقم */
 function lineShareCard(l){
- /* v146: كارت المشاركة 1200×700 بالظبط — اسم الخط والرقم بنفس الحجم، وهوامش مريحة على الجانبين */
- var W=1200,H=700,M=130;
+ /* v152: كارت المشاركة 1200×500 بالظبط — اسم الخط والرقم 134px، وبينهم سطر فاضي كامل */
+ var W=1200,H=500,M=130;
  var c=document.createElement('canvas');c.width=W;c.height=H;
  var g=c.getContext('2d');if(!g)return '';
  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
@@ -802,10 +802,10 @@ function lineShareCard(l){
   return g.measureText(nm).width<=W-120&&g.measureText(num).width<=W-120}
  while(size>60&&!fit(size))size-=2;
  g.font='800 '+size+'px system-ui,"Segoe UI",Arial,sans-serif';
- g.fillStyle='#0f2742';g.fillText(nm,W/2,H*0.33);
- g.fillStyle='#1d6fe0';g.fillText(num,W/2,H*0.712);
- /* v151: لوك-أب شفاف (مارك + CITY CASH) 250px ملزوق في الركن الأيمن فوق — 0 يمين / 0 فوق، مفيش أي خلفية بيضا */
- var brand=false,bh=250,bw=0,bx=0,by=0;
+ g.fillStyle='#0f2742';g.fillText(nm,W/2,132);
+ g.fillStyle='#1d6fe0';g.fillText(num,W/2,399);
+ /* v152: لوك-أب شفاف (مارك + CITY CASH) 210px ملزوق في الركن الأيمن فوق — 0 يمين / 0 فوق، مفيش أي خلفية بيضا */
+ var brand=false,bh=210,bw=0,bx=0,by=0;
  try{
   if(BRAND&&BRAND.complete&&BRAND.naturalWidth){
    bw=Math.round(bh*BRAND.naturalWidth/BRAND.naturalHeight);
@@ -816,7 +816,7 @@ function lineShareCard(l){
    brand=true;
   }
  }catch(e){crashLog('share-brand:'+crashText(e))}
- try{window.__shareSizes={nm:size,n:size,w:W,h:H,margin:M,numText:num,brand:brand,brandH:bh,brandW:bw,brandX:bx,brandY:by,nmY:Math.round(H*0.33),nY:Math.round(H*0.712),
+ try{window.__shareSizes={nm:size,n:size,w:W,h:H,margin:M,numText:num,brand:brand,brandH:bh,brandW:bw,brandX:bx,brandY:by,nmY:132,nY:399,
    nmW:Math.round(g.measureText(nm).width),numW:Math.round(g.measureText(num).width)}}catch(e){}
  try{return c.toDataURL('image/png').split(',')[1]}catch(err){crashLog('share-card:'+crashText(err));return ''}}
 /* v139: معاينة قبل الإرسال — الصورة اللي هتتبعت بالظبط، وزرار «مشاركة» بس */
