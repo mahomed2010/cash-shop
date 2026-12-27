@@ -1,8 +1,8 @@
 {
-  "versionCode": 150,
-  "versionName": "150",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v150.apk",
-  "sha256": "5423ed0197797f143ed4cdc81fd37e7e0a97e86aebe1547947e00168cbfec816",
-  "size": 3030143,
-  "note": "v150: اللوجو الجديد (مارك + CITY CASH + MOBILE MONEY & TRANSFER، بدون أحمر) في الأيقونة والهيدر وكارت المشاركة — الكارت 250px فوق يمين، والهيدر مارك + CITY CASH. باقي التطبيق زي v149 بالحرف."
+  "versionCode": 151,
+  "versionName": "151",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v151.apk",
+  "sha256": "adba5889f52d8d666270fb5315401320429c3fb2e0c4f3b7c7ceec58e9b7bb96",
+  "size": 2968625,
+  "note": "v151: كارت المشاركة — اللوجو بقى لوك-أب شفاف (مارك + CITY CASH) ملزوق في الركن الأيمن فوق من غير أي قص، والاسم والرقم 134px وبينهم سطر فاضي كامل. الأيقونة والهيدر والباقي زي v150."
 }

@@ -4168,11 +4168,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(z.nmW>z.w-2*z.margin)throw new Error('الاسم واخد عرض الكارت كله من غير هوامش ('+z.nmW+')');
         if(z.brand!==true)throw new Error('لوجو CITY CASH مش على كارت المشاركة');
         if(!(z.brandH>=64))throw new Error('لوجو الكارت صغير: '+z.brandH+'px');
-        if(z.brandX<0||z.brandY<0||z.brandX+z.brandW>z.w-40||z.brandY+z.brandH>z.h-40)throw new Error('لوجو الكارت قريب من الحرف أو خارج الكارت: '+JSON.stringify(z));
+        if(z.brandX<0||z.brandY<0||z.brandX+z.brandW>z.w||z.brandY+z.brandH>z.h)throw new Error('لوجو الكارت قريب من الحرف أو خارج الكارت: '+JSON.stringify(z));
         if(z.brandH!==250)throw new Error('ارتفاع لوجو الكارت مش 250: '+z.brandH);
-        if(z.brandW!==250)throw new Error('لوجو الكارت مش مربّع 250×250: '+z.brandW+'×'+z.brandH);
-        if(z.brandX+z.brandW!==z.w-z.margin)throw new Error('لوجو الكارت مش ملزوق على الهامش الأيمن: '+(z.brandX+z.brandW)+' بدل '+(z.w-z.margin));
-        if(z.brandY!==56)throw new Error('لوجو الكارت مش على 56 من فوق: '+z.brandY);
+        if(!(z.brandW>140&&z.brandW<260))throw new Error('عرض لوجو الكارت غريب: '+z.brandW);
+        if(z.brandX+z.brandW!==z.w)throw new Error('لوجو الكارت مش ملزوق على الحرف الأيمن: '+(z.brandX+z.brandW)+' بدل '+z.w);
+        if(z.brandY!==0)throw new Error('لوجو الكارت مش ملزوق على الحرف العلوي: '+z.brandY);
+        if(z.nm!==134||z.n!==134)throw new Error('الاسم والرقم لازم 134px: '+z.nm+'/'+z.n);
+        if(!(z.nY-z.nmY>=240&&z.nY-z.nmY<=300))throw new Error('المسافة الرأسية بين الاسم والرقم غلط: '+(z.nY-z.nmY));
         var im=document.getElementById('lshimg');
         if(im&&im.complete&&im.naturalWidth&&!(im.naturalWidth>im.naturalHeight))throw new Error('الصورة في المعاينة مش مستطيلة بالعرض: '+im.naturalWidth+'×'+im.naturalHeight);
         threw=null;try{lineShareSend()}catch(e){threw=String(e)}

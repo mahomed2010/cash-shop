@@ -21,13 +21,16 @@ need('brand/logo-light.png' not in html and 'brand/logo-dark.png' not in html, '
 m = re.search(r"BRAND\.src='data:image/png;base64,([^']+)'", html)
 need(bool(m), 'لوجو الكارت (base64) مش موجود في index.html')
 need('var brand=false,bh=250,bw=0,bx=0,by=0;' in html, 'ارتفاع لوجو الكارت مش 250')
-need('bx=W-M-bw; by=56;' in html, 'لوجو الكارت مش في الركن الأيمن فوق بهوامش 130/56')
+need('bx=W-bw; by=0;' in html, 'لوجو الكارت مش ملزوق في الركن الأيمن فوق (0 يمين / 0 فوق)')
 if m:
     import base64
     from io import BytesIO
     try:
         im = Image.open(BytesIO(base64.b64decode(m.group(1))))
-        need(im.size == (512, 512), 'لوجو الكارت لازم 512×512 — الحالي %s' % (im.size,))
+        need(im.size == (187, 250), 'لوجو الكارت لازم 187×250 (لوك-أب) — الحالي %s' % (im.size,))
+        need(im.mode == 'RGBA', 'لوجو الكارت لازم بخلفية شفافة — الحالي %s' % im.mode)
+        if im.mode == 'RGBA':
+            need(im.split()[-1].getextrema()[0] == 0, 'لوجو الكارت مش شفاف فعلاً')
     except Exception as e:
         fails.append('لوجو الكارت مش صورة صالحة: %s' % e)
 
