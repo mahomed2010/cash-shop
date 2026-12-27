@@ -7,14 +7,29 @@ fails = []
 def need(c, m):
     if not c: fails.append(m)
 
-# 1) الهيدر: الصورتين موجودين ومستخدمين في index.html
+# 1) الهيدر: المارك لوحده + اسم التطبيق جنبه (v150: لوجو Gemini الجديد بدون أحمر)
 html = io.open('app/src/main/assets/index.html', encoding='utf-8').read()
-for f in ('brand/logo-light.png', 'brand/logo-dark.png'):
-    need(os.path.exists('app/src/main/assets/' + f), 'صورة اللوجو ناقصة: ' + f)
-    need(f in html, 'index.html مش بيستخدم ' + f)
-need('img.brand-dark{display:none}' in html, 'نسخة اللوجو الغامقة مش مخفية افتراضيًا')
-need(':root[data-theme="dark"] img.brand-dark{display:block}' in html, 'مفيش تبديل للوجو في الوضع الغامق')
+need(os.path.exists('app/src/main/assets/brand/mark.png'), 'مارك الهيدر ناقص: brand/mark.png')
+need('brand/mark.png' in html, 'index.html مش بيستخدم brand/mark.png')
+need('img.brandmark{height:40px' in html, 'المارك مش بارتفاع ثابت 40px في الهيدر')
+need('<span class="brandname">CITY CASH</span>' in html, 'اسم التطبيق مش جنب المارك في الهيدر')
+need('.brandname{font:800 15px/1 var(--num-font)' in html and 'color:var(--sky)' in html, 'اسم التطبيق في الهيدر مش بنفس ستايل التطبيق')
 need('<h1 id="shop">' in html, 'اسم المحل (h1#shop) اتشال من الهيدر')
+need('brand/logo-light.png' not in html and 'brand/logo-dark.png' not in html, 'لسه فيه لوجو قديم مستخدم في index.html')
+
+# 1ب) الكارت: اللوجو الكامل الجديد 250px في الركن الأيمن فوق (130 يمين / 56 فوق)
+m = re.search(r"BRAND\.src='data:image/png;base64,([^']+)'", html)
+need(bool(m), 'لوجو الكارت (base64) مش موجود في index.html')
+need('var brand=false,bh=250,bw=0,bx=0,by=0;' in html, 'ارتفاع لوجو الكارت مش 250')
+need('bx=W-M-bw; by=56;' in html, 'لوجو الكارت مش في الركن الأيمن فوق بهوامش 130/56')
+if m:
+    import base64
+    from io import BytesIO
+    try:
+        im = Image.open(BytesIO(base64.b64decode(m.group(1))))
+        need(im.size == (512, 512), 'لوجو الكارت لازم 512×512 — الحالي %s' % (im.size,))
+    except Exception as e:
+        fails.append('لوجو الكارت مش صورة صالحة: %s' % e)
 
 # 2) الأيقونة المكيّفة
 for f in ('app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
@@ -39,7 +54,7 @@ if os.path.exists(fg):
         cx = (box[0] + box[2]) / 2 - 216; cy = (box[1] + box[3]) / 2 - 216
         need(abs(cx) <= 3 and abs(cy) <= 3, 'الكلام مش متوسّط في طبقة المقدمة')
         need(((w / 2) ** 2 + (h / 2) ** 2) ** 0.5 <= 132.5, 'الكلام خارج الدايرة الآمنة (ممكن يتقص مع قناع دائري)')
-        need(w >= 200, 'الكلام صغير أوي في الأيقونة: عرضه %d من 432' % w)
+        need(w >= 160, 'الكلام صغير أوي في الأيقونة: عرضه %d من 432' % w)
 
 # 3) الأيقونات العادية لكل كثافة
 DENS = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
@@ -57,4 +72,4 @@ if fails:
     print('gate-brand: FAIL')
     for f in fails: print('   ' + f)
     sys.exit(1)
-print('gate-brand: PASS — اللوجو في الهيدر (فاتح/غامق) وأيقونة adaptive بكل الكثافات، والكلام جوه المنطقة الآمنة')
+print('gate-brand: PASS — مارك + اسم التطبيق في الهيدر، لوجو الكارت 250px فوق يمين، وأيقونة adaptive بكل الكثافات جوه المنطقة الآمنة')
