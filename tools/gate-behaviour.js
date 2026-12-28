@@ -4226,7 +4226,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
             throw new Error('أزرار الهيدر متراكبة: '+(hb[x].getAttribute('data-a')||'?')+' / '+(hb[y].getAttribute('data-a')||'?'));
         }
         hb.forEach(function(b){var r=b.getBoundingClientRect();if(r.height<30)throw new Error('زرار هيدر صغير: '+(b.getAttribute('data-a')||'?')+' '+Math.round(r.height))});
-        if((document.getElementById('app').textContent||'').indexOf('آخر زر اتضغط')<0)throw new Error('سطر «آخر زر اتضغط» مش ظاهر في صفحة الخط');
+        if((document.getElementById('app').textContent||'').indexOf('آخر زر اتضغط')>=0)throw new Error('سطر تشخيصي «آخر زر اتضغط» رجع يظهر في صفحة الخط');
       } finally {
         S=JSON.parse(bakS);cur=0;tab='lines';curE=0;lineArch=false;save();render();
       }
@@ -4306,6 +4306,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         S=JSON.parse(bakS);document.getElementById('sheet').innerHTML='';LSHARE=null;
         cur=0;tab='lines';curE=0;lineArch=false;lmOpen=false;lmKey='';save();render();
       }
+    });
+    await step('v159-no-diagnostic-text',async function(){
+      /* v159: مفيش نص تشخيصي أو إنجليزي مسرّب على أي شاشة رئيسية أو شيت */
+      var bakS=JSON.stringify(S),bad=[],marks=['آخر زر اتضغط','lastA','undefined','NaN','TypeError','ReferenceError','SyntaxError','is not defined'];
+      function scan(w){
+        var t=((document.getElementById('app')||{}).textContent||'')+' '+(((document.getElementById('sheet')||{}).textContent)||'');
+        marks.forEach(function(m){ if(t.indexOf(m)>=0) bad.push(w+' → '+m) });
+      }
+      try{
+        ['home','cash','ops','cust','lines','day','rep','profit','exp'].forEach(function(tb){
+          tab=tb;cur=0;curE=0;render();scan('تبويب '+tb);
+        });
+        var l=(S.lines||[]).filter(function(x){return !x.arch})[0];
+        if(l){ cur='L'+l.id;tab='lines';curE=0;lineArch=false;render();scan('صفحة الخط');cur=0;render(); }
+        var c=(S.cust||[])[0];
+        if(c){ tab='cust';cur=String(c.id);curE=0;render();scan('صفحة العميل');cur=0;render(); }
+        tab='home';render();click('#cap');scan('إعدادات المحل');document.getElementById('sheet').innerHTML='';
+        tab='home';render();var _bk=document.querySelector('[data-a=setbk]');if(_bk)_bk.click();scan('النسخ الاحتياطي');document.getElementById('sheet').innerHTML='';
+      } finally { S=JSON.parse(bakS); tab='home'; cur=0; curE=0; document.getElementById('sheet').innerHTML=''; render(); }
+      if(bad.length) throw new Error('نص تشخيصي ظاهر: '+bad.slice(0,6).join(' | '));
     });
     await step('settings',async function(){click('#cap');document.getElementById('sheet').innerHTML='';render()});
     await step('home-again',async function(){tab='home';cur=0;render()});

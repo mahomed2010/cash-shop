@@ -101,6 +101,32 @@
 
       if (typeof pad !== 'undefined' && pad) { pad = null; window.pendingAnim = 'back'; render(); return true; }
 
+      // v159: الأولويات من الأعمق للأعلى — تفاصيل معاملة، ثم شاشة تفاصيل، ثم أرشيف الخطوط.
+      // الرجوع من خط مفتوح من الأرشيف بيرجع للأرشيف (مش لقايمة الخطوط).
+      var _isProfit = (typeof cur !== 'undefined' && String(cur) === 'P');
+      var _custLines = (!_isProfit && typeof tab !== 'undefined' && (tab === 'cust' || tab === 'lines'));
+      if (_custLines && typeof curE !== 'undefined' && curE) {
+        curE = 0;
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+      if (_custLines && typeof cur !== 'undefined' && cur && typeof view !== 'undefined' && view === 'arch') {
+        view = 'act';
+        if (typeof selMode !== 'undefined') selMode = false;
+        if (typeof sel !== 'undefined') sel = {};
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
+      if (_custLines && typeof cur !== 'undefined' && cur) {
+        cur = 0;
+        if (typeof selMode !== 'undefined') selMode = false;
+        if (typeof sel !== 'undefined') sel = {};
+        window.pendingAnim = 'back';
+        render();
+        return true;
+      }
       if (typeof lineArch !== 'undefined' && lineArch) { lineArch = false; window.pendingAnim = 'back'; render(); return true; }
 
       if (typeof menuOpen !== 'undefined' && menuOpen) { menuOpen = false; window.pendingAnim = 'back'; render(); return true; }
@@ -170,9 +196,6 @@
         render();
         return true;
       }
-
-      if (typeof tab !== 'undefined' && tab !== 'home' && tab !== 'profit' &&
-          typeof cur !== 'undefined' && cur) { cur = 0; window.pendingAnim = 'back'; render(); return true; }
 
       if (typeof tab !== 'undefined' && tab !== 'home') {
         tab = 'home';
