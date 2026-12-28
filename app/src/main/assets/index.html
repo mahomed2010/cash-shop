@@ -666,6 +666,8 @@ if(a=='lmback'){lmOpen=false;lmKey='';render();return}
 if(a=='lmback2'){lmKey='';render();return}
 if(a=='lineshare'){lineShare(+t.dataset.id);return}
 if(a=='lmsend'){lineShareSend();return}
+if(a=='lmsendtxt'){lineShareSendText();return}
+if(a=='lmsendnologo'){lineShareSendNoLogo();return}
 if(a=='lmline'){lmLineSheet(+t.dataset.v);return}
 if(a=='lmopenline'){var _lid=+t.dataset.v;document.getElementById('sheet').innerHTML='';lmOpen=false;lmKey='';tab='lines';cur='L'+_lid;view='act';curE=0;render();return}
   if(a=='drvconnect'){try{window.Android.driveAuth();toast('كمّل الدخول في المتصفح');driveWatch()}catch(e){toast('الربط مش متاح')}return}
@@ -791,7 +793,7 @@ function lineShareText(l){
  var nm=String(l.nm||'').trim()||String(l.n||'');
  return nm+"\n\n"+String(l.n||'')}
 /* v139: بطاقة صورة بسيطة — خلفية بيضا، اسم الخط بخط كبير، وتحته الرقم */
-function lineShareCard(l){
+function lineShareCard(l,opts){
  /* v152: كارت المشاركة 1200×500 بالظبط — اسم الخط والرقم 134px، وبينهم سطر فاضي كامل */
  var W=1200,H=500,M=130;
  var c=document.createElement('canvas');c.width=W;c.height=H;
@@ -811,8 +813,9 @@ function lineShareCard(l){
  g.fillStyle='#1d6fe0';g.fillText(num,W/2,399);
  /* v153: لوك-أب شفاف (مارك + CITY CASH) 210px ملزوق في الركن الأيسر فوق — 0 شمال / 0 فوق، مفيش أي خلفية بيضا */
  var brand=false,bh=210,bw=0,bx=0,by=0;
+ var noBrand=!!(opts&&opts.noBrand);
  try{
-  if(BRAND&&BRAND.complete&&BRAND.naturalWidth){
+  if(!noBrand && BRAND&&BRAND.complete&&BRAND.naturalWidth){
    bw=Math.round(bh*BRAND.naturalWidth/BRAND.naturalHeight);
    bx=0; by=0;
    g.globalAlpha=0.92;
@@ -830,10 +833,16 @@ function lineShare(id){try{
  var l=(S.lines||[]).concat(S.delLines||[]).filter(function(x){return x&&x.id==id})[0];
  if(!l){toast('الخط مش موجود');return}
  LSHARE={id:l.id,card:lineShareCard(l),txt:lineShareText(l),sizes:(window.__shareSizes||null)};
+ try{LSHARE.cardNB=lineShareCard(l,{noBrand:true})}catch(e){LSHARE.cardNB=''}
+ window.__shareSizes=LSHARE.sizes;
  $('#sheet').innerHTML="<div class='sheet'><div class='card' style='width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))'>"
   +"<div class='sub' style='margin-bottom:8px;text-align:center'>دي الصورة اللي هتتبعت</div>"
   +"<img id='lshimg' alt='معاينة صورة الخط' src='data:image/png;base64,"+LSHARE.card+"' style='width:100%;border-radius:14px;border:1px solid var(--line);display:block;background:#fff'>"
   +"<button type='button' data-a='lmsend' style='width:100%;margin-top:12px;padding:15px;border-radius:14px;border:0;background:var(--sky);color:#fff;font:inherit;font-weight:800;font-size:16px'>مشاركة</button>"
+  +"<div style='display:flex;gap:8px;margin-top:8px'>"
+  +"<button type='button' data-a='lmsendtxt' style='flex:1;padding:13px;border-radius:14px;border:1px solid var(--sky);background:transparent;color:var(--sky);font:inherit;font-weight:800;font-size:14px'>مشاركة النص بس</button>"
+  +"<button type='button' data-a='lmsendnologo' style='flex:1;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:14px'>صورة بدون لوجو</button>"
+  +"</div>"
   +"</div></div>"}catch(err){crashLog('share-open:'+crashText(err));toast('مش قادرين نجهّز المشاركة: '+crashText(err),5000)}}
 function lineShareSend(){
  if(!LSHARE)return;
@@ -842,6 +851,34 @@ function lineShareSend(){
   if(window.Android&&window.Android.shareLineImage){
    /* v141: لو الأندرويد رجّع خطأ بنقوله للمستخدم بدل ما الزرار يسكت، وبنبعت الاسم والرقم نص */
    var r=String(window.Android.shareLineImage(LSHARE.card,LSHARE.txt,'line-'+LSHARE.id+'.png')||'');
+   $('#sheet').innerHTML='';
+   if(r.indexOf('err')===0){
+    var why=r.replace('err:','');
+    if(why=='empty')toast('الصورة طلعت فاضية، بنبعت الاسم والرقم نص.',6000);
+    else if(why=='decode')toast('مش قادرين نقرا الصورة، بنبعت الاسم والرقم نص.',6000);
+    else if(why=='notpng')toast('الصورة مش سليمة، بنبعت الاسم والرقم نص.',6000);
+    else toast('مش قادرين نجهّز الصورة للمشاركة، بنبعت الاسم والرقم نص.',6000);
+    try{if(window.Android&&window.Android.shareText)window.Android.shareText(LSHARE.txt)}catch(e){}
+   }
+   return}
+ }catch(e){}
+ try{if(window.Android&&window.Android.shareText){window.Android.shareText(LSHARE.txt);$('#sheet').innerHTML='';return}}catch(e){}
+ if(navigator.share){try{navigator.share({text:LSHARE.txt});$('#sheet').innerHTML='';return}catch(e){}}
+ toast('المشاركة مش متاحة في النسخة دي',6000)}
+/* v160: مشاركة النص بس — من غير أي صورة */
+function lineShareSendText(){
+ if(!LSHARE)return;
+ try{if(window.Android&&window.Android.shareText){window.Android.shareText(LSHARE.txt);$('#sheet').innerHTML='';return}}catch(e){}
+ if(navigator.share){try{navigator.share({text:LSHARE.txt});$('#sheet').innerHTML='';return}catch(e){}}
+ toast('المشاركة مش متاحة في النسخة دي',6000)}
+/* v160: نفس مشاركة الصورة والنص، بس من غير اللوجو */
+function lineShareSendNoLogo(){
+ if(!LSHARE)return;
+ var b64=LSHARE.cardNB||'';
+ if(!b64){try{if(window.Android&&window.Android.shareText)window.Android.shareText(LSHARE.txt)}catch(e){}toast('الصورة مش جاهزة، بعتنا الاسم والرقم نص.',5000);return}
+ try{
+  if(window.Android&&window.Android.shareLineImage){
+   var r=String(window.Android.shareLineImage(b64,LSHARE.txt,'line-'+LSHARE.id+'-nologo.png')||'');
    $('#sheet').innerHTML='';
    if(r.indexOf('err')===0){
     var why=r.replace('err:','');
