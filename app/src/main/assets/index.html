@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaf3fd">
+<title>سيتي كاش 3</title>
+<link href="fonts/cairo.css" rel="stylesheet">
+<link href="fonts/naskh.css" rel="stylesheet">
+<style>
+:root{
+  --ui-font:Naskh,Cairo,Tahoma,sans-serif;
+  --num-font:Cairo,Tahoma,sans-serif;
+  --bg:#eaf3fd;--card:#fff;--ink:#0f2742;--mute:#5d7391;--red:#2478e8;--line:#d3e2f4;
+  --ok:#0f8a5f;--bad:#d93c3c;--sky:#1d6fe0;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1624;--card:#13243a;--ink:#e8f1fb;--mute:#8ea6c4;--red:#3b82f6;--line:#233a57;
+  --ok:#3ccf91;--bad:#ff8b80;--sky:#7db4ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 15px/1.75 var(--ui-font);
+  max-width:520px;margin-inline:auto;
+  padding:0 12px 84px;
+}
+header{
+  position:sticky;top:0;z-index:5;background:var(--bg);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 2px 8px;
+}
+header .ttl{font:800 19px/1.2 var(--num-font)}
+.chip{
+  font:600 12px/1 var(--num-font);color:var(--mute);
+  background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 10px;white-space:nowrap;
+}
+.chip.ok{color:var(--ok)}
+.chip.bad{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h2{margin:0 0 6px;font:800 17px/1.4 var(--ui-font)}
+.muted{color:var(--mute);font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row b{font:700 15px/1 var(--num-font)}
+.soon{margin:8px 0 0;padding:0;list-style:none}
+.soon li{position:relative;padding-inline-start:16px;color:var(--mute);font-size:13.5px;line-height:1.9}
+.soon li::before{content:"";position:absolute;inset-inline-start:4px;top:12px;width:6px;height:6px;border-radius:50%;background:var(--line)}
+.badge{display:inline-block;font:700 11.5px/1 var(--num-font);color:var(--sky);background:rgba(29,111,224,.10);border-radius:999px;padding:5px 9px;margin-bottom:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--red);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--red);border:1px solid var(--line);font-weight:700}
+#nav{
+  position:fixed;bottom:0;inset-inline:0;z-index:6;
+  background:var(--card);border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+}
+#nav .in{display:flex;width:100%;max-width:520px;margin-inline:auto}
+#nav button{
+  flex:1;background:transparent;color:var(--mute);font:700 11.5px/1.25 var(--ui-font);
+  padding:6px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+#nav button svg{width:21px;height:21px;display:block}
+#nav button.on{color:var(--red)}
+#err{position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;align-items:center;justify-content:center;padding:18px}
+#err[hidden]{display:none}
+#err .card{max-width:420px;width:100%}
+#err .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ttl" id="shop">سيتي كاش</div>
+  <div class="chip" id="chip">بيحفظ…</div>
+</header>
+
+<main id="app"></main>
+
+<nav id="nav"><div class="in" id="navin"></div></nav>
+
+<section id="err" hidden>
+  <div class="card">
+    <h2>مش قادر أقرا البيانات</h2>
+    <p class="muted" id="errmsg">الملف المحفوظ على الجهاز مش مقروء. بياناتك لسه في النسخة الاحتياطية.</p>
+    <div class="acts">
+      <button type="button" data-e="retry">جرّب تاني</button>
+      <button type="button" class="ghost" data-e="fresh">ابدأ من الأول</button>
+    </div>
+  </div>
+</section>
+
+<script src="bridge.js"></script>
+<script>
+/* ===== سيتي كاش 3 — الوحدة 1: الأساس ونموذج البيانات ===== */
+
+/* ---------- نموذج البيانات (نفس شكل بيانات التطبيق القديم عشان نقل الداتا يبقى مباشر) ---------- */
+function blank(){
+  return {
+    v:1,
+    capital:0,
+    lines:[],
+    cust:[],
+    ops:[],
+    exp:[],
+    profit:{id:'P',n:'الأرباح',p:'تسجيل يدوي',e:[]},
+    days:{},
+    shop:'',
+    theme:'light'
+  };
+}
+
+function merge(base,data){
+  var o=blank(),k;
+  for(k in o){
+    if(Object.prototype.hasOwnProperty.call(data,k) && data[k]!==undefined && data[k]!==null) o[k]=data[k];
+  }
+  if(!o.profit||typeof o.profit!=='object') o.profit=blank().profit;
+  if(!Array.isArray(o.lines)) o.lines=[];
+  if(!Array.isArray(o.cust)) o.cust=[];
+  if(!Array.isArray(o.ops)) o.ops=[];
+  if(!Array.isArray(o.exp)) o.exp=[];
+  if(!o.days||typeof o.days!=='object') o.days={};
+  return o;
+}
+
+function parseState(raw){
+  if(!raw) return null;
+  var o;
+  try{ o=JSON.parse(raw); }catch(e){ return {bad:1}; }
+  if(!o||typeof o!=='object') return {bad:1};
+  if(!o.profit && !Array.isArray(o.cust) && !Array.isArray(o.lines) && !Array.isArray(o.ops) && !Array.isArray(o.exp)) return {bad:1};
+  return {data:o};
+}
+
+function isEmpty(s){
+  return !String(s.shop||'').trim() && !s.capital && !s.cust.length && !s.lines.length && !s.ops.length && !s.exp.length;
+}
+
+/* ---------- الحالة ---------- */
+var S=null, tab='home', saveTimer=null, lastSave=null, saveBad=false;
+
+/* ---------- الحفظ ---------- */
+function hm(d){
+  function p(n){return (n<10?'0':'')+n}
+  return p(d.getHours())+':'+p(d.getMinutes());
+}
+
+function chip(txt,cls){
+  var c=document.getElementById('chip');
+  c.textContent=txt;
+  c.className='chip'+(cls?' '+cls:'');
+}
+
+function scheduleSave(){
+  if(saveTimer) clearTimeout(saveTimer);
+  chip('بيحفظ…');
+  saveTimer=setTimeout(flush,350);
+}
+
+function flush(){
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; }
+  if(!S) return false;
+  var ok=false;
+  try{ ok=BRIDGE.save(JSON.stringify(S)); }catch(e){ ok=false; }
+  saveBad=!ok;
+  if(ok) lastSave=new Date();
+  chip(ok?('محفوظ '+hm(lastSave)):'مش محفوظ', ok?'ok':'bad');
+  return ok;
+}
+
+/* ---------- الإقلاع ----------
+   ترتيب المصادر: الملف الأساسي ← النسخة الاحتياطية ← تخزين المتصفح.
+   أول مصدر مقروء هو اللي بيشتغل، وأي حاجة مش مقروءة بتتخطى من غير ما توقف التطبيق. */
+function firstGood(){
+  var sources=[], i, raw, p, bad=false;
+  try{ sources.push(['state',BRIDGE.load()]); }catch(e){}
+  try{ sources.push(['backup',BRIDGE.backup()]); }catch(e){}
+  try{ sources.push(['local',BRIDGE.loadLocal()]); }catch(e){}
+  for(i=0;i<sources.length;i++){
+    raw=sources[i][1]||'';
+    if(!raw) continue;
+    p=parseState(raw);
+    if(p && p.data) return {data:p.data, from:sources[i][0], bad:bad};
+    bad=true;
+  }
+  return {data:null, from:'', bad:bad};
+}
+
+function boot(){
+  var r=firstGood();
+  if(!r.data && r.bad){ showErr('البيانات المحفوظة على الجهاز مش مقروءة، ومفيش نسخة احتياطية سليمة.'); return; }
+  S = r.data ? merge(blank(),r.data) : blank();
+  document.documentElement.setAttribute('data-theme', S.theme==='dark'?'dark':'light');
+  document.getElementById('err').hidden=true;
+  flush();
+  render();
+}
+
+function showErr(msg){
+  document.getElementById('errmsg').textContent=msg;
+  document.getElementById('err').hidden=false;
+}
+
+document.getElementById('err').addEventListener('click',function(e){
+  var b=e.target.closest('[data-e]');
+  if(!b) return;
+  var a=b.getAttribute('data-e');
+  if(a==='retry'){ boot(); return; }
+  if(a==='fresh'){
+    S=blank();
+    document.getElementById('err').hidden=true;
+    render();
+    flush();
+  }
+});
+
+/* ---------- أيقونات الشريط ---------- */
+function icon(p){
+  return "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"+p+"</svg>";
+}
+
+var NAV=[
+  ['home','الرئيسية',"<path d='M3 11l9-8 9 8'/><path d='M5 10v10h14V10'/>"],
+  ['cust','عملاء',"<circle cx='9' cy='8' r='3.2'/><path d='M3 20c0-3.2 2.7-5 6-5s6 1.8 6 5'/><path d='M16 5.4a3.2 3.2 0 010 5.6'/>"],
+  ['lines','الخطوط',"<path d='M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'/>"],
+  ['day','يومي',"<path d='M9 6h11M9 12h11M9 18h11'/><path d='M4 6l1.6 1.6L8 5'/><path d='M4 12l1.6 1.6L8 11'/><path d='M4 18l1.6 1.6L8 17'/>"],
+  ['more','المزيد',"<path d='M4 7h16M4 12h16M4 17h16'/>"]
+];
+
+/* ---------- الشاشات (placeholders لحد ما وحدتها تتبني) ---------- */
+function note(txt){
+  return '<p class="muted" style="text-align:center;margin:2px 0 12px">'+txt+'</p>';
+}
+
+function soon(unit,title,items){
+  return '<div class="card">'+
+    '<span class="badge">الوحدة '+unit+'</span>'+
+    '<h2>'+title+'</h2>'+
+    '<ul class="soon">'+items.map(function(i){return '<li>'+i+'</li>'}).join('')+'</ul>'+
+  '</div>';
+}
+
+var TABS={
+  home:function(){
+    return '<div class="card">'+
+      '<h2>بياناتك على الجهاز</h2>'+
+      '<div class="row"><span>العملاء</span><b>'+S.cust.length+'</b></div>'+
+      '<div class="row"><span>الخطوط</span><b>'+S.lines.length+'</b></div>'+
+      '<div class="row"><span>الحركات</span><b>'+(S.ops.length+S.exp.length)+'</b></div>'+
+      '<div class="row"><span>آخر حفظ</span><b>'+(lastSave?hm(lastSave):'—')+'</b></div>'+
+      '</div>'+
+      soon(3,'الرئيسية',['رأس المال والنقدية المتاحة','أرصدة الخطوط ورصيد العملاء','إجراءات سريعة: عملية عميل · مصروف · شحن خط · تقرير','آخر حركات اليوم'])+
+      note('الأساس شغال: البيانات بتتحفظ على الجهاز أول بأول، ومفيش حاجة بتضيع لو التطبيق اتقفل.');
+  },
+  cust:function(){
+    return soon(4,'العملاء',['قايمة العملاء بالبحث والفلتر والترتيب','ملف العميل برصيد تراكمي وسجل معاملات','أعطيت وأخذت، وتعديل وتكرار وحذف حركة','تحصيل الديون'])+
+           note('الشاشات دي هتتبني في وحدتها، والأساس اللي تحتها جاهز.');
+  },
+  lines:function(){
+    return soon(5,'الخطوط',['قايمة الخطوط بالبحث والفلتر','صفحة الخط: الحد الشهري والمستخدم والباقي','دخول وخروج وتعديل وحذف','أرشيف الخطوط والاسترجاع']) +
+           soon(6,'مشاركة الخط',['كارت صورة باللوجو','مشاركة النص بس','صورة بدون لوجو'])+
+           note('الشاشات دي هتتبني في وحدتها، والأساس اللي تحتها جاهز.');
+  },
+  day:function(){
+    return soon(7,'يومي',['سطور اليوم بالوقت','إضافة ربح وخصم من الربح','تعديل وحذف سطر','صافي اليوم'])+
+           note('الشاشة دي هتتبني في وحدتها، والأساس اللي تحتها جاهز.');
+  },
+  more:function(){
+    return soon(8,'الأرباح وأرشيفها',['سطور الربح والبحث','أرشيف الأرباح بالاسترجاع','رصيد الأرشيف']) +
+           soon(9,'المصروفات وأرشيفها',['المصروفات ببنودها','أرشفة واسترجاع','خصم الفترة من الربح']) +
+           soon(10,'أرشيف الشهور والإجماليات',['شهور وأسابيع وأيام','الإجماليات والإجمالي الكلي']) +
+           soon(11,'التقارير والكشوف',['أنواع التقارير السبعة','معاينة طباعة وPDF','تصدير Excel']) +
+           soon(12,'النسخ الاحتياطي',['نسخة دلوقتي واسترجاع','نسخة تلقائية','جوجل درايف']) +
+           soon(13,'الإعدادات',['اسم المحل ورأس المال','فاتح وغامق','إخفاء الأرصدة']) +
+           note('كل قسم هنا هيتفتح في وحدته، وبعد كل وحدة بتوافق عليها.') +
+           '<div class="card"><h2>النسخة</h2><p class="muted" style="margin:0">سيتي كاش 3 · '+BRIDGE.version()+'</p></div>';
+  }
+};
+
+function render(){
+  var t=TABS[tab]?tab:'home';
+  document.getElementById('shop').textContent=String(S.shop||'').trim()||'سيتي كاش 3';
+  document.getElementById('app').innerHTML=TABS[t]();
+  document.getElementById('navin').innerHTML=NAV.map(function(n){
+    var on=(t===n[0]);
+    return '<button type="button" data-t="'+n[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+icon(n[2])+'<span>'+n[1]+'</span></button>';
+  }).join('');
+}
+
+document.getElementById('navin').addEventListener('click',function(e){
+  var b=e.target.closest('[data-t]');
+  if(!b) return;
+  var t=b.getAttribute('data-t');
+  if(!TABS[t]||t===tab) return;
+  tab=t;
+  render();
+  try{ window.scrollTo(0,0); }catch(e2){}
+});
+
+/* ---------- رجوع أندرويد: من أي تاب للرئيسية، ومن الرئيسية بيقفل ---------- */
+window.__back=function(){
+  if(tab!=='home'){ tab='home'; render(); return true; }
+  return false;
+};
+
+/* فلاش أخير لما التطبيق يخفى */
+window.__flush=function(){ return flush(); };
+window.addEventListener('pagehide',function(){ try{ flush(); }catch(e){} });
+
+boot();
+</script>
+</body>
+</html>
