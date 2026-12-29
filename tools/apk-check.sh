@@ -18,8 +18,8 @@ TARGET="$(printf '%s' "$BADGING" | sed -n "s/^targetSdkVersion:'\([^']*\)'.*/\1/
 PERMS="$(printf '%s' "$BADGING" | grep -c 'uses-permission')"
 
 chk "الحزمة" "$PKG" "com.mohamed.arafa.cashshop3"
-chk "versionCode" "$VC" "1"
-chk "versionName" "$VN" "1.0-m1"
+chk "versionCode" "$VC" "2"
+chk "versionName" "$VN" "1.1-m1"
 chk "minSdk" "$MINSDK" "21"
 chk "targetSdk" "$TARGET" "35"
 chk "عدد الصلاحيات" "$PERMS" "0"

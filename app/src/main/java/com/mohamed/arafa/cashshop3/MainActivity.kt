@@ -170,7 +170,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun appVersion(): String = "1.0-m1 (1)"
+        fun appVersion(): String = "1.1-m1 (2)"
 
         @JavascriptInterface
         fun toast(msg: String) {
