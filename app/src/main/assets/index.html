@@ -65,6 +65,11 @@ button.ghost{background:transparent;color:var(--red);border:1px solid var(--line
 #err[hidden]{display:none}
 #err .card{max-width:420px;width:100%}
 #err .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#imp{position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto;padding:16px 12px 24px}
+#imp[hidden]{display:none}
+#imp .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#imp .warn{background:rgba(217,60,60,.08);border:1px solid rgba(217,60,60,.35);color:var(--bad);border-radius:12px;padding:10px;font-size:13.5px;margin:10px 0 0}
+#imp .okline{color:var(--ok);font-size:13.5px;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -88,6 +93,8 @@ button.ghost{background:transparent;color:var(--red);border:1px solid var(--line
     </div>
   </div>
 </section>
+
+<section id="imp" hidden><div class="card" id="impcard"></div></section>
 
 <script src="bridge.js"></script>
 <script>
@@ -242,7 +249,13 @@ function soon(unit,title,items){
 
 var TABS={
   home:function(){
-    return '<div class="card">'+
+    var cta = stateHasData(S) ? '' :
+      '<div class="card" style="border-color:var(--sky)">'+
+        '<h2>ابدأ بنقل بياناتك</h2>'+
+        '<p class="muted" style="margin:0 0 10px">افتح سيتي كاش القديم: المزيد ← الإعدادات ← «حفظ نسخة»، وبعدين اختار الملف هنا عشان تشوف أرقامه وتوافق قبل أي حفظ.</p>'+
+        '<button type="button" data-i="pick">اختار ملف النسخة الاحتياطية</button>'+
+      '</div>';
+    return cta + '<div class="card">'+
       '<h2>بياناتك على الجهاز</h2>'+
       '<div class="row"><span>العملاء</span><b>'+S.cust.length+'</b></div>'+
       '<div class="row"><span>الخطوط</span><b>'+S.lines.length+'</b></div>'+
@@ -272,6 +285,11 @@ var TABS={
            soon(11,'التقارير والكشوف',['أنواع التقارير السبعة','معاينة طباعة وPDF','تصدير Excel']) +
            soon(12,'النسخ الاحتياطي',['نسخة دلوقتي واسترجاع','نسخة تلقائية','جوجل درايف']) +
            soon(13,'الإعدادات',['اسم المحل ورأس المال','فاتح وغامق','إخفاء الأرصدة']) +
+           '<div class="card">'+
+             '<h2>نقل البيانات من سيتي كاش القديم</h2>'+
+             '<p class="muted" style="margin:0 0 10px">افتح التطبيق القديم: المزيد ← الإعدادات ← «حفظ نسخة»، وبعدين اختار الملف هنا. مش بنحفظ أي حاجة غير بعد ما تشوف الأرقام وتوافق.</p>'+
+             '<button type="button" data-i="pick">اختار ملف النسخة الاحتياطية</button>'+
+           '</div>'+
            note('كل قسم هنا هيتفتح في وحدته، وبعد كل وحدة بتوافق عليها.') +
            '<div class="card"><h2>النسخة</h2><p class="muted" style="margin:0">سيتي كاش 3 · '+BRIDGE.version()+'</p></div>';
   }
@@ -287,6 +305,12 @@ function render(){
   }).join('');
 }
 
+document.getElementById('app').addEventListener('click',function(e){
+  var b=e.target.closest('[data-i]');
+  if(!b) return;
+  if(b.getAttribute('data-i')==='pick') openImportFile();
+});
+
 document.getElementById('navin').addEventListener('click',function(e){
   var b=e.target.closest('[data-t]');
   if(!b) return;
@@ -295,6 +319,165 @@ document.getElementById('navin').addEventListener('click',function(e){
   tab=t;
   render();
   try{ window.scrollTo(0,0); }catch(e2){}
+});
+
+
+/* ================= الوحدة 2: نقل بيانات التطبيق القديم ================= */
+
+function money(n){
+  n = +n || 0;
+  var neg = n < 0;
+  var v = Math.abs(n);
+  var s = (Math.round(v) === v) ? String(Math.round(v)) : v.toFixed(2);
+  var parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + parts.join('.');
+}
+
+function cbOf(c){
+  return ((c && c.e) || []).filter(function(x){ return !x.arch; })
+    .reduce(function(a,x){ return a + (x.k === 'gave' ? (+x.a || 0) : -(+x.a || 0)); }, 0);
+}
+function custSumOf(st){ return (st.cust || []).reduce(function(a,c){ return a + cbOf(c); }, 0); }
+function lineSumOf(st){
+  return (st.lines || []).filter(function(l){ return !l.arch; })
+    .reduce(function(a,l){ return a + (+l.b || 0); }, 0);
+}
+function expSumOf(st){ return (st.exp || []).reduce(function(a,e){ return a + (+e.a || 0); }, 0); }
+function cashOf(st){ return (+st.capital || 0) - (custSumOf(st) + lineSumOf(st) + expSumOf(st)); }
+function profitOf(st){ return cbOf(st.profit || {e:[]}); }
+
+function lastMoveOf(st){
+  var t = 0;
+  function scan(list){ (list || []).forEach(function(x){ if (x && +x.t > t) t = +x.t; }); }
+  scan(st.ops); scan(st.exp);
+  (st.cust || []).forEach(function(c){ scan(c.e); });
+  scan((st.profit || {}).e);
+  if (!t) return '';
+  var d = new Date(t);
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+}
+
+/* فحص الملف: بيرجّع الحالة الجاهزة أو سبب الرفض */
+function analyzeImport(raw){
+  if (!raw) return { err: 'الملف فاضي.' };
+  var p = parseState(raw);
+  if (!p) return { err: 'الملف فاضي.' };
+  if (p.bad) return { err: 'الملف ده مش نسخة احتياطية صالحة — مش JSON أو شكل البيانات مختلف.' };
+  var d = p.data, bad = [];
+  if (d.cust !== undefined && !Array.isArray(d.cust)) bad.push('العملاء');
+  if (d.lines !== undefined && !Array.isArray(d.lines)) bad.push('الخطوط');
+  if (d.ops !== undefined && !Array.isArray(d.ops)) bad.push('الحركات');
+  if (d.exp !== undefined && !Array.isArray(d.exp)) bad.push('المصروفات');
+  if (d.profit !== undefined && (typeof d.profit !== 'object' || d.profit === null)) bad.push('الأرباح');
+  if (bad.length) return { err: 'شكل البيانات مش زي المتوقع في: ' + bad.join('، ') };
+  var st = merge(blank(), d);
+  return { ok: true, state: st, raw: raw };
+}
+
+function stateHasData(st){
+  return !!(String((st && st.shop) || '').trim() || (st && st.capital) ||
+    (st && st.cust && st.cust.length) || (st && st.lines && st.lines.length) ||
+    (st && st.ops && st.ops.length) || (st && st.exp && st.exp.length));
+}
+
+var IMP = null; /* نتيجة التحليل اللي معروضة دلوقتي */
+
+function closeImp(){
+  IMP = null;
+  document.getElementById('imp').hidden = true;
+}
+
+function renderImp(){
+  var box = document.getElementById('impcard');
+  if (!IMP) { closeImp(); return; }
+  if (IMP.err) {
+    box.innerHTML =
+      '<h2>مش قادر أستورد الملف</h2>' +
+      '<p class="muted" style="margin:0 0 4px">' + IMP.err + '</p>' +
+      '<p class="muted" style="margin:0">بياناتك الحالية زي ما هي، مفيش أي حاجة اتغيرت.</p>' +
+      '<div class="acts"><button type="button" class="ghost" data-i="cancel">تمام</button></div>';
+    document.getElementById('imp').hidden = false;
+    return;
+  }
+
+  var st = IMP.state;
+  var rows = [
+    ['اسم المحل', String(st.shop || '').trim() || '—', ''],
+    ['رأس المال', money(st.capital), ''],
+    ['رصيد العملاء', money(custSumOf(st)), st.cust.length + ' عميل'],
+    ['أرصدة الخطوط', money(lineSumOf(st)), st.lines.length + ' خط'],
+    ['المصروفات', money(expSumOf(st)), st.exp.length + ' مصروف'],
+    ['النقدية', money(cashOf(st)), 'رأس المال ناقص الباقي'],
+    ['الأرباح', money(profitOf(st)), ((st.profit || {}).e || []).length + ' حركة'],
+    ['حركات العملاء', money((st.ops || []).length), ''],
+    ['آخر حركة', lastMoveOf(st) || '—', '']
+  ];
+
+  var html = '<h2>مطابقة البيانات</h2>' +
+    '<p class="muted" style="margin:0 0 8px">دي أرقام الملف اللي اخترته. قارنها بأرقام سيتي كاش القديم قبل ما تدوس استيراد.</p>';
+
+  rows.forEach(function(r){
+    html += '<div class="row"><span>' + r[0] +
+      (r[2] ? '<div class="muted">' + r[2] + '</div>' : '') +
+      '</span><b>' + r[1] + '</b></div>';
+  });
+
+  if (stateHasData(S)) {
+    html += '<div class="warn">فيه بيانات موجودة في سيتي كاش 3. الاستيراد هيستبدلها، وهنحفظ نسخة من البيانات الحالية الأول.</div>';
+  } else {
+    html += '<div class="okline">التطبيق لسه فاضي — مفيش حاجة هتتستبدل.</div>';
+  }
+
+  html += '<div class="acts">' +
+    '<button type="button" data-i="do">استيراد البيانات</button>' +
+    '<button type="button" class="ghost" data-i="cancel">إلغاء</button>' +
+    '</div>';
+
+  box.innerHTML = html;
+  document.getElementById('imp').hidden = false;
+}
+
+function openImportFile(){
+  var ok = BRIDGE.pickBackup();
+  if (!ok) { IMP = { err: 'اختيار الملف بيشتغل جوه التطبيق بس.' }; renderImp(); }
+}
+
+/* أندرويد بينده الدالة دي بعد ما المستخدم يختار ملف */
+window.__onImportReady = function(){
+  var raw = BRIDGE.takeImport();
+  IMP = analyzeImport(raw);
+  if (IMP && IMP.ok) IMP.raw = raw;
+  renderImp();
+};
+
+function commitImport(){
+  if (!IMP || !IMP.ok) return;
+  var stamp = (function(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes());
+  })();
+  if (stateHasData(S)) BRIDGE.saveCopy('before-import-' + stamp, JSON.stringify(S));
+  BRIDGE.saveCopy('imported-' + stamp, IMP.raw || JSON.stringify(IMP.state));
+
+  S = merge(blank(), IMP.state);
+  document.documentElement.setAttribute('data-theme', S.theme === 'dark' ? 'dark' : 'light');
+  flush();
+  closeImp();
+  tab = 'home';
+  render();
+  if (BRIDGE.toast) BRIDGE.toast('تم استيراد البيانات');
+}
+
+document.getElementById('imp').addEventListener('click', function(e){
+  var b = e.target.closest('[data-i]');
+  if (!b) return;
+  var a = b.getAttribute('data-i');
+  if (a === 'pick') { openImportFile(); return; }
+  if (a === 'do') { commitImport(); return; }
+  if (a === 'cancel') { closeImp(); render(); return; }
 });
 
 /* ---------- رجوع أندرويد: من أي تاب للرئيسية، ومن الرئيسية بيقفل ---------- */

@@ -44,6 +44,34 @@
       return ok;
     },
 
+    /* فتح منتقي الملفات لاختيار نسخة احتياطية من التطبيق القديم */
+    pickBackup: function () {
+      var a = A();
+      if (a && a.pickBackup) {
+        try { a.pickBackup(); return true; } catch (e) {}
+      }
+      return false;
+    },
+
+    /* الملف اللي المستخدم اختاره (مرة واحدة بس) */
+    takeImport: function () {
+      var a = A();
+      if (a && a.takeImport) {
+        try { return a.takeImport() || ''; } catch (e) {}
+      }
+      return '';
+    },
+
+    /* نسخة احتياطية باسم واضح جوه مجلد التطبيق */
+    saveCopy: function (name, json) {
+      var a = A();
+      if (a && a.saveCopy) {
+        try { return !!a.saveCopy(name, json); } catch (e) {}
+      }
+      try { localStorage.setItem('cashshop3.' + name, json); return true; } catch (e) {}
+      return false;
+    },
+
     version: function () {
       var a = A();
       if (a && a.appVersion) {

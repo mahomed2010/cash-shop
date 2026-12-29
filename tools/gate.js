@@ -41,11 +41,16 @@ const STUB = `
     set bak(v){wr(B,v)}
   };
   window.__toast=null;
+  window.__copies={};
+  window.__importPayload='';
   window.Android={
     loadState:function(){return window.__store.state},
     saveState:function(j){var prev=window.__store.state; if(prev) window.__store.bak=prev; window.__store.state=j; return true},
     loadBackup:function(){return window.__store.bak},
-    appVersion:function(){return '1.0-m1 (1)'},
+    pickBackup:function(){ if(window.__importPayload){ if(window.__onImportReady) window.__onImportReady(); } },
+    takeImport:function(){ var t=window.__importPayload||''; window.__importPayload=''; return t; },
+    saveCopy:function(n,j){ window.__copies[n]=j; return true; },
+    appVersion:function(){return '1.2-m2 (3)'},
     toast:function(m){window.__toast=m}
   };
 })();
@@ -220,7 +225,107 @@ const STUB = `
   ok('storage: «ابدأ من الأول» بيفتح تطبيق نضيف ويحفظ',
     fresh && fresh.errHidden === true && fresh.shop === '' && fresh.cust === 0, JSON.stringify(fresh));
 
-  /* ---------- بوابة 4: fonts ---------- */
+  /* ---------- بوابة الوحدة 2: نقل بيانات التطبيق القديم ---------- */
+  const TS = (d, h) => Date.UTC(2026, 11, d, h || 10, 0, 0);
+  const FIX = {
+    v: 1,
+    capital: 50000,
+    shop: 'محل التجربة',
+    theme: 'light',
+    lines: [
+      { id: 1, n: '010 1234 561', nm: 'خط 1', b: 10000, lim: 200000, mi: 20000, mk: '2026-12', e: [] },
+      { id: 2, n: '010 1234 562', nm: 'خط 2', b: 5000, lim: 100000, mi: 0, mk: '2026-12', e: [] }
+    ],
+    cust: [
+      { id: 1, n: 'عميل 1', p: '0100', e: [
+        { id: 10, k: 'gave', a: 1000, d: 'دفعة', t: TS(18) },
+        { id: 11, k: 'took', a: 400, d: 'سلفة', t: TS(19) }] },
+      { id: 2, n: 'عميل 2', p: '0101', e: [
+        { id: 12, k: 'took', a: 250, d: 'سلفة', t: TS(20) },
+        { id: 13, k: 'gave', a: 100, d: 'قديمة', t: TS(15), arch: true }] },
+      { id: 3, n: 'عميل 3', p: '0102', e: [] }
+    ],
+    exp: [
+      { n: 'مصروف 1', a: 300, t: TS(21), cat: 'تسييل' },
+      { n: 'مصروف 2', a: 200, t: TS(22), cat: 'كهربا' }
+    ],
+    profit: { id: 'P', n: 'الأرباح', p: 'تسجيل يدوي', e: [
+      { k: 'gave', a: 1500, t: TS(23) },
+      { k: 'took', a: 100, t: TS(24) }] },
+    ops: [{ k: 'recv', a: 500, fee: 10, l: 1, ln: '010 1234 561', c: 1, t: TS(25) }],
+    days: {}
+  };
+  // المتوقع: رصيد العملاء = (1000-400) + (-250) + 0 = 350 · الخطوط = 15000 · المصروفات = 500
+  // النقدية = 50000 - (350+15000+500) = 34150 · الأرباح = 1500-100 = 1400
+
+  await ev(`(function(){ window.__importPayload=${JSON.stringify(JSON.stringify(FIX))}; return 1 })()`);
+  const homeCta = await ev(`(function(){ document.querySelector('#navin [data-t="home"]').click(); return !!document.querySelector('#app [data-i="pick"]') })()`);
+  ok('import: التطبيق الفاضي بيوريه زرار النقل على الرئيسية', homeCta === true, String(homeCta));
+  const pickBtn = await ev(`(function(){ var b=document.querySelector('#app [data-i="pick"]'); if(!b) return 'missing'; b.click(); return !document.getElementById('imp').hidden })()`);
+  ok('import: زر «اختار ملف النسخة الاحتياطية» بيفتح شاشة المطابقة', pickBtn === true, String(pickBtn));
+
+  if (SHOTS) await shot('import-sheet');
+  const sheet = await ev(`document.getElementById('impcard').innerText`);
+  const want = ['محل التجربة', '50,000', '350', '15,000', '500', '34,150', '1,400', '3 عميل', '2 خط', '2 مصروف'];
+  const missing = want.filter(w => !(sheet || '').includes(w));
+  ok('import: الأرقام المعروضة مطابقة للمحسوب من الملف', missing.length === 0,
+    missing.length ? ('ناقص: ' + missing.join(' | ')) : 'كل الأرقام ظاهرة');
+
+  const confirmed = await ev(`(function(){
+    document.querySelector('[data-i="do"]').click();
+    return {cust:S.cust.length, lines:S.lines.length, ops:S.ops.length, exp:S.exp.length,
+            shop:S.shop, cap:S.capital, impHidden:document.getElementById('imp').hidden,
+            copies:Object.keys(window.__copies)};
+  })()`);
+  if (SHOTS) await shot('import-home');
+  ok('import: بعد التأكيد البيانات دخلت والتاب رجع للرئيسية',
+    confirmed && confirmed.cust === 3 && confirmed.lines === 2 && confirmed.ops === 1 && confirmed.exp === 2 &&
+    confirmed.shop === 'محل التجربة' && confirmed.cap === 50000 && confirmed.impHidden === true,
+    JSON.stringify(confirmed && { cust: confirmed.cust, lines: confirmed.lines, shop: confirmed.shop }));
+  ok('import: الملف المستورد اتحفظ نسخة منه جوه التطبيق',
+    confirmed && confirmed.copies.some(k => k.indexOf('imported-') === 0),
+    (confirmed && confirmed.copies || []).join(','));
+  ok('import: مفيش نسخة «قبل الاستيراد» لما التطبيق كان فاضي',
+    confirmed && !confirmed.copies.some(k => k.indexOf('before-import-') === 0),
+    (confirmed && confirmed.copies || []).join(','));
+
+  /* استيراد تاني فوق بيانات موجودة: لازم تحذير + نسخة من القديم */
+  await ev(`(function(){ window.__copies={}; window.__importPayload=${JSON.stringify(JSON.stringify(FIX))};
+    document.querySelector('#navin [data-t="more"]').click();
+    document.querySelector('[data-i="pick"]').click(); return 1 })()`);
+  const warn = await ev(`document.getElementById('impcard').innerText`);
+  ok('import: تحذير واضح إن فيه بيانات موجودة هتتستبدل',
+    (warn || '').includes('فيه بيانات موجودة'), (warn || '').slice(0, 100));
+
+  const second = await ev(`(function(){
+    document.querySelector('[data-i="do"]').click();
+    return {copies:Object.keys(window.__copies), cust:S.cust.length};
+  })()`);
+  ok('import: قبل الاستبدال بتتحفظ نسخة من البيانات الحالية',
+    second && second.copies.some(k => k.indexOf('before-import-') === 0), (second && second.copies || []).join(','));
+
+  /* ملف تالف: مفيش أي تغيير */
+  const before = await ev('JSON.stringify({c:S.cust.length,l:S.lines.length,cap:S.capital})');
+  await ev(`(function(){ window.__importPayload='{ ده مش JSON';
+    document.querySelector('#navin [data-t="more"]').click();
+    document.querySelector('[data-i="pick"]').click(); return 1 })()`);
+  const badTxt = await ev(`document.getElementById('impcard').innerText`);
+  const after = await ev('JSON.stringify({c:S.cust.length,l:S.lines.length,cap:S.capital})');
+  ok('import: ملف تالف بيترفض برسالة واضحة والبيانات ما بتتغيرش',
+    (badTxt || '').includes('مش نسخة احتياطية') && before === after,
+    (badTxt || '').slice(0, 80) + ' · ' + before + ' → ' + after);
+
+  /* شكل بيانات غلط: عميل مش مصفوفة */
+  await ev(`(function(){ window.__importPayload=JSON.stringify({capital:1000,cust:'x',lines:[]});
+    document.querySelector('#navin [data-t="more"]').click();
+    document.querySelector('[data-i="pick"]').click(); return 1 })()`);
+  const bad2 = await ev(`document.getElementById('impcard').innerText`);
+  ok('import: شكل بيانات غلط بيترفض ويقول السبب',
+    (bad2 || '').includes('مش زي المتوقع'), (bad2 || '').slice(0, 80));
+
+  await ev(`(function(){ var b=document.querySelector('[data-i="cancel"]'); if(b) b.click(); return 1 })()`);
+
+/* ---------- بوابة 4: fonts ---------- */
   const fonts = await ev(`(function(){
     var d=document;
     var ui=getComputedStyle(d.body).fontFamily;

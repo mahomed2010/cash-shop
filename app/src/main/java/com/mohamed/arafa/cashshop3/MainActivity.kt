@@ -2,6 +2,7 @@ package com.mohamed.arafa.cashshop3
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +30,11 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
 
     private val bg = Color.parseColor("#eaf3fd")
+
+    companion object {
+        private const val REQ_IMPORT = 1002
+        private const val MAX_IMPORT = 20 * 1024 * 1024
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,6 +112,34 @@ class MainActivity : Activity() {
 
     private fun stateFile(): File = File(filesDir, "state.json")
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_IMPORT || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        Thread {
+            val text = try {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val bytes = input.readBytes()
+                    if (bytes.size > MAX_IMPORT) "" else String(bytes, Charsets.UTF_8)
+                } ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            runOnUiThread {
+                if (text.isBlank()) {
+                    Toast.makeText(this, "مش قادر أقرا الملف — جرّب ملف تاني", Toast.LENGTH_LONG).show()
+                } else {
+                    try {
+                        File(filesDir, "import-pending.json").writeText(text, Charsets.UTF_8)
+                        web.evaluateJavascript("(function(){try{window.__onImportReady&&window.__onImportReady()}catch(e){}})()", null)
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "مش قادر أقرا الملف — جرّب ملف تاني", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }.start()
+    }
+
     override fun onBackPressed() {
         web.evaluateJavascript("(function(){try{return window.__back?!!window.__back():false}catch(e){return false}})()") { r ->
             if (r == null || !r.contains("true")) {
@@ -169,8 +203,56 @@ class MainActivity : Activity() {
             }
         }
 
+        /** يفتح منتقي الملفات عشان يختار نسخة احتياطية من التطبيق القديم. */
         @JavascriptInterface
-        fun appVersion(): String = "1.1-m1 (2)"
+        fun pickBackup() {
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(
+                        Intent.EXTRA_MIME_TYPES,
+                        arrayOf("application/json", "text/plain", "application/octet-stream")
+                    )
+                }
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(i, REQ_IMPORT)
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "مفيش تطبيق بيفتح الملفات", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        /** بيرجّع الملف اللي اتقرا مرة واحدة بس وبعدين بيمسحه. */
+        @JavascriptInterface
+        fun takeImport(): String {
+            val f = File(filesDir, "import-pending.json")
+            return try {
+                if (!f.exists()) "" else {
+                    val t = f.readText(Charsets.UTF_8)
+                    f.delete()
+                    t
+                }
+            } catch (e: Exception) {
+                ""
+            }
+        }
+
+        /** بيحفظ نسخة من نص (قبل الاستيراد أو الملف المستورد نفسه) باسم واضح. */
+        @JavascriptInterface
+        fun saveCopy(name: String, json: String): Boolean {
+            return try {
+                val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(60)
+                File(filesDir, safe + ".json").writeText(json, Charsets.UTF_8)
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun appVersion(): String = "1.2-m2 (3)"
 
         @JavascriptInterface
         fun toast(msg: String) {
