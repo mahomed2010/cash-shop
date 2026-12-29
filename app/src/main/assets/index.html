@@ -40,9 +40,10 @@ header .ttl{font:800 19px/1.2 var(--num-font)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 .card h2{margin:0 0 6px;font:800 17px/1.4 var(--ui-font)}
 .muted{color:var(--mute);font-size:13px}
+.num{direction:ltr;unicode-bidi:isolate}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
-.row b{font:700 15px/1 var(--num-font)}
+.row b{font:700 15px/1 var(--num-font);direction:ltr;unicode-bidi:isolate}
 .soon{margin:8px 0 0;padding:0;list-style:none}
 .soon li{position:relative;padding-inline-start:16px;color:var(--mute);font-size:13.5px;line-height:1.9}
 .soon li::before{content:"";position:absolute;inset-inline-start:4px;top:12px;width:6px;height:6px;border-radius:50%;background:var(--line)}
@@ -127,6 +128,17 @@ function merge(base,data){
   if(!Array.isArray(o.ops)) o.ops=[];
   if(!Array.isArray(o.exp)) o.exp=[];
   if(!o.days||typeof o.days!=='object') o.days={};
+  return o;
+}
+
+/* نسخة من الحالة بتحافظ على كل حقول الملف (حتى اللي لسه مش مستخدمة) —
+   عشان نقل البيانات ميفقدش أي حاجة: الموردين، أرشيف الشهور، تفضيلات العرض، سجل الحذف. */
+function mergeAll(base,data){
+  var o=merge(base,data),k;
+  for(k in data){
+    if(!Object.prototype.hasOwnProperty.call(data,k)) continue;
+    if(o[k]===undefined) o[k]=data[k];
+  }
   return o;
 }
 
@@ -372,7 +384,7 @@ function analyzeImport(raw){
   if (d.exp !== undefined && !Array.isArray(d.exp)) bad.push('المصروفات');
   if (d.profit !== undefined && (typeof d.profit !== 'object' || d.profit === null)) bad.push('الأرباح');
   if (bad.length) return { err: 'شكل البيانات مش زي المتوقع في: ' + bad.join('، ') };
-  var st = merge(blank(), d);
+  var st = mergeAll(blank(), d);
   return { ok: true, state: st, raw: raw };
 }
 
@@ -409,7 +421,7 @@ function renderImp(){
     ['رصيد العملاء', money(custSumOf(st)), st.cust.length + ' عميل'],
     ['أرصدة الخطوط', money(lineSumOf(st)), st.lines.length + ' خط'],
     ['المصروفات', money(expSumOf(st)), st.exp.length + ' مصروف'],
-    ['النقدية', money(cashOf(st)), 'رأس المال ناقص الباقي'],
+    ['النقدية', money(cashOf(st)), 'رأس المال ناقص (العملاء + الخطوط + المصروفات)'],
     ['الأرباح', money(profitOf(st)), ((st.profit || {}).e || []).length + ' حركة'],
     ['حركات العملاء', money((st.ops || []).length), ''],
     ['آخر حركة', lastMoveOf(st) || '—', '']
@@ -421,8 +433,12 @@ function renderImp(){
   rows.forEach(function(r){
     html += '<div class="row"><span>' + r[0] +
       (r[2] ? '<div class="muted">' + r[2] + '</div>' : '') +
-      '</span><b>' + r[1] + '</b></div>';
+      '</span><b class="num">' + r[1] + '</b></div>';
   });
+
+  if (cashOf(st) < 0) {
+    html += '<div class="muted" style="margin:10px 0 0">النقدية بالسالب لأن أرصدة الخطوط أكبر من رأس المال. ده نفس رقم التطبيق القديم بنفس معادلته — مش خطأ في النقل.</div>';
+  }
 
   if (stateHasData(S)) {
     html += '<div class="warn">فيه بيانات موجودة في سيتي كاش 3. الاستيراد هيستبدلها، وهنحفظ نسخة من البيانات الحالية الأول.</div>';
@@ -462,7 +478,7 @@ function commitImport(){
   if (stateHasData(S)) BRIDGE.saveCopy('before-import-' + stamp, JSON.stringify(S));
   BRIDGE.saveCopy('imported-' + stamp, IMP.raw || JSON.stringify(IMP.state));
 
-  S = merge(blank(), IMP.state);
+  S = mergeAll(blank(), IMP.state);
   document.documentElement.setAttribute('data-theme', S.theme === 'dark' ? 'dark' : 'light');
   flush();
   closeImp();

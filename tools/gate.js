@@ -289,6 +289,21 @@ const STUB = `
     confirmed && !confirmed.copies.some(k => k.indexOf('before-import-') === 0),
     (confirmed && confirmed.copies || []).join(','));
 
+  /* الحقول اللي التطبيق لسه مش بيستخدمها لازم تفضل محفوظة */
+  const kept = await ev(`(function(){
+    S.sup=[{id:1,n:'مورد'}]; S.hideBal=true; S.delLines=[1,2,3];
+    S.lineMonths={'2026-11':{lines:[]}}; S.vlog=['x'];
+    window.__importPayload=JSON.stringify(Object.assign({}, S));
+    document.querySelector('#navin [data-t="more"]').click();
+    document.querySelector('[data-i="pick"]').click();
+    document.querySelector('[data-i="do"]').click();
+    return {sup:(S.sup||[]).length, hideBal:S.hideBal, del:(S.delLines||[]).length,
+            months:Object.keys(S.lineMonths||{}).length, vlog:(S.vlog||[]).length, cust:S.cust.length};
+  })()`);
+  ok('import: الحقول الزيادة (sup · hideBal · delLines · lineMonths · vlog) بتفضل محفوظة',
+    kept && kept.sup === 1 && kept.hideBal === true && kept.del === 3 && kept.months === 1 && kept.vlog === 1 && kept.cust === 3,
+    JSON.stringify(kept));
+
   /* استيراد تاني فوق بيانات موجودة: لازم تحذير + نسخة من القديم */
   await ev(`(function(){ window.__copies={}; window.__importPayload=${JSON.stringify(JSON.stringify(FIX))};
     document.querySelector('#navin [data-t="more"]').click();
