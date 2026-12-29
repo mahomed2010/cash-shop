@@ -43,7 +43,7 @@ header .ttl{font:800 19px/1.2 var(--num-font)}
 .num{direction:ltr;unicode-bidi:isolate}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
-.row b{font:700 15px/1 var(--num-font);direction:ltr;unicode-bidi:isolate}
+.row b{font:700 15px/1 var(--num-font)}
 .soon{margin:8px 0 0;padding:0;list-style:none}
 .soon li{position:relative;padding-inline-start:16px;color:var(--mute);font-size:13.5px;line-height:1.9}
 .soon li::before{content:"";position:absolute;inset-inline-start:4px;top:12px;width:6px;height:6px;border-radius:50%;background:var(--line)}
@@ -66,6 +66,39 @@ button.ghost{background:transparent;color:var(--red);border:1px solid var(--line
 #err[hidden]{display:none}
 #err .card{max-width:420px;width:100%}
 #err .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.lhead{display:flex;align-items:center;gap:6px;margin:4px 0 10px}
+.lhead h1{font:800 24px/1.2 var(--ui-font);margin:0}
+.back{border:1px solid var(--line);background:var(--card);color:var(--sky);padding:6px 12px;border-radius:10px;font-size:20px;line-height:1}
+.sum3{display:flex;flex-wrap:wrap;gap:6px}
+.sum3 .col{flex:1;text-align:center;min-width:88px}
+.sum3 .col span{display:block;font-size:12.5px;color:var(--mute)}
+.sum3 .col b{font:800 20px/1.3 var(--num-font)}
+.sum3 .col b.ok{color:var(--ok)}
+.chips{display:flex;gap:8px;margin:0 0 10px}
+.chipbtn{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mute);font-weight:700;padding:9px 10px;border-radius:12px}
+.chipbtn.on{background:var(--red);border-color:var(--red);color:#fff}
+.searchrow{margin:0 0 10px}
+.searchrow input{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.lcard{cursor:pointer}
+.lrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.lwho b{font:800 19px/1.3 var(--ui-font)}
+.lbal{font:800 30px/1.1 var(--num-font);color:var(--ok);letter-spacing:-.5px}
+.pbar{height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 2px}
+.pbar i{display:block;height:100%}
+.warnline{margin-top:8px;background:rgba(232,163,23,.14);color:#9a6a00;border-radius:10px;padding:9px;font-size:13px;font-weight:700;text-align:center}
+.warnline.soft{background:rgba(232,163,23,.10)}
+.bigbal{font:800 34px/1.2 var(--num-font);color:var(--ink);margin:2px 0 4px}
+.dtitle{font:800 16px/1.4 var(--ui-font);margin:14px 2px 8px}
+.mv{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.mv:first-child{border-top:0}
+.mvic{width:42px;height:42px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.mvic.ok{background:rgba(15,138,95,.12);color:var(--ok)}
+.mvic.bad{background:rgba(217,60,60,.12);color:var(--bad)}
+.mvmid{flex:1;min-width:0}
+.mvamt{text-align:left}
+.mvamt b{font:800 17px/1.3 var(--num-font)}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
 #imp{position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto;padding:16px 12px 24px}
 #imp[hidden]{display:none}
 #imp .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
@@ -271,7 +304,8 @@ var TABS={
       '<h2>بياناتك على الجهاز</h2>'+
       '<div class="row"><span>العملاء</span><b>'+S.cust.length+'</b></div>'+
       '<div class="row"><span>الخطوط</span><b>'+S.lines.length+'</b></div>'+
-      '<div class="row"><span>الحركات</span><b>'+(S.ops.length+S.exp.length)+'</b></div>'+
+      '<div class="row"><span>حركات العملاء</span><b>'+S.ops.length+'</b></div>'+
+      '<div class="row"><span>المصروفات</span><b>'+S.exp.length+'</b></div>'+
       '<div class="row"><span>آخر حفظ</span><b>'+(lastSave?hm(lastSave):'—')+'</b></div>'+
       '</div>'+
       soon(3,'الرئيسية',['رأس المال والنقدية المتاحة','أرصدة الخطوط ورصيد العملاء','إجراءات سريعة: عملية عميل · مصروف · شحن خط · تقرير','آخر حركات اليوم'])+
@@ -281,11 +315,7 @@ var TABS={
     return soon(4,'العملاء',['قايمة العملاء بالبحث والفلتر والترتيب','ملف العميل برصيد تراكمي وسجل معاملات','أعطيت وأخذت، وتعديل وتكرار وحذف حركة','تحصيل الديون'])+
            note('الشاشات دي هتتبني في وحدتها، والأساس اللي تحتها جاهز.');
   },
-  lines:function(){
-    return soon(5,'الخطوط',['قايمة الخطوط بالبحث والفلتر','صفحة الخط: الحد الشهري والمستخدم والباقي','دخول وخروج وتعديل وحذف','أرشيف الخطوط والاسترجاع']) +
-           soon(6,'مشاركة الخط',['كارت صورة باللوجو','مشاركة النص بس','صورة بدون لوجو'])+
-           note('الشاشات دي هتتبني في وحدتها، والأساس اللي تحتها جاهز.');
-  },
+  lines:function(){ return linesView(); },
   day:function(){
     return soon(7,'يومي',['سطور اليوم بالوقت','إضافة ربح وخصم من الربح','تعديل وحذف سطر','صافي اليوم'])+
            note('الشاشة دي هتتبني في وحدتها، والأساس اللي تحتها جاهز.');
@@ -318,9 +348,22 @@ function render(){
 }
 
 document.getElementById('app').addEventListener('click',function(e){
-  var b=e.target.closest('[data-i]');
-  if(!b) return;
-  if(b.getAttribute('data-i')==='pick') openImportFile();
+  var i=e.target.closest('[data-i]');
+  if(i && i.getAttribute('data-i')==='pick'){ openImportFile(); return; }
+  var a=e.target.closest('[data-larch]');
+  if(a){ linesArch = a.getAttribute('data-larch')==='1'; linesQ=''; render(); return; }
+  var b=e.target.closest('[data-lb]');
+  if(b){ lineId=null; render(); return; }
+  var l=e.target.closest('[data-l]');
+  if(l){ lineId=+l.getAttribute('data-l'); render(); try{window.scrollTo(0,0)}catch(e2){} return; }
+});
+
+document.getElementById('app').addEventListener('input',function(e){
+  if(e.target && e.target.id==='lq'){
+    linesQ=e.target.value;
+    var box=document.getElementById('llist');
+    if(box) box.innerHTML=linesListHtml();
+  }
 });
 
 document.getElementById('navin').addEventListener('click',function(e){
@@ -333,6 +376,195 @@ document.getElementById('navin').addEventListener('click',function(e){
   try{ window.scrollTo(0,0); }catch(e2){}
 });
 
+
+/* ================= شاشة الخطوط ================= */
+
+var linesQ = '', linesArch = false, lineId = null;
+
+function esc(t){
+  return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+
+function nf(n){
+  n = +n || 0;
+  var neg = n < 0, v = Math.abs(n);
+  var s = (Math.round(v) === v) ? String(Math.round(v)) : v.toFixed(2);
+  var p = s.split('.');
+  p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + p.join('.');
+}
+
+function mkeyNow(){ var d = new Date(); return d.getFullYear() + '-' + d.getMonth(); }
+function limOf(l){ return (l && l.lim) || 200000; }
+function monthIncOf(l){ return (l && l.mk === mkeyNow()) ? (+l.mi || 0) : 0; }
+
+/* تاريخ ووقت بالمصري: النهاردة · أمس · dd/mm/yyyy */
+function dtl(t){
+  var d = new Date(+t || 0);
+  if (!+t) return '—';
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  function hm(){
+    var h = d.getHours(), ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ':' + p(d.getMinutes()) + ' ' + ap;
+  }
+  var now = new Date();
+  var day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var dd = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  var diff = Math.round((day0 - dd) / 86400000);
+  if (diff === 0) return 'النهاردة ساعة ' + hm();
+  if (diff === 1) return 'أمس ساعة ' + hm();
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+}
+
+/* بحث: بالاسم أو بالرقم (بيتجاهل المسافات والشرطات في الرقم) */
+function digitsOf(s){ return String(s == null ? '' : s).replace(/[^0-9]/g, ''); }
+function lineMatches(l, q){
+  if (!q) return true;
+  var qq = String(q).trim();
+  if (!qq) return true;
+  var name = String(l.nm || l.n || '');
+  if (name.indexOf(qq) > -1) return true;
+  var qd = digitsOf(qq);
+  if (qd && digitsOf(l.n).indexOf(qd) > -1) return true;
+  return false;
+}
+
+function lineSort(a, b){
+  var d = (+b.b || 0) - (+a.b || 0);
+  if (d) return d;
+  var na = String(a.nm || a.n || ''), nb = String(b.nm || b.n || '');
+  return na.localeCompare(nb, 'ar') || ((a.id || 0) - (b.id || 0));
+}
+
+function lineLastTs(l){
+  var t = 0;
+  (l.e || []).forEach(function(x){ if (+x.t > t) t = +x.t; });
+  (S.ops || []).forEach(function(o){ if (o.l == l.id && +o.t > t) t = +o.t; });
+  return t;
+}
+
+function relAgo(t){
+  if (!t) return 'لا توجد معاملات';
+  var d = Math.floor((Date.now() - t) / 86400000);
+  if (d < 1) return 'آخر حركة النهاردة';
+  if (d === 1) return 'مضى يوم';
+  if (d === 2) return 'مضى يومين';
+  if (d <= 10) return 'مضى ' + d + ' أيام';
+  return 'مضى ' + d + ' يوم';
+}
+
+function lineCard(l){
+  var mi = monthIncOf(l), L = limOf(l);
+  var p = Math.min(100, Math.round(mi / L * 100));
+  var rem = L - mi;
+  var col = p >= 100 ? 'var(--bad)' : p >= 80 ? '#e8a317' : 'var(--ok)';
+  var warn = '';
+  if (p >= 100) warn = '<div class="warnline">الخط وصل للحد الشهري</div>';
+  else if (p >= 80) warn = '<div class="warnline soft">الداخل الشهر ده قرّب من الحد: باقي ' + nf(rem) + '</div>';
+  return '<div class="card lcard" data-l="' + l.id + '">' +
+    '<div class="lrow">' +
+      '<div class="lwho"><b>' + esc(l.nm || l.n) + '</b>' +
+        '<div class="sub num">' + esc(l.n) + ' · فودافون كاش</div>' +
+        '<div class="sub">' + relAgo(lineLastTs(l)) + '</div></div>' +
+      '<div class="lbal num">' + nf(l.b) + '</div>' +
+    '</div>' +
+    '<div class="row"><span>المستخدم</span><b>' + nf(mi) + ' من ' + nf(L) + '</b></div>' +
+    '<div class="row"><span>الباقي</span><b class="num" style="color:' + (rem <= 0 ? 'var(--bad)' : 'var(--ok)') + '">' + nf(rem) + '</b></div>' +
+    '<div class="pbar"><i style="width:' + p + '%;background:' + col + '"></i></div>' +
+    warn +
+  '</div>';
+}
+
+function archLineCard(l){
+  return '<div class="card lcard" data-l="' + l.id + '">' +
+    '<div class="lrow">' +
+      '<div class="lwho"><b>' + esc(l.nm || l.n) + '</b>' +
+        '<div class="sub num">' + esc(l.n) + '</div>' +
+        '<div class="sub">مؤرشف</div></div>' +
+      '<div class="lbal">' + nf(l.b) + '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function linesListHtml(){
+  var act = (S.lines || []).filter(function(l){ return !l.arch; });
+  var arc = (S.lines || []).filter(function(l){ return l.arch; });
+  var list = (linesArch ? arc : act).filter(function(l){ return lineMatches(l, linesQ); }).slice().sort(lineSort);
+  if (!list.length) {
+    return '<div class="card"><p class="muted" style="margin:0">' +
+      (linesQ ? 'مفيش خط بالاسم أو الرقم ده.' : (linesArch ? 'الأرشيف فاضي.' : 'مفيش خطوط. ضيف خط الأول.')) +
+      '</p></div>';
+  }
+  return list.map(linesArch ? archLineCard : lineCard).join('');
+}
+
+function linesView(){
+  if (lineId) return lineDetailView();
+  var act = (S.lines || []).filter(function(l){ return !l.arch; });
+  var arc = (S.lines || []).filter(function(l){ return l.arch; });
+  var used = act.reduce(function(a, l){ return a + monthIncOf(l); }, 0);
+  var rem = act.reduce(function(a, l){ return a + Math.max(0, limOf(l) - monthIncOf(l)); }, 0);
+  var bal = act.reduce(function(a, l){ return a + (+l.b || 0); }, 0);
+
+  var head = '<div class="lhead"><h1>الخطوط</h1></div>';
+
+  var sum = '<div class="card sum3">' +
+    '<div class="col"><span>الخطوط</span><b>' + act.length + '</b></div>' +
+    '<div class="col"><span>مستخدم الشهر</span><b>' + nf(used) + '</b></div>' +
+    '<div class="col"><span>باقي الشهر</span><b class="ok">' + nf(rem) + '</b></div>' +
+    '<div class="row" style="margin-top:10px"><span>إجمالي أرصدة الخطوط</span><b>' + nf(bal) + '</b></div>' +
+    '</div>';
+
+  var chips = '<div class="chips">' +
+    '<button type="button" class="chipbtn' + (linesArch ? '' : ' on') + '" data-larch="0">النشطة (' + act.length + ')</button>' +
+    '<button type="button" class="chipbtn' + (linesArch ? ' on' : '') + '" data-larch="1">الأرشيف (' + arc.length + ')</button>' +
+    '</div>';
+
+  var search = '<div class="searchrow">' +
+    '<input id="lq" type="search" inputmode="search" placeholder="بحث بالاسم أو الرقم" value="' + esc(linesQ) + '">' +
+    '</div>';
+
+  return head + sum + search + chips + '<div id="llist">' + linesListHtml() + '</div>';
+}
+
+function lineDetailView(){
+  var l = (S.lines || []).find(function(x){ return x.id == lineId; });
+  if (!l) { lineId = null; return linesView(); }
+  var mi = monthIncOf(l), L = limOf(l);
+  var rem = Math.max(0, L - mi);
+
+  var entries = (l.e || []).filter(function(x){ return !x.arch; }).slice().sort(function(a, b){ return (+b.t || 0) - (+a.t || 0); });
+
+  var rows = entries.map(function(x){
+    var inn = x.k !== 'gave'; /* gave = خروج من الخط · took = دخول */
+    var label = x.k === 'gave' ? 'خروج' : 'دخول';
+    var cls = x.k === 'gave' ? 'bad' : 'ok';
+    var after = (x.balAfter != null) ? ('الرصيد بعدها ' + nf(x.balAfter) + ' ج') : '';
+    return '<div class="mv">' +
+      '<div class="mvic ' + cls + '">' + (inn ? '↓' : '↑') + '</div>' +
+      '<div class="mvmid"><b>' + dtl(x.t) + '</b>' + (after ? '<div class="sub">' + after + '</div>' : '') +
+        (x.d ? '<div class="sub">' + esc(x.d) + '</div>' : '') + '</div>' +
+      '<div class="mvamt"><b class="' + cls + '">' + nf(x.a) + ' ج</b><div class="sub">' + label + '</div></div>' +
+    '</div>';
+  }).join('');
+
+  return '<div class="lhead">' +
+      '<button type="button" class="ghost back" data-lb="1" aria-label="رجوع">›</button>' +
+      '<h1 style="flex:1">' + esc(l.nm || l.n) + '</h1>' +
+    '</div>' +
+    '<div class="muted num" style="margin:-4px 0 10px">' + esc(l.n) + ' · فودافون كاش</div>' +
+    '<div class="card">' +
+      '<div class="muted">رصيد الخط</div>' +
+      '<div class="bigbal">' + nf(l.b) + ' ج</div>' +
+      '<div class="muted">المتبقي من الحد الشهري ' + nf(rem) + ' ج من ' + nf(L) + ' ج</div>' +
+    '</div>' +
+    '<div class="dtitle">معاملات (' + entries.length + ')</div>' +
+    (entries.length ? '<div class="card" style="padding:4px 14px">' + rows + '</div>'
+                    : '<div class="card"><p class="muted" style="margin:0">مفيش حركات على الخط ده.</p></div>');
+}
 
 /* ================= الوحدة 2: نقل بيانات التطبيق القديم ================= */
 
@@ -498,6 +730,7 @@ document.getElementById('imp').addEventListener('click', function(e){
 
 /* ---------- رجوع أندرويد: من أي تاب للرئيسية، ومن الرئيسية بيقفل ---------- */
 window.__back=function(){
+  if(tab==='lines' && lineId){ lineId=null; render(); return true; }
   if(tab!=='home'){ tab='home'; render(); return true; }
   return false;
 };

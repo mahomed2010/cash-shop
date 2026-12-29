@@ -277,6 +277,10 @@ const STUB = `
             shop:S.shop, cap:S.capital, impHidden:document.getElementById('imp').hidden,
             copies:Object.keys(window.__copies)};
   })()`);
+  const homeTxt = await ev(`document.querySelector('#app').innerText`);
+  ok('import: الرئيسية بتفصل حركات العملاء عن المصروفات (مفيش مجموع مخلوط)',
+    (homeTxt || '').includes('حركات العملاء') && (homeTxt || '').includes('المصروفات'),
+    (homeTxt || '').slice(0, 90).replace(/\n/g, ' | '));
   if (SHOTS) await shot('import-home');
   ok('import: بعد التأكيد البيانات دخلت والتاب رجع للرئيسية',
     confirmed && confirmed.cust === 3 && confirmed.lines === 2 && confirmed.ops === 1 && confirmed.exp === 2 &&
@@ -339,6 +343,57 @@ const STUB = `
     (bad2 || '').includes('مش زي المتوقع'), (bad2 || '').slice(0, 80));
 
   await ev(`(function(){ var b=document.querySelector('[data-i="cancel"]'); if(b) b.click(); return 1 })()`);
+
+/* ---------- بوابة شاشة الخطوط ---------- */
+  const linesTab = await ev(`(function(){
+    S.lines=[
+      {id:11,nm:'احمد جمال رقم 1',n:'01068517525',b:60000,mi:180000,mk:mkeyNow(),lim:200000,e:[
+        {id:101,k:'took',a:60000,t:Date.now()-86400000,balAfter:60000},
+        {id:102,k:'gave',a:60000,t:Date.now()-3600000,balAfter:0}],arch:false},
+      {id:12,nm:'كريم صلاح رقم 2',n:'01043359647',b:17000,mi:157000,mk:mkeyNow(),lim:200000,e:[],arch:false},
+      {id:13,nm:'خط قديم',n:'01000000000',b:5000,mi:0,mk:'2020-0',lim:100000,e:[],arch:true}
+    ];
+    document.querySelector('#navin [data-t="lines"]').click();
+    return document.querySelector('#app').innerText;
+  })()`);
+  const L1 = linesTab || '';
+  ok('lines: ملخص الخطوط (عدد · مستخدم الشهر · باقي الشهر · إجمالي الأرصدة)',
+    L1.includes('الخطوط') && L1.includes('337,000') && L1.includes('63,000') && L1.includes('77,000'),
+    L1.slice(0, 120).replace(/\n/g, ' | '));
+  ok('lines: الخط المؤرشف مش ظاهر في «النشطة» والبطاقة فيها المستخدم والباقي',
+    L1.includes('احمد جمال رقم 1') && L1.includes('180,000 من 200,000') && L1.includes('20,000') &&
+    !L1.includes('خط قديم'),
+    L1.includes('خط قديم') ? 'المؤرشف ظاهر غلط' : 'تمام');
+
+  const byName = await ev(`(function(){var i=document.getElementById('lq');i.value='كريم';i.dispatchEvent(new Event('input',{bubbles:true}));
+    return {n:document.querySelectorAll('#llist .lcard').length, t:document.querySelector('#llist').innerText.slice(0,60)}})()`);
+  ok('lines: البحث بالاسم بيرشّح لخط واحد', byName && byName.n === 1 && byName.t.includes('كريم'), JSON.stringify(byName));
+
+  const byNum = await ev(`(function(){var i=document.getElementById('lq');i.value='0106 851 7525';i.dispatchEvent(new Event('input',{bubbles:true}));
+    return {n:document.querySelectorAll('#llist .lcard').length, t:document.querySelector('#llist').innerText.slice(0,60)}})()`);
+  ok('lines: البحث بالرقم بيتجاهل المسافات', byNum && byNum.n === 1 && byNum.t.includes('احمد'), JSON.stringify(byNum));
+
+  const arch = await ev(`(function(){document.querySelector('[data-larch="1"]').click();
+    return {n:document.querySelectorAll('#llist .lcard').length, t:document.querySelector('#llist').innerText.slice(0,80)}})()`);
+  ok('lines: تاب الأرشيف بيعرض الخطوط المؤرشفة بس',
+    arch && arch.n === 1 && arch.t.includes('خط قديم') && arch.t.includes('مؤرشف'), JSON.stringify(arch));
+
+  const detail = await ev(`(function(){document.querySelector('[data-larch="0"]').click();
+    document.querySelector('#llist .lcard').click();
+    return document.querySelector('#app').innerText;})()`);
+  const D = detail || '';
+  ok('lines: تفاصيل الخط (الرصيد · المتبقي من الحد · المعاملات)',
+    D.includes('رصيد الخط') && D.includes('60,000 ج') && D.includes('المتبقي من الحد الشهري 20,000 ج من 200,000 ج') &&
+    D.includes('معاملات (2)') && D.includes('الرصيد بعدها'),
+    D.slice(0, 140).replace(/\n/g, ' | '));
+
+  const backList = await ev(`(function(){var b=document.querySelector('[data-lb]'); if(!b) return 'no-back'; b.click();
+    return document.querySelector('#app').innerText.includes('مستخدم الشهر') ? 'list' : 'other'})()`);
+  ok('lines: زرار الرجوع بيرجع لقايمة الخطوط', backList === 'list', String(backList));
+
+  const backKey = await ev(`(function(){document.querySelector('#llist .lcard').click(); var r=window.__back();
+    return {r:r, list:document.querySelector('#app').innerText.includes('مستخدم الشهر')}})()`);
+  ok('lines: رجوع أندرويد من تفاصيل الخط بيرجع للقايمة', backKey && backKey.r === true && backKey.list === true, JSON.stringify(backKey));
 
 /* ---------- بوابة 4: fonts ---------- */
   const fonts = await ev(`(function(){
