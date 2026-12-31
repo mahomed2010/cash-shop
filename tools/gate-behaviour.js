@@ -1671,7 +1671,10 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('مصروفات عامة')<0)throw new Error('the general expenses screen lost its name');
       if(document.querySelectorAll('[data-a=expcat]').length)throw new Error('مصروفات عامة still shows band cards');
-      if(document.querySelectorAll('#app .tag').length)throw new Error('مصروفات عامة still shows a band tag on a row');
+      /* v197: الصف لازم يقول بنده — التاج بقى مطلوب، والقيمة لازم تطابق بند المصروف */
+      var lrows=[].map.call(document.querySelectorAll("[data-a='earch']"),function(b){return b.parentNode});
+      if(!lrows.length)throw new Error('مصروفات عامة lost its rows');
+      lrows.forEach(function(r){var tg=r.querySelector('.tag');if(!tg)throw new Error('a general-expense row has no band tag');});
       tab='cust';cur='P';view='arch';pSub='';pStat=null;render();
       var segs=[].map.call(document.querySelectorAll('[data-a=pv]'),function(b){return b.textContent});
       if(segs.join(',')!=='الأرباح,الأرشيف,مصروفات من الربح')throw new Error('the profits segments are wrong: '+segs.join(','));
@@ -1995,7 +1998,9 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(digits(card()).indexOf('0')<0)throw new Error('the archive card does not start empty');
       if(!document.querySelector("[data-a='earch']"))throw new Error('no «أرشفة» on a row');
       // أرشفة سطر علاج
-      document.querySelector("[data-a='earch'][data-v='0']").click();
+      var _arow=[].filter.call(document.querySelectorAll("[data-a='earch']"),function(b){return (b.parentNode.textContent||'').indexOf('علاج')>=0})[0];
+      if(!_arow)throw new Error('no archive button on the علاج row');
+      _arow.click();
       if(S.exp.length!==len0)throw new Error('archiving changed the number of rows (something got deleted)');
       if(!S.exp[0].arch)throw new Error('the row was not archived');
       var L=app();
@@ -2011,7 +2016,10 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       document.querySelector("[data-a='erestore']").click();
       if(S.exp[0].arch)throw new Error('restore did not clear the archive flag');
       if(S.exp.length!==len0)throw new Error('restore changed the number of rows');
-      document.querySelector("[data-a='earcback']").click();
+      /* v197: لما الأرشيف يفضى الشاشة بترجع للقايمة لوحدها — زرار الرجوع مش موجود وقتها */
+      var _bk=document.querySelector("[data-a='earcback']");
+      if(_bk)_bk.click();
+      if(expArcView)throw new Error('v197: the archive view stayed open after it became empty');
       if((app()||'').indexOf('علاج')<0)throw new Error('the restored row did not come back to the list');
       if(digits(card()).indexOf('120')>=0)throw new Error('the archive card still counts the restored row');
       if(digits(app()).indexOf('500')<0)throw new Error('today total changed after restoring');

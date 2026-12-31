@@ -1138,7 +1138,7 @@ if(a=='earchsel'){var _en=0;Object.keys(eSel).forEach(function(k){var _ee=S.exp[
 if(a=='earch'){var _ex=S.exp[+t.dataset.v];if(_ex&&!_ex.arch){_ex.arch=true;_ex.archAt=Date.now();save();render();toast('اتنقل لأرشيف المصروفات')}return}
 if(a=='earcview'){expArcView=true;eSelMode=false;eSel={};render();return}if(a=='expmon'){expMonView=String(t.dataset.v||'');expArcView=false;render();return}if(a=='expmonback'){expMonView='';render();return}if(a=='expmonpdf'){expMonthSharePDF(expMonView);return}if(a=='expmoncsv'){expMonthShareCSV(expMonView);return}
 if(a=='earcback'){expArcView=false;render();return}
-if(a=='erestore'){var _er=S.exp[+t.dataset.v];if(_er&&_er.arch){delete _er.arch;delete _er.archAt;save();render();toast('رجع من الأرشيف')}return}
+if(a=='erestore'){var _er=S.exp[+t.dataset.v];if(_er&&_er.arch){delete _er.arch;delete _er.archAt;save();/* v197: لو الأرشيف فضى نرجّع المستخدم للقايمة على طول عشان يشوف الصف رجع */if(!expArchiveRows().length)expArcView=false;render();toast('رجع من الأرشيف')}return}
 if(a=='erestoreall'){var _em=0;(S.exp||[]).forEach(function(e){if(e.arch){delete e.arch;delete e.archAt;_em++}});save();render();toast('رجع '+_em+' من الأرشيف');return}
 if(a=='xarch'){pSub='exparch';xSel={};xSelMode=false;render();return}
 if(a=='xarchback'){pSub='expcats';xSel={};xSelMode=false;render();return}
@@ -1645,6 +1645,8 @@ var lineArch=false,lineArcUsedOpen=true,lineArcUnusedOpen=true;
 function mkey(){var d=new Date();return d.getFullYear()+'-'+d.getMonth()}
 /* ===== v134: أرشيف شهري لاستهلاك الخطوط — نسخة لكل خط عند تغيير الشهر ===== */
 function mkeyOf(t){var d=new Date(+t||Date.now());return d.getFullYear()+'-'+d.getMonth()}
+/* v197: اسم الشهر بشكل واضح — الاسم والسنة بأربع أرقام، حجم يتقري من نظرة، من غير أي أرقام تانية */
+function moNameHTML(k){var p=String(k||'').split('-');var nm=MN[+p[1]]||p[1];return "<span style='font-size:19px;font-weight:800;line-height:1.35;letter-spacing:.2px'>"+nm+" <span dir='ltr' style='font-variant-numeric:tabular-nums;letter-spacing:.8px'>"+p[0]+"</span></span>"}
 function mkLabel(k){var p=String(k||'').split('-');if(p.length<2)return String(k||'');return (MN[+p[1]]||p[1])+' '+p[0]}
 function mkPrev(k){var p=String(k||'').split('-'),y=+p[0],m=+p[1];if(!isFinite(y)||!isFinite(m))return '';if(m<=0){y--;m=11}else m--;return y+'-'+m}
 /* v139: حركة الخط بتتسجل في مكانين (سجل الخط + العمليات) لما تتسجل من لوحة الخط،
@@ -2447,6 +2449,10 @@ function xCatOf(x){var L=catsAll(),q=catOf(x);if(q.indexOf('فودافون كا�
 function xAll(){var out=[];(S.exp||[]).forEach(function(e,i){out.push({t:e.t,a:e.a,n:e.n||catOf(e),c:xCatOf(e),o:e,src:'x',key:'x'+i})});return out}
 /* v85: أرشيف المصروفات تنظيم بس — المؤرشف لسه متخصم من رأس المال، وبيتشال من قايمة المصروفات الحالية بس */
 function expLive(){return (S.exp||[]).filter(function(e){return !e.arch})}
+/* v197: القايمة والأرشيف بيقسموا كل مصروفات الشهور غير المقفولة بينهم — مفيش صف يختفي.
+   مصروفات الشهور المقفولة مكانها أرشيف الشهور بس. */
+function expListRows(){return (S.exp||[]).filter(function(e){return !e.arch && !moClosed(mkeyOf(e.t))}).sort(function(p,q){return q.t-p.t})}
+function expArchiveRows(){return (S.exp||[]).filter(function(e){return !!e.arch && !moClosed(mkeyOf(e.t))}).sort(function(p,q){return q.t-p.t})}
 
 function xPickAll(arch){var out=[];(S.exp||[]).forEach(function(e,i){if(!!e.arch!=arch)return;out.push({t:e.t,a:e.a,n:e.n||catOf(e),c:xCatOf(e),o:e,src:'x',key:'x'+i})});return out}
 function xLiveAll(){return xPickAll(false)}
@@ -2698,7 +2704,34 @@ function pTotals(){
   +"<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>رصيد الأرشيف</b><span><b class='"+(ag-ak>0?'pos':ag-ak<0?'neg':'')+"' style='font-size:24px'>"+f(Math.abs(ag-ak))+"</b></span></div><div class='row sub' style='margin-top:6px'><span>ربح "+f(ag)+"</span><span>خصم "+f(ak)+"</span><span>"+((S.profit.e||[]).filter(function(x){return !!x.arch}).length)+" معاملة</span></div></div>"
   +"<div style='height:24px'></div>";
 }
-function pView(){if(pStat)return pStatementView();if(view=='pexp')return expPCat?expProfitCatView():expProfitView();var c=S.profit,ar=view=='arch',day=!!pDay,all=(c.e||[]).slice().sort(function(a,b){return b.t-a.t});
+
+/* v197: أرشيف الأرباح بقى زي أرشيف المصروفات بالظبط — قسمين واضحين:
+   ١) الحركات اللي أرشفها بإيده في الشهور اللي لسه مفتوحة (يظهر لما يكون فيه حركة، مش بأصفار)
+   ٢) الشهور المقفولة، كل شهر سطر باسمه لوحده وبيفتح لما يتضغط
+   ومفيش أي أرقام إجمالية بره شهر مفتوح. */
+function pArchMonthRow(k){
+ return "<button data-a='mopen' data-v='"+k+"' style='width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;font:inherit;color:var(--ink);text-align:right;cursor:pointer'><span style='flex:1;min-width:0'>"+moNameHTML(k)+"</span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>";
+}
+function pArchRow(x){
+ var gv=x.k=='gave';
+ return "<div class='item' style='padding:12px 2px'><div style='display:flex;gap:12px;align-items:center'><div class='av' style='border-radius:50%;width:44px;height:44px'>"+(gv?IC.up:IC.dn)+"</div><div style='min-width:0'><b>"+dtl(x.t)+"</b>"+(mkeyOf(x.t)!==mkey()?"<div class='sub' style='margin-top:2px'><span class='tag'>"+mkLabel(mkeyOf(x.t))+"</span></div>":"")+(x.d?"<div class='sub'>"+esc(x.d)+"</div>":"")+"</div></div><div style='display:flex;align-items:center;gap:8px;flex:none'><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px'>"+f(x.a)+"</b><div class='sub'>"+(gv?'ربح':'خصم')+"</div></div><button class='ghost' data-a='arch' data-id='"+x.id+"' style='padding:6px 10px;font-size:12px;font-weight:800;color:var(--sky);border:1px solid var(--line);border-radius:10px'>استرجاع</button></div></div>";
+}
+function pArchScreen(){
+ var c=S.profit,all=(c.e||[]).slice().sort(function(a,b){return (+b.t||0)-(+a.t||0)});
+ var openRows=all.filter(function(x){return !!x.arch && !moClosed(mkeyOf(x.t))});
+ if(String(pQ||'').trim())openRows=openRows.filter(function(x){return pMatch(x,pQ)});
+ var closed=monthKeysDesc().filter(function(k){return moClosed(k)});
+ var seg=function(v,l){return "<button data-a='pv' data-v='"+v+"' style='flex:1;border:0;border-radius:10px;padding:11px 8px;background:"+(view==v?'var(--sky)':'transparent')+";color:"+(view==v?'#fff':'var(--ink)')+";font-weight:"+(view==v?'800':'600')+";font-size:15px'>"+l+"</button>"};
+ var head="<div style='display:flex;align-items:center;gap:8px;margin:2px 0 12px'><div style='flex:1;min-width:0'><b style='color:var(--sky);font-size:18px'>الأرباح · الأرشيف</b><div class='sub'>الحركات المؤرشفة والشهور المقفولة</div></div>"+eyeBtn()+"</div>";
+ var sec1=openRows.length
+   ? "<div class='row' style='margin:14px 2px 6px'><b style='color:var(--sky);font-size:17px;flex:1'>أرشيف الشهر المفتوح</b><span class='sub'>"+openRows.length+" حركة</span></div><div class='card'>"+openRows.map(pArchRow).join('')+"</div>"
+   : "<div class='row' style='margin:14px 2px 6px'><b style='color:var(--sky);font-size:17px'>أرشيف الشهر المفتوح</b></div><div class='card'><div class='empty'>مفيش حركة مؤرشفة في الشهر المفتوح.</div></div>";
+ var sec2="<div class='row' style='margin:16px 2px 6px'><b style='color:var(--sky);font-size:17px'>الشهور المقفولة</b></div>"
+   +(closed.length?"<div class='card' style='padding:4px 14px'>"+closed.map(pArchMonthRow).join('')+"</div>":"<div class='card'><div class='empty'>مفيش شهور مقفولة لسه.</div></div>");
+ var search="<div style='display:flex;gap:8px;align-items:center;margin:0 0 10px'><input id='psr' placeholder='بحث بالبند أو البيان أو المبلغ' value='"+esc(pQ)+"' style='margin:0;flex:1'>"+(pQ?"<button data-a='pclear' aria-label='مسح البحث' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700'>مسح</button>":'')+"</div>";
+ return head+"<div class='seg'>"+seg('act','الأرباح')+seg('arch','الأرشيف')+seg('pexp','مصروفات من الربح')+"</div>"+pShareRow('pdfarch','مشاركة الأرشيف','PDF بنفس شكل كشف العميل')+search+sec1+sec2+"<div style='height:24px'></div>";
+}
+function pView(){if(view=='arch'&&!pDay&&!selMode&&!pSub)return pArchScreen();if(pStat)return pStatementView();if(view=='pexp')return expPCat?expProfitCatView():expProfitView();var c=S.profit,ar=view=='arch',day=!!pDay,all=(c.e||[]).slice().sort(function(a,b){return b.t-a.t});
 if(pSub==='more')return pMoreView();
 if(pSub==='expcats')return pExpCats();
 if(pSub==='backup')return pBackupView();
@@ -2733,7 +2766,8 @@ else if(pQ){topCard="<div class='card' style='padding:18px'><div style='color:va
 else{var _msN=pMonthStats();topCard="<div class='card' style='padding:18px'><div class='row' style='align-items:center'><div style='color:var(--sky);font-weight:800;flex:1'>صافي الربح</div>"+pEyeBtn('pnet',pnVis(),'إخفاء أو إظهار صافي الربح')+"</div><div class='"+(_msN.net>0?'pos':_msN.net<0?'neg':'')+"' style='font-size:36px;font-weight:800;line-height:1.3'>"+fNet(_msN.net)+"</div></div>"}
 var calDateTxt=pDay?dkeyLabel(pDay):'كل الأيام';
 var calBar="<button data-a='pcal' style='width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:0 0 10px;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span style='color:var(--sky);display:flex;flex:none'>"+IC.cal+"</span><span style='flex:1;min-width:0;direction:ltr;font-weight:700;font-size:15px'>"+calDateTxt+"</span><span style='color:var(--mute);font-size:13px;white-space:nowrap'>"+(pcalOpen?'إخفاء التقويم':'إظهار التقويم')+"</span></button>";
-var cal=(pcalOpen?pcalHTML():'')+pmstripHTML();
+/* v197: في الأرشيف مفيش كارت شهر مفتوح ولا أرقام — الأرشيف حركات مؤرشفة بس */
+var cal=ar?'':((pcalOpen?pcalHTML():'')+pmstripHTML());
 var dayCard="<button data-a='day' style='width:100%;display:flex;align-items:center;gap:12px;border:1px solid var(--sky);border-radius:14px;background:var(--card);padding:14px 16px;margin:0 0 12px;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><span style='flex:1;min-width:0'><b style='color:var(--sky);font-size:17px'>ربح اليوم</b><div class='sub'>"+(dayInline?'اضغط للإغلاق':'سجّل سطور اليوم كلها في صفحة واحدة')+"</div></span><b class='pos' style='font-size:20px;white-space:nowrap'>"+f(daySum(dkey(Date.now()))+pGaveManual(dkey(Date.now())))+"</b><span style='color:var(--sky);display:flex'>"+IC.chev+"</span></button>";
 var listOpen=(ar?pOpenArch:pOpenAct);
 /* v173: عدد القايمة لازم يطابق اللي فوق — ولما كل الحركات مؤرشفة بنقولها صريح بدل «مفيش معاملات» */
@@ -2742,13 +2776,13 @@ var _allN=all.length;
 var _onlyArch=(!day&&!pQ&&!ar&&!list.length&&_archAllN>0);
 var _listTitle=_onlyArch?('0 من '+_allN):String(list.length);
 var _emptyMsg=day?'مفيش معاملات في اليوم ده.':ar?'الأرشيف فاضي.':_onlyArch?("مفيش حركات غير مؤرشفة — الـ"+_allN+" حركة كلها في الأرشيف ومحسوبة في الأرقام فوق.<div style='margin-top:10px'><button type='button' data-a='pv' data-v='arch' style='border:1px solid var(--sky);background:var(--card);color:var(--sky);border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer'>اعرض الأرشيف ("+_allN+")</button></div>"):'مفيش معاملات. اضغط خصم أو ربح.';
-var rows=(list.length&&listOpen)?list.map(function(x){var gv=x.k=='gave',r=rb(c,x);return "<div class='item' data-e='"+x.id+"' style='cursor:pointer;padding:12px 2px'><div style='display:flex;gap:12px;align-items:center'>"+(selMode?"<input type='checkbox' class='ck' data-id='"+x.id+"' aria-label='تحديد' "+(sel[x.id]?'checked':'')+" style='width:22px;height:22px;flex:none'>":"")+"<div class='av' style='border-radius:50%;width:48px;height:48px'>"+(gv?IC.up:IC.dn)+"</div><div><b>"+dtl(x.t)+"</b>"+(gv?"":"<div class='sub' style='margin-top:2px'><span class='tag'>"+esc(catOf(x))+"</span></div>")+(x.d?"<div class='sub'>"+esc(x.d)+"</div>":"")+(pQ&&pField[x.id]?"<div class='sub' style='margin-top:2px'>مطابق في <span class='tag'>"+pField[x.id]+"</span></div>":"")+(x.arch?"<div class='sub'>مؤرشف</div>":"")+(!x.arch&&!day?"<div class='sub "+rcls(true,r)+"'>الرصيد "+f(Math.abs(r))+"</div>":"")+"</div></div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px'>"+f(x.a)+"</b><div class='sub'>"+(gv?'ربح':'خصم')+"</div></div></div>"}).join(""):(listOpen?"<div class='empty'>"+_emptyMsg+"</div>":'');
+var rows=(list.length&&listOpen)?list.map(function(x){var gv=x.k=='gave',r=rb(c,x);return "<div class='item' data-e='"+x.id+"' style='cursor:pointer;padding:12px 2px'><div style='display:flex;gap:12px;align-items:center'>"+(selMode?"<input type='checkbox' class='ck' data-id='"+x.id+"' aria-label='تحديد' "+(sel[x.id]?'checked':'')+" style='width:22px;height:22px;flex:none'>":"")+"<div class='av' style='border-radius:50%;width:48px;height:48px'>"+(gv?IC.up:IC.dn)+"</div><div><b>"+dtl(x.t)+"</b>"+(ar&&mkeyOf(x.t)!==mkey()?"<div class='sub' style='margin-top:2px'><span class='tag'>"+mkLabel(mkeyOf(x.t))+"</span></div>":"")+(gv?"":"<div class='sub' style='margin-top:2px'><span class='tag'>"+esc(catOf(x))+"</span></div>")+(x.d?"<div class='sub'>"+esc(x.d)+"</div>":"")+(pQ&&pField[x.id]?"<div class='sub' style='margin-top:2px'>مطابق في <span class='tag'>"+pField[x.id]+"</span></div>":"")+(x.arch?"<div class='sub'>مؤرشف</div>":"")+(!x.arch&&!day?"<div class='sub "+rcls(true,r)+"'>الرصيد "+f(Math.abs(r))+"</div>":"")+"</div></div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px'>"+f(x.a)+"</b><div class='sub'>"+(gv?'ربح':'خصم')+"</div></div></div>"}).join(""):(listOpen?"<div class='empty'>"+_emptyMsg+"</div>":'');
 var archCard="<div class='card' style='padding:16px;border:1px solid var(--sky)'><div class='row'><b style='color:var(--sky)'>رصيد الأرشيف</b>"+pEyeBtn('parch',pArchVis(),'إخفاء أو إظهار رصيد الأرشيف')+"<span><b class='"+(ag-ak>0?'pos':ag-ak<0?'neg':'')+"' style='font-size:24px'>"+fArch(Math.abs(ag-ak))+"</b></span></div><div class='row sub' style='margin-top:6px'><span>ربح "+fArch(ag)+"</span><span>خصم "+fArch(ak)+"</span><span>"+(pArchVis()?arch.length:'•••')+" معاملة</span></div></div>";
 return "<div style='display:flex;align-items:center;gap:6px;margin:8px 0 12px'><button class='ghost' data-a='"+(pSub?'pback':'back')+"' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><div style='flex:1;text-align:center'><b style='color:var(--sky);font-size:18px'>الأرباح</b><div class='sub'>تسجيل يدوي</div></div>"+"<button class='ghost' data-a='peye' aria-label='إخفاء أو إظهار أرقام الأرباح' style='border:0;padding:6px;color:var(--sky);display:flex;align-items:center'><span class='ico' style='width:24px;height:24px;display:flex'>"+(S.hideP?IC.eyeoff:IC.eye)+"</span></button>"+"<button class='ghost' data-a='prep' aria-label='تقرير' style='border:0;padding:6px;color:var(--sky);display:flex;align-items:center;gap:5px'><span class='ico' style='width:24px;height:24px;display:flex'>"+IC.rep+"</span><span style='font-size:13px;font-weight:800'>تقرير</span></button>"+pShapeBtn()+"</div>"+
 (ar||day||!arch.length?'':"<div style='display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:0 0 10px'>"+"<button data-a='pv' data-v='arch' style='flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;font:inherit;color:var(--ink);text-align:right;cursor:pointer'>"+"<span class='ico' style='width:24px;height:24px;display:flex;color:var(--sky)'>"+IC.box+"</span><span style='flex:1;min-width:0'><b style='color:var(--sky);font-size:15px'>الأرشيف ("+arch.length+")</b><div class='sub'>رصيد الأرشيف "+fArch(Math.abs(ag-ak))+"</div></span></button>"+pEyeBtn('parch',pArchVis(),'إخفاء أو إظهار رصيد الأرشيف')+"<span style='display:flex;color:var(--mute)'>"+IC.chev+"</span></div>")+dayCard+(dayInline?("<div id='dayinline'>"+dayInner()+"</div>"):'')+calBar+"<div class='seg'>"+seg('act','الأرباح')+seg('arch','الأرشيف')+seg('pexp','مصروفات من الربح')+"</div>"+(ar?pShareRow('pdfarch','مشاركة الأرشيف','PDF بنفس شكل كشف العميل'):'')+cal+
 "<div style='display:flex;gap:8px;align-items:center;margin:0 0 10px'><input id='psr' placeholder='بحث بالبند أو البيان أو المبلغ' value='"+esc(pQ)+"' style='margin:0;flex:1'>"+(pQ?"<button data-a='pclear' aria-label='مسح البحث' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700'>مسح</button>":'')+"</div>"+
-topCard+
-(ar&&!day&&!pQ?archCard:"")+
+(ar?'':topCard)+
+
 "<div class='row' style='margin:18px 2px 6px'><button class='ghost' data-a='ptoggle' aria-expanded='"+(listOpen?'true':'false')+"' style='border:0;padding:0;background:none;display:flex;align-items:center;gap:8px;color:var(--sky)'><b style='color:var(--sky);font-size:17px'>"+(pQ?'نتايج البحث':day?'معاملات '+esc(dkeyLabel(pDay)):ar?'الأرشيف':'معاملات')+" ("+_listTitle+")</b><span style='display:inline-flex;transform:rotate("+(listOpen?'90':'0')+"deg);transition:transform .15s;color:var(--sky)'>"+IC.chev+"</span></button><span style='display:flex;gap:16px;margin-inline-start:auto'>"+(day?"":"<button class='ghost' data-a='selmode' style='border:0;padding:0;background:none;color:var(--mute)'>"+(selMode?'إلغاء التحديد':'تحديد')+"</button>")+"</span></div>"+
 
 rows+"<div style='height:80px'></div>"+(selMode&&list.length&&!day?"<div class='bb'><button class='ghost' data-a='selall' style='background:var(--card);color:var(--sky);font-weight:800;border:1px solid var(--line)'>"+(ns==list.length?'إلغاء الكل':'تحديد الكل')+"</button>"+"<button class='ghost' data-a='delsel' "+(ns?'':'disabled')+" style='flex:.7;background:var(--card);color:var(--bad);border:1px solid var(--line);font-weight:800'>حذف ("+ns+")</button>"+"<button data-a='archsel' "+(ns?'':'disabled style="opacity:.5"')+" style='flex:1.6;font-weight:800'>"+(ar?'إرجاع':'أرشفة المعاملات')+" ("+ns+")</button></div>":"<div class='bb'><button class='gv' data-a='took'>مصاريف</button><button class='tk' data-a='gave'>ربح</button></div>")}
@@ -3372,7 +3406,7 @@ var _eN=new Date().toDateString(),_eM=new Date().getMonth(),_eY=new Date().getFu
  _tdA=_exD.reduce(function(a,e){return a+e.a},0),
  _moA=S.exp.filter(function(e){var d=new Date(e.t);return d.getMonth()==_eM&&d.getFullYear()==_eY}).reduce(function(a,e){return a+e.a},0),
  _cn=_exD.length,_cnt=_cn==0?'مفيش مصاريف النهاردة':_cn==1?'مصروف واحد':_cn==2?'مصروفين':_cn<=10?_cn+' مصاريف':_cn+' مصروف';
- var _arcAll=(S.exp||[]).filter(function(e){return !!e.arch && mkeyOf(e.t)===openMonthKey()}),_arcA=_arcAll.reduce(function(a,e){return a+(+e.a||0)},0),
+ var _arcAll=expArchiveRows(),_arcA=_arcAll.reduce(function(a,e){return a+(+e.a||0)},0),
      _arcD=_exD.filter(function(e){return !!e.arch}).reduce(function(a,e){return a+(+e.a||0)},0),
      _allA=(S.exp||[]).reduce(function(a,e){return a+(+e.a||0)},0);
 var head="<div style='display:flex;align-items:center;gap:8px;margin:2px 0 12px'><div style='flex:1;min-width:0'><b style='color:var(--sky);font-size:18px'>مصروفات عامة</b><div class='sub'>بتتخصم من رأس المال</div></div>"+eyeBtn()+(expArcView||eSelMode?"":"<button class='ghost' id='eselBtn' data-a='esels' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--sky);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:800'>تحديد</button>")+"</div>";
@@ -3383,12 +3417,12 @@ var totCard='<div class="card" style="padding:18px"><div class="k">إجمالي 
 +'</div>';
 var _mList=expClosedMonthList(),_curK=mkey();
 var monCard='<div class="card" style="padding:16px;margin-top:12px" id="expMonCard"><div class="row"><b style="color:var(--sky)">أرشيف شهور المصروفات</b><span class="sub">'+_mList.length+' شهر</span></div>'+
-(_mList.length?_mList.map(function(m){return '<button data-a="expmon" data-v="'+m.k+'" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;font:inherit;color:var(--ink);text-align:right;cursor:pointer"><span style="flex:1;min-width:0"><b style="font-size:15px">'+mkLabel(m.k)+'</b><div class="sub"><span data-nm>'+m.n+'</span> مصروف</div></span><span style="display:flex;color:var(--sky)">'+IC.chev+'</span></button>'}).join(''):'<div class="sub" style="padding:10px 2px">مفيش مصاريف في أي شهر.</div>')+
+(_mList.length?_mList.map(function(m){return '<button data-a="expmon" data-v="'+m.k+'" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;font:inherit;color:var(--ink);text-align:right;cursor:pointer"><span style="flex:1;min-width:0">'+moNameHTML(m.k)+'</span><span style="display:flex;color:var(--sky)">'+IC.chev+'</span></button>'}).join(''):'<div class="sub" style="padding:10px 2px">مفيش مصاريف في أي شهر.</div>')+
 '<div class="sub" style="margin-top:8px">المصاريف مابتتمسحش — كل شهر بيفضل في أرشيفه.</div></div>';
 var arcCard='<div class="card" style="padding:16px" id="expArcCard"><div class="row"><b style="color:var(--sky)">الأرشيف</b><span class="sub">'+_arcAll.length+' حركة</span></div>'
 +'<div class="row" style="margin-top:10px"><span class="k">إجمالي المؤرشف</span><b style="font-size:17px">'+(S.hideBal?mk(2):f(_arcA))+'</b></div>'
 
-+(_arcAll.length?('<div class="sub" style="margin-top:6px">'+(+_arcD>0?('من مصاريف النهاردة: '+f(_arcD)+' مؤرشف — '):'')+'فيه '+_arcAll.length+' مصروف مؤرشف في الشهر المفتوح بإجمالي '+f(_arcA)+'. المؤرشف لسه متخصم من رأس المال، وشايلينه من قايمة المصروفات تحت.</div>'):'<div class="sub" style="margin-top:6px">مفيش مصاريف مؤرشفة في الشهر المفتوح — كل مصروفات الشهر ظاهرة في القايمة.</div>')
++(_arcAll.length?('<div class="sub" style="margin-top:6px">'+(+_arcD>0?('من مصاريف النهاردة: '+f(_arcD)+' مؤرشف — '):'')+'فيه '+_arcAll.length+' مصروف مؤرشف في الشهور المفتوحة بإجمالي '+f(_arcA)+'. المؤرشف لسه متخصم من رأس المال، وشايلينه من قايمة المصروفات تحت.</div>'):'<div class="sub" style="margin-top:6px">مفيش مصاريف مؤرشفة في الشهور المفتوحة — كل مصروفات الشهر ظاهرة في القايمة.</div>')
 +'<button data-a="earcview" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--sky);font:inherit;font-weight:800;font-size:13px">أرشيف المصروفات ('+_arcAll.length+')</button>'
 +'</div>';
  if(expMonView){
@@ -3402,15 +3436,15 @@ var arcCard='<div class="card" style="padding:16px" id="expArcCard"><div class="
  if(expArcView){
   var arows=_arcAll.slice().sort(function(p,q){return q.t-p.t});
   var alist=arows.length?"<div class='card'>"+arows.map(function(e){var i=S.exp.indexOf(e);
-   return "<div class='item' style='display:flex;align-items:center;gap:10px'><div style='flex:1;min-width:0'><b>"+esc(e.n)+"</b> <span class='tag'>"+esc(catOf(e))+"</span><div class='sub'>"+dt(e.t)+"</div></div><b class='neg'>"+f(e.a)+"</b><button class='ghost' data-a='erestore' data-v='"+i+"' style='padding:2px 10px;font-size:12px;color:var(--sky)'>استرجاع</button></div>"}).join('')+"</div>":'<div class="card"><div class="empty">الأرشيف فاضي.</div></div>';
+   return "<div class='item' style='display:flex;align-items:center;gap:10px'><div style='flex:1;min-width:0'><b>"+esc(e.n)+"</b> <span class='tag'>"+esc(catOf(e))+"</span><div class='sub'>"+dt(e.t)+(mkeyOf(e.t)!==mkey()?(" · "+mkLabel(mkeyOf(e.t))):'')+"</div></div><b class='neg'>"+f(e.a)+"</b><button class='ghost' data-a='erestore' data-v='"+i+"' style='padding:2px 10px;font-size:12px;color:var(--sky)'>استرجاع</button></div>"}).join('')+"</div>":'<div class="card"><div class="empty">الأرشيف فاضي.</div></div>';
   return head+totCard+arcCard+monCard+"<div class='row' style='margin:14px 2px 6px'><b style='color:var(--sky);font-size:16px'>أرشيف المصروفات</b><button class='ghost' data-a='earcback' style='border:0;background:none;color:var(--mute);padding:0;font-weight:700'>رجوع</button></div>"+alist+(arows.length>1?"<button class='ghost' data-a='erestoreall' style='width:100%;margin-top:10px'>استرجاع الكل</button>":"")+"<div class='sub' style='margin:10px 2px;font-weight:700'>الأرشيف تنظيم بس — المؤرشف لسه متخصم من رأس المال زي ما هو.</div>"+"<div style='height:24px'></div>";
  }
- var ns=Object.keys(eSel).length,lv=expLive();
+ var ns=Object.keys(eSel).length,lv=expListRows();
  var selbar=(eSelMode&&ns>0)?"<div class='bb selbar'><div class='srow mini'><button data-a='eselall'>"+(ns===lv.length&&lv.length?'إلغاء تحديد الكل':'تحديد الكل')+"</button></div><div class='srow main'><button class='ghost' data-a='eselnone'>إلغاء الكل</button><button data-a='earchsel'>أرشف المحدد ("+ns+")</button></div></div>":"";
  var list=lv.length?lv.map(function(e){var i=S.exp.indexOf(e),on=!!eSel['e'+i];
   return "<div class='item'"+(eSelMode?" data-a='etog' data-v='"+i+"'":" data-x='"+i+"'")+" style='cursor:pointer;display:flex;align-items:center;gap:10px'>"
    +(eSelMode?"<input type='checkbox' data-v='e"+i+"' aria-label='تحديد'"+(on?' checked':'')+" style='width:22px;height:22px;flex:none'>":'')
-   +"<div style='flex:1;min-width:0'><b>"+esc(e.n)+"</b><div class='sub'>"+dt(e.t)+"</div></div><b class='neg'>"+f(e.a)+"</b>"
+   +"<div style='flex:1;min-width:0'><b>"+esc(e.n)+"</b> <span class='tag'>"+esc(catOf(e))+"</span><div class='sub'>"+dt(e.t)+(mkeyOf(e.t)!==mkey()?(" · "+mkLabel(mkeyOf(e.t))):'')+"</div></div><b class='neg'>"+f(e.a)+"</b>"
    +(eSelMode?"":"<button class='ghost' data-a='earch' data-v='"+i+"' style='padding:2px 10px;font-size:12px'>أرشفة</button>")
    +"</div>"}).join(''):'<div class="empty">مفيش مصاريف حالية — اضغط «+ مصروف».</div>';
  return head+totCard+arcCard+monCard+'<div class="acts"><button data-a="exp">+ مصروف</button><button class="ghost" data-a="repexp">تقارير</button></div>'+"<div class='card'>"+list+'</div>'+(selbar||'')+'<div style="height:24px"></div>';
@@ -3513,8 +3547,7 @@ function moMonthCard(k){
  var tagCol=cl?"color:var(--ok);border-color:var(--ok)":"color:var(--bad);border-color:var(--bad)";
  return "<div style='display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 2px'>"
   +"<button data-a='mopen' data-v='"+k+"' style='flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:2px 0;font:inherit;color:var(--ink);text-align:right;cursor:pointer'>"
-  +"<span style='flex:1;min-width:0'><b style='font-size:15px'>"+mkLabel(k)+"</b> <span class='tag' style='"+tagCol+"'>"+tagTxt+"</span>"
-  +"<div class='sub'><span data-nm>"+st.n+"</span> حركة</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"
+  +"<span style='flex:1;min-width:0'>"+moNameHTML(k)+(isOpen?" <span class='tag' style='"+tagCol+"'>"+tagTxt+"</span>":"")+"</span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"
   +(isOpen?"<button data-a='moclose' data-v='"+k+"' style='flex:none;padding:9px 11px;border:0;border-radius:10px;background:var(--bad);color:#fff;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer'>إقفال</button>":"")
   +"</div>";
 }
