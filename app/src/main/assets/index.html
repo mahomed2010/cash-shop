@@ -242,7 +242,8 @@ function ARD(d,o){return L(o?d.toLocaleDateString('ar-EG',o):d.toLocaleDateStrin
 function day(t){return new Date(t).toDateString()}
 function lineSum(){return S.lines.filter(function(l){return !l.arch}).reduce(function(a,l){return a+l.b},0)}
 
-$('#date').textContent=ARD(new Date(),{weekday:'long',day:'numeric',month:'long'});
+function refreshDate(){$('#date').textContent=ARD(new Date(),{weekday:'long',day:'numeric',month:'long'})}
+refreshDate();
 var TABS=[['home','الرئيسية'],['ops','العمليات'],['cust','العملاء'],['lines','الخطوط'],['ipa','إنستا باي'],['book','دفتر النقدية'],['exp','مصروفات عامة'],['profit','الأرباح'],['rep','التقارير']];
 var _navKey=null;
 /* v110 (مقترح «يومي»): صفحة واحدة للنهاردة — صافي اليوم وربحه وخصمه، والشهر لحد النهاردة،
@@ -751,7 +752,7 @@ function cashEntryMenu(id){
     b.onclick=function(){ armUndo('حذف حركة دفتر: '+f(x.a||0)); var i=cashArr().e.indexOf(x); if(i>=0) cashArr().e.splice(i,1); del.innerHTML=''; save(); render(); };
     frm.appendChild(b); } }
 }
-function render(){if(BOOT!=='ready')return renderBoot();applyTheme();nav();applyShop();
+function render(){if(BOOT!=='ready')return renderBoot();refreshDate();applyTheme();nav();applyShop();
 /* v165: نفس الشاشة = نفس مكان السكرول — إعادة الرسم مش بتزوّد الشاشة لفوق */
 var _sk0=[tab,cur,curE,ipaCur,lineArch,gsq].join('|');
 var _sy0=(window.scrollY||window.pageYOffset||0);
@@ -876,7 +877,7 @@ else{if(monthInc(l)+a>limOf(l))return 'الحد الشهري للخط: المت�
 S.ops.unshift({k:d.k,a:a,fee:fee,l:l.id,ln:l.n,c:+d.c||0,t:Date.now()})})}
 document.addEventListener('click',function(e){var t=e.target.closest?e.target.closest('[data-a]'):null;if(!t)t=e.target;var a=t.dataset.a;if(!a)return;try{window.__lastA=a+(t.dataset.id?(' #'+t.dataset.id):'')}catch(err){}perfMark(a+(t.dataset.id?':id':''));
 if(a=='op')custOp();if(a=='topup')openOp('topup');
-if(a=='exp')sheet('مصروف جديد',fld('n','البيان')+fld('a','المبلغ','number')+pick('cat','البند',catOpts(),'حر')+dateRow(),function(d){var a=+d.a;if(!d.n||!(a>0))return 'اكتب البيان والمبلغ.';var _dup=ipaDupFind(a);if(_dup)return ipaDupMsg(_dup);var _neg=cashNow()<0;if(!_neg&&cashNow()<a)return 'النقدية المحسوبة مش كفاية.';var ts=d.w?new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime():Date.now();if(!(ts>0))ts=Date.now();var _er={n:d.n,a:a,t:ts,cat:(d.cat||'حر')};S.exp.unshift(_er);S.exp.sort(function(p,q){return q.t-p.t});if(typeof moTouch==='function')moTouch(_er,'add',{tp:'exp',what:_er.n});if(_neg)toast('النقدية المحسوبة بالسالب ('+f(cashNow())+') — المصروف اتسجل',4000)});
+if(a=='exp')sheet('مصروف جديد',fld('n','البيان')+fld('a','المبلغ','number')+pick('cat','البند',catOpts(),'حر')+dateRow(),function(d){var a=+d.a;if(!d.n||!(a>0))return 'اكتب البيان والمبلغ.';var _dup=ipaDupFind(a);if(_dup)return ipaDupMsg(_dup);var _neg=cashNow()<0;if(!_neg&&cashNow()<a)return 'النقدية المحسوبة مش كفاية.';var ts=d.w?new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime():Date.now();if(!(ts>0))ts=Date.now();if(ts>Date.now()+60000)return 'الوقت اللي كتبته لسه ماجاش ('+dtl(ts)+'). صحّح الساعة أو التاريخ.';var _er={n:d.n,a:a,t:ts,cat:(d.cat||'حر')};S.exp.unshift(_er);S.exp.sort(function(p,q){return q.t-p.t});if(typeof moTouch==='function')moTouch(_er,'add',{tp:'exp',what:_er.n});if(_neg)toast('النقدية المحسوبة بالسالب ('+f(cashNow())+') — المصروف اتسجل',4000)});
 if(a=='expcat'){expPCat=t.dataset.v||'';render();return}
 if(a=='expcatback'){expPCat='';view='pexp';tab='cust';cur='P';pSub='';render();return}
 if(a=='cust'){var isS2=book=='sup';SHEET_BIG=true;sheet(isS2?'مورد جديد':'عميل جديد',fld('n','الاسم')+fld('p','رقم الموبايل','tel'),function(d){if(!d.n)return 'اكتب الاسم.';bookArr().push({id:Date.now(),n:d.n,p:d.p||'—',e:[]})})}
@@ -1737,10 +1738,10 @@ function lmView(){
   var ks=lmMonths(),curK=mkey();
   var curRows=lineMonthRows(curK),curTot=lmTotals({lines:curRows});
   h="<div style='display:flex;align-items:center;gap:6px;margin:8px 0 14px'><button class='ghost' data-a='lmback' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><b style='flex:1;text-align:center;color:var(--sky);font-size:18px'>أرشيف الشهور</b><span style='width:34px'></span></div>";
-  var curRow="<button data-a='lmopen' data-v='"+curK+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0;flex:1'><b style='font-size:16px'>"+esc(mkLabel(curK))+"</b><div class='sub'>الشهر الحالي · "+(curRows.filter(function(r){return (+r.inc||0)>0}).length).toLocaleString('en-US')+" خط مستخدم · داخل "+f(curTot.inc)+" · خارج "+f(curTot.out)+"</div></div><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>";
+  var curRow="<button data-a='lmopen' data-v='"+curK+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0;flex:1'><b style='font-size:16px'>"+esc(mkLabel(curK))+"</b><div class='sub'>الشهر الحالي · <span data-nm>"+(curRows.filter(function(r){return (+r.inc||0)>0}).length).toLocaleString('en-US')+"</span> خط مستخدم</div></div><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>";
   if(!ks.length)return h+"<div class='card'>"+curRow+"</div><div class='card'><div class='sub' style='text-align:center;padding:14px'>لسه مفيش شهر متأرشف. أول ما الشهر يتغير هيتحفظ استهلاك الخطوط لوحده.</div></div>";
   h+="<div class='card'>"+curRow+ks.map(function(k){var t=lmTotals(S.lineMonths[k]),n=(S.lineMonths[k].lines||[]).length;
-   return "<button data-a='lmopen' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0;flex:1'><b style='font-size:16px'>"+esc(mkLabel(k))+"</b><div class='sub'>"+n.toLocaleString('en-US')+" خط · داخل "+f(t.inc)+" · خارج "+f(t.out)+"</div></div><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>"}).join('')+"</div>";
+   return "<button data-a='lmopen' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px'><div style='min-width:0;flex:1'><b style='font-size:16px'>"+esc(mkLabel(k))+"</b><div class='sub'><span data-nm>"+n.toLocaleString('en-US')+"</span> خط</div></div><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>"}).join('')+"</div>";
   return h;
  }
  var m=lmData(lmKey);if(!m)return lmView.call(null);
@@ -2971,7 +2972,7 @@ return ctl+head+shareAll+b+'</div>'}
 document.addEventListener('change',function(e){var i=e.target.id;if(i=='rt'){rp.t=e.target.value;render()}if(i=='rc'){rp.c=+e.target.value;render()}if(i=='rpd'){rp.p=e.target.value;render()}if(i=='rpp'){rp.pp=e.target.value;render()}if(i=='rpd2'){rp.pd=e.target.value;render()}if(i=='rpd3'){rp.pd=e.target.value;render()}});
 var busy=false;
 function expEdit(i){var e=S.exp[i];if(!e)return;
-sheet('تعديل المصروف',fld('n','الاسم','text',esc(e.n))+fld('a','المبلغ','number',e.a)+pick('cat','البند',catOpts(),catOf(e))+dateRow(dtParts(e.t)[0],dtParts(e.t)[1])+"<button type='button' id='xdel' class='ghost' style='width:100%;margin-top:8px;color:var(--bad);border:1px solid var(--bad);background:transparent'>حذف المصروف</button>",function(d){var a=+d.a;if(!d.n||!(a>0))return 'اكتب الاسم والمبلغ.';var _dup=ipaDupFind(a);if(_dup&&Math.abs(a-(+e.a||0))>0.005)return ipaDupMsg(_dup);var _oldA=e.a,_oldN=e.n,_oldT=e.t,_oldCat=catOf(e);var _neg=cashNow()<0;if(a>e.a&&!_neg&&cashNow()-(a-e.a)<0)return 'النقدية المحسوبة مش كفاية.';e.n=d.n;e.a=a;e.cat=(d.cat||'حر');if(d.w){var nt=new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime();if(!isNaN(nt))e.t=nt}S.exp.sort(function(p,q){return q.t-p.t});if(typeof moTouch==='function'&&(_oldA!=a||_oldN!==e.n||_oldT!==e.t||_oldCat!==e.cat))moTouch(e,'edit',{tp:'exp',what:'من '+f(_oldA)+' لـ '+f(a)});if(_neg&&a>_oldA)toast('النقدية المحسوبة بالسالب ('+f(cashNow())+') — المصروف اتسجل',4000)});
+sheet('تعديل المصروف',fld('n','الاسم','text',esc(e.n))+fld('a','المبلغ','number',e.a)+pick('cat','البند',catOpts(),catOf(e))+dateRow(dtParts(e.t)[0],dtParts(e.t)[1])+"<button type='button' id='xdel' class='ghost' style='width:100%;margin-top:8px;color:var(--bad);border:1px solid var(--bad);background:transparent'>حذف المصروف</button>",function(d){var a=+d.a;if(!d.n||!(a>0))return 'اكتب الاسم والمبلغ.';var _dup=ipaDupFind(a);if(_dup&&Math.abs(a-(+e.a||0))>0.005)return ipaDupMsg(_dup);var _oldA=e.a,_oldN=e.n,_oldT=e.t,_oldCat=catOf(e);var _neg=cashNow()<0;if(a>e.a&&!_neg&&cashNow()-(a-e.a)<0)return 'النقدية المحسوبة مش كفاية.';e.n=d.n;e.a=a;e.cat=(d.cat||'حر');if(d.w){var nt=new Date(d.w+'T'+((d.wt&&d.wt.length==5)?d.wt:'00:00')).getTime();if(!isNaN(nt)&&nt>Date.now()+60000)return 'الوقت اللي كتبته لسه ماجاش ('+dtl(nt)+'). صحّح الساعة أو التاريخ.';if(!isNaN(nt))e.t=nt}S.exp.sort(function(p,q){return q.t-p.t});if(typeof moTouch==='function'&&(_oldA!=a||_oldN!==e.n||_oldT!==e.t||_oldCat!==e.cat))moTouch(e,'edit',{tp:'exp',what:'من '+f(_oldA)+' لـ '+f(a)});if(_neg&&a>_oldA)toast('النقدية المحسوبة بالسالب ('+f(cashNow())+') — المصروف اتسجل',4000)});
 var dl=$('#xdel');if(dl)dl.onclick=function(){var ix=S.exp.indexOf(e);sheet('حذف المصروف','<p>هيتحذف نهائيًا وما تقدرش ترجعه.</p>',function(){if(typeof moTomb==='function')moTomb(e,'exp','');armUndo('حذف مصروف: '+String(e.n||e.cat||''),'المبلغ '+f(e.a||0));if(ix>=0)S.exp.splice(ix,1)})}}
 /* v172: البار بقى قصير وصادق — بيعرض نص المشكلة الحقيقية، بيتسجل في سجل التعديلات،
    وبيختفي لوحده. وشيلنا إعادة الرسم الكاملة اللي كانت بتعمل «تصليح ذاتي» وسط الشغل. */
@@ -3348,6 +3349,7 @@ return pBackBar(expPCat,rows.length+' '+(rows.length==1?'حركة':rows.length==
 }
 var eSelMode=false,eSel={},expArcView=false,expMonView='';
 /* ===== v178: أرشيف شهور المصروفات — من نفس بيانات S.exp (كل مصروف له تاريخ) ===== */
+function expClosedMonthList(){var m={};(S.exp||[]).forEach(function(e){var k=mkeyOf(e.t);if(!moClosed(k))return;if(!m[k])m[k]={k:k,n:0,t:0};m[k].n++;m[k].t+=(+e.a||0)});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){var x=String(a.k).split('-'),y=String(b.k).split('-');return (+y[0]-+x[0])||(+y[1]-+x[1])})}
 function expMonthList(){
   var m={};(S.exp||[]).forEach(function(e){var k=mkeyOf(e.t);if(!m[k])m[k]={k:k,n:0,t:0};m[k].n++;m[k].t+=(+e.a||0)});
   return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){var x=String(a.k).split('-'),y=String(b.k).split('-');return (+y[0]-+x[0])||(+y[1]-+x[1])});
@@ -3378,7 +3380,7 @@ var _eN=new Date().toDateString(),_eM=new Date().getMonth(),_eY=new Date().getFu
  _tdA=_exD.reduce(function(a,e){return a+e.a},0),
  _moA=S.exp.filter(function(e){var d=new Date(e.t);return d.getMonth()==_eM&&d.getFullYear()==_eY}).reduce(function(a,e){return a+e.a},0),
  _cn=_exD.length,_cnt=_cn==0?'مفيش مصاريف النهاردة':_cn==1?'مصروف واحد':_cn==2?'مصروفين':_cn<=10?_cn+' مصاريف':_cn+' مصروف';
- var _arcAll=(S.exp||[]).filter(function(e){return !!e.arch}),_arcA=_arcAll.reduce(function(a,e){return a+(+e.a||0)},0),
+ var _arcAll=(S.exp||[]).filter(function(e){return !!e.arch && mkeyOf(e.t)===openMonthKey()}),_arcA=_arcAll.reduce(function(a,e){return a+(+e.a||0)},0),
      _arcD=_exD.filter(function(e){return !!e.arch}).reduce(function(a,e){return a+(+e.a||0)},0),
      _allA=(S.exp||[]).reduce(function(a,e){return a+(+e.a||0)},0);
 var head="<div style='display:flex;align-items:center;gap:8px;margin:2px 0 12px'><div style='flex:1;min-width:0'><b style='color:var(--sky);font-size:18px'>مصروفات عامة</b><div class='sub'>بتتخصم من رأس المال</div></div>"+eyeBtn()+(expArcView||eSelMode?"":"<button class='ghost' id='eselBtn' data-a='esels' style='flex:none;border:1px solid var(--line);background:var(--card);color:var(--sky);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:800'>تحديد</button>")+"</div>";
@@ -3387,14 +3389,14 @@ var totCard='<div class="card" style="padding:18px"><div class="k">إجمالي 
 +'<div class="sub" style="margin-top:4px">'+_cnt+'</div>'
 +'<div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><span class="k">إجمالي الشهر</span><b style="font-size:17px">'+(S.hideBal?mk(3):f(_moA))+'</b></div>'
 +'</div>';
-var _mList=expMonthList(),_curK=mkey();
+var _mList=expClosedMonthList(),_curK=mkey();
 var monCard='<div class="card" style="padding:16px;margin-top:12px" id="expMonCard"><div class="row"><b style="color:var(--sky)">أرشيف شهور المصروفات</b><span class="sub">'+_mList.length+' شهر</span></div>'+
-(_mList.length?_mList.map(function(m){return '<button data-a="expmon" data-v="'+m.k+'" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;font:inherit;color:var(--ink);text-align:right;cursor:pointer"><span style="flex:1;min-width:0"><b style="font-size:15px">'+mkLabel(m.k)+(m.k===_curK?' · الشهر الحالي':'')+'</b><div class="sub">'+m.n+' مصروف</div></span><b style="font-size:15px;white-space:nowrap">'+f(m.t)+'</b><span style="display:flex;color:var(--sky)">'+IC.chev+'</span></button>'}).join(''):'<div class="sub" style="padding:10px 2px">مفيش مصاريف في أي شهر.</div>')+
+(_mList.length?_mList.map(function(m){return '<button data-a="expmon" data-v="'+m.k+'" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;font:inherit;color:var(--ink);text-align:right;cursor:pointer"><span style="flex:1;min-width:0"><b style="font-size:15px">'+mkLabel(m.k)+'</b><div class="sub"><span data-nm>'+m.n+'</span> مصروف</div></span><span style="display:flex;color:var(--sky)">'+IC.chev+'</span></button>'}).join(''):'<div class="sub" style="padding:10px 2px">مفيش مصاريف في أي شهر.</div>')+
 '<div class="sub" style="margin-top:8px">المصاريف مابتتمسحش — كل شهر بيفضل في أرشيفه.</div></div>';
 var arcCard='<div class="card" style="padding:16px" id="expArcCard"><div class="row"><b style="color:var(--sky)">الأرشيف</b><span class="sub">'+_arcAll.length+' حركة</span></div>'
 +'<div class="row" style="margin-top:10px"><span class="k">إجمالي المؤرشف</span><b style="font-size:17px">'+(S.hideBal?mk(2):f(_arcA))+'</b></div>'
-+'<div class="row" style="margin-top:8px"><span class="k">الإجمالي مع الأرشيف</span><b style="font-size:17px">'+(S.hideBal?mk(2):f(_allA))+'</b></div>'
-+(_arcAll.length?('<div class="sub" style="margin-top:6px">'+(+_arcD>0?('من مصاريف النهاردة: '+f(_arcD)+' مؤرشف — '):'')+'فيه '+_arcAll.length+' مصروف مؤرشف بإجمالي '+f(_arcA)+' — أرقام فوق شايلاها، والقايمة تحت بتعرض الحالي بس.</div>'):'<div class="sub" style="margin-top:6px">مفيش مصاريف مؤرشفة — كل المصاريف ظاهرة في القايمة.</div>')
+
++(_arcAll.length?('<div class="sub" style="margin-top:6px">'+(+_arcD>0?('من مصاريف النهاردة: '+f(_arcD)+' مؤرشف — '):'')+'فيه '+_arcAll.length+' مصروف مؤرشف في الشهر المفتوح بإجمالي '+f(_arcA)+'. المؤرشف لسه متخصم من رأس المال، وشايلينه من قايمة المصروفات تحت.</div>'):'<div class="sub" style="margin-top:6px">مفيش مصاريف مؤرشفة في الشهر المفتوح — كل مصروفات الشهر ظاهرة في القايمة.</div>')
 +'<button data-a="earcview" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--sky);font:inherit;font-weight:800;font-size:13px">أرشيف المصروفات ('+_arcAll.length+')</button>'
 +'</div>';
  if(expMonView){
@@ -3499,9 +3501,14 @@ function moRowKey(r){
  if(r.tp=='cust'||r.tp=='sup')return r.tp+':'+r.o.id+':'+r.x.id;
  return '';
 }
+/* v191: تنبيه الإقفال بيظهر في آخر يوم من الشهر الحالي بس، وبس لو الشهر ده لسه مفتوح.
+   آخر يوم بيتحسب من التقويم نفسه (28/29/30/31) مش من جدول ثابت. */
+function isLastDayOfMonth(t){var d=new Date(t===undefined?Date.now():t);var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===last}
 function moBanner(){
  if(moBanHide)return '';
  var k=moOpenK();if(!k)return '';
+ if(k!==mkey())return '';            /* شهر فات ومفتوح: مكانه شاشة الأشهر، مش تنبيه */
+ if(!isLastDayOfMonth())return '';   /* التنبيه في آخر يوم بس */
  var nx=mkLabel(mkNext(k)),sub=(k===mkey())?('اقفله قبل ما تبدأ '+nx):('الشهر الجديد مستني الإقفال عشان يبدأ من صفر');
  return "<div class='card' id='moBan' style='position:relative;margin:0 0 12px;padding:14px 14px 12px;border:1.5px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))'>"
   +"<button data-a='mobanx' aria-label='إخفاء التنبيه' style='position:absolute;top:6px;left:6px;border:0;background:none;color:var(--mute);font-size:20px;line-height:1;padding:6px;cursor:pointer'>×</button>"
@@ -3509,10 +3516,15 @@ function moBanner(){
   +"<button data-a='moclose' data-v='"+k+"' style='width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--bad);color:#fff;font:inherit;font-weight:800;font-size:15px'>إقفال الشهر</button></div>";
 }
 function moMonthCard(k){
- var cl=moClosed(k),st=moStats(k);
- return "<button data-a='mopen' data-v='"+k+"' style='width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;font:inherit;color:var(--ink);text-align:right;cursor:pointer'>"
-  +"<span style='flex:1;min-width:0'><b style='font-size:15px'>"+mkLabel(k)+"</b> <span class='tag' style='"+(cl?"color:var(--ok);border-color:var(--ok)":"color:var(--bad);border-color:var(--bad)")+"'>"+(cl?'مقفول':'مفتوح')+"</span>"
-  +"<div class='sub'>"+st.n+" حركة · مصروفات "+f(st.expT)+"</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>";
+ var cl=moClosed(k),st=moStats(k),isOpen=(k===openMonthKey()),late=isOpen&&k!==mkey();
+ var tagTxt=cl?'مقفول':(late?'مفتوح · لسه محتاج إقفال':'مفتوح');
+ var tagCol=cl?"color:var(--ok);border-color:var(--ok)":"color:var(--bad);border-color:var(--bad)";
+ return "<div style='display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 2px'>"
+  +"<button data-a='mopen' data-v='"+k+"' style='flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:2px 0;font:inherit;color:var(--ink);text-align:right;cursor:pointer'>"
+  +"<span style='flex:1;min-width:0'><b style='font-size:15px'>"+mkLabel(k)+"</b> <span class='tag' style='"+tagCol+"'>"+tagTxt+"</span>"
+  +"<div class='sub'><span data-nm>"+st.n+"</span> حركة</div></span><span style='display:flex;color:var(--sky)'>"+IC.chev+"</span></button>"
+  +(isOpen?"<button data-a='moclose' data-v='"+k+"' style='flex:none;padding:9px 11px;border:0;border-radius:10px;background:var(--bad);color:#fff;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer'>إقفال</button>":"")
+  +"</div>";
 }
 function moListView(){
  var all=monthKeysDesc(),rows=all.filter(function(k){return moRows(k).length>0||moClosed(k)}),openK=openMonthKey();
@@ -3520,6 +3532,7 @@ function moListView(){
  return "<div style='display:flex;align-items:center;gap:8px;margin:2px 0 12px'><div style='flex:1'><b style='color:var(--sky);font-size:18px'>الأشهر</b><div class='sub'>إقفال الشهر · سجل التعديلات</div></div>"+eyeBtn()+"</div>"
   +"<div class='card' style='padding:14px'><div class='sub' style='line-height:1.9'>الشهر المفتوح هو اللي بتتخصم مصاريفه من النقدية. لما تقفله، الشهر الجديد يبدأ من صفر، وتقدر ترجع تضيف أو تصحح أو تمسح في أي شهر مقفول — وكل تغيير بيتسجل بتاريخه.</div>"
   +"<div class='row' style='margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><span class='k'>الشهر المفتوح</span><b>"+mkLabel(openK)+"</b></div>"
+  +(openK&&openK!==mkey()?"<div style='margin-top:8px;padding:10px 12px;border:1.5px solid var(--bad);border-radius:12px;background:color-mix(in srgb,var(--bad) 9%,var(--card))'><b style='color:var(--bad);font-size:13.5px'>شهر "+mkLabel(openK)+" لسه مفتوح ومحتاج إقفال</b><div class='sub' style='margin-top:2px'>التنبيه الأحمر مابيظهرش غير في آخر يوم من الشهر، فالإقفال من هنا في أي وقت.</div></div>":"")
   +"<div class='row' style='margin-top:6px'><span class='k'>أشهر مقفولة</span><b>"+closedN+"</b></div></div>"
   +"<div class='card' style='padding:6px 14px;margin-top:12px'>"+(rows.length?rows.map(moMonthCard).join(''):"<div class='empty'>مفيش شهور لسه.</div>")+"</div>"
   +"<div style='height:24px'></div>";
@@ -3731,7 +3744,7 @@ function maskMoney(root){
  if(!root)return;
  try{
   var w=document.createTreeWalker(root,4,null,false),n,arr=[];
-  while((n=w.nextNode())){_MRE.lastIndex=0;_MRE2.lastIndex=0;var v=String(n.nodeValue);if(!v.trim())continue;var hit1=_MRE.test(v);_MRE2.lastIndex=0;var hit2=_MRE2.test(v);_MRE.lastIndex=0;_MRE2.lastIndex=0;if(hit1||hit2)arr.push(n)}
+  while((n=w.nextNode())){try{if(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('[data-nm]'))continue}catch(e2){}_MRE.lastIndex=0;_MRE2.lastIndex=0;var v=String(n.nodeValue);if(!v.trim())continue;var hit1=_MRE.test(v);_MRE2.lastIndex=0;var hit2=_MRE2.test(v);_MRE.lastIndex=0;_MRE2.lastIndex=0;if(hit1||hit2)arr.push(n)}
   for(var i=0;i<arr.length;i++){_MRE.lastIndex=0;_MRE2.lastIndex=0;var t=String(arr[i].nodeValue).replace(_MRE,'•••• $2');_MRE2.lastIndex=0;arr[i].nodeValue=t.replace(_MRE2,'••••')}
  }catch(e){}
 }
@@ -3748,7 +3761,7 @@ function expCatsView(){
  var btn=function(a,v,txt,tone){return "<button data-a='"+a+"' data-v='"+esc(v)+"' style='flex:none;border:1px solid "+(tone||'var(--line)')+";background:var(--card);color:"+(tone||'var(--ink)')+";border-radius:9px;padding:6px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer'>"+txt+"</button>"};
  var rows=L.map(function(c,i){var n=catCount(c);
   return "<div class='item' style='display:flex;align-items:center;gap:6px;padding:10px 2px;border-bottom:1px solid var(--line)'>"
-   +"<span style='flex:1;min-width:0'><b>"+esc(c)+"</b><div class='sub'>"+(n?n+' حركة':'مفيش حركات')+"</div></span>"
+   +"<span style='flex:1;min-width:0'><b>"+esc(c)+"</b><div class='sub'>"+(n?'<span data-nm>'+n+'</span> حركة':'مفيش حركات')+"</div></span>"
    +(i>0?btn('catup',c,'▲'):'')
    +(i<L.length-1&&c!=='حر'?btn('catdn',c,'▼'):'')
    +btn('catren',c,'تعديل','var(--sky)')

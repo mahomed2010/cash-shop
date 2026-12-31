@@ -24,6 +24,8 @@ function get(url) {
   });
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// ساعة ثابتة: البوابة معتمدة على إن ديسمبر 2026 هو الشهر المفتوح، فاليوم مايتحركش مع التقويم
+const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.length===0) return new R(window.__NOW); if(arguments.length===1) return new R(arguments[0]); if(arguments.length===2) return new R(arguments[0],arguments[1],1); return new R(arguments[0],arguments[1],arguments[2],arguments[3]||0,arguments[4]||0,arguments[5]||0)}D.prototype=R.prototype;D.now=function(){return window.__NOW};D.parse=R.parse;D.UTC=R.UTC;window.Date=D;window.__RealDate=R;window.__NOW=new R(2026,11,31,12,0,0).getTime();})();';
 
 (async () => {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-'));
@@ -79,6 +81,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   };
 
   const url = 'file://' + path.resolve(FILE);
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:FIXED_CLOCK});
   await send('Page.navigate', {url});
   // v95: أول تحميل مفيهوش بيانات محفوظة، فالبوابة بتوقف على شاشة «مفيش بيانات محفوظة» —
   // بنستنى لحد ما البوابة تخلص (ready أو fresh) قبل ما نزرع الـseed.
@@ -2001,7 +2004,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(digits(app()).indexOf('500')<0)throw new Error('today total changed by archiving');
       var c1=card();
       if(digits(c1).indexOf('120')<0)throw new Error('the archive card does not show the archived 120: '+c1);
-      if(digits(c1).indexOf('1100')<0)throw new Error('the archive card does not show the total-with-archive 1,100: '+c1);
+      if(String(c1).indexOf('الإجمالي مع الأرشيف')>=0)throw new Error('v191: the redundant «الإجمالي مع الأرشيف» row is back on the archive card');
       // فتح الأرشيف واسترجاع
       document.querySelector("[data-a='earcview']").click();
       if(!document.querySelector("[data-a='erestore']"))throw new Error('no «استرجاع» in the archive view');
@@ -2242,7 +2245,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!card)throw new Error('no archive card on مصروفات عامة');
       var t=card.textContent||'';
       if(t.indexOf(f(80))<0)throw new Error('archive total missing (expected 80): '+t.slice(0,80));
-      if(t.indexOf(f(250))<0)throw new Error('grand total with archive missing (expected 250): '+t.slice(0,80));
+      if(t.indexOf('الإجمالي مع الأرشيف')>=0)throw new Error('v191: the redundant «الإجمالي مع الأرشيف» row is back on مصروفات عامة');
       if(t.indexOf(f(50))<0)throw new Error('today archived amount missing (expected 50)');
       // خصم من الربح
       S.profit.e=[{id:1,k:'took',a:40,d:'شيبسي',cat:'حر',t:now},
