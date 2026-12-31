@@ -1,8 +1,8 @@
 {
-  "versionCode": 160,
-  "versionName": "160",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v160.apk",
-  "sha256": "9f90bd947c6f8668d1906b6629fe517c58b2604dd29f66ba00a8ddf478e84339",
-  "size": 2971016,
-  "note": "v160: في شاشة مشاركة الخط بقى فيه زرارين زيادة — «مشاركة النص بس» (الاسم والرقم من غير صورة) و«صورة بدون لوجو» (نفس الصورة والنص من غير اللوجو). الزرار الأساسي زي ما هو، ومفيش أي حاجة تانية اتلمست."
+  "versionCode": 183,
+  "versionName": "183",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v183.apk",
+  "sha256": "ba56f29a38ae7a8fbd881a0a0b57a4c906aa86bfaec08843f7d740f7dbd086c9",
+  "size": 3031668,
+  "note": "v183: إقفال الشهر (إضافة/تصحيح/مسح في الشهر المقفول بسجل) + كل رقم مخفي افتراضيًا بعين لوحده + نسخ احتياطي بمجموعتين (كل ربع ساعة وكل ١٢ ساعة)."
 }
