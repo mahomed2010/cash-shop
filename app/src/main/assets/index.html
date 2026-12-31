@@ -3516,7 +3516,7 @@ function moBanner(){
   +"<button data-a='moclose' data-v='"+k+"' style='width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--bad);color:#fff;font:inherit;font-weight:800;font-size:15px'>إقفال الشهر</button></div>";
 }
 function moMonthCard(k){
- var cl=moClosed(k),st=moStats(k),isOpen=(k===openMonthKey()),late=isOpen&&k!==mkey();
+ var cl=moClosed(k),st=moStats(k),isOpen=!cl,late=isOpen&&k!==mkey();
  var tagTxt=cl?'مقفول':(late?'مفتوح · لسه محتاج إقفال':'مفتوح');
  var tagCol=cl?"color:var(--ok);border-color:var(--ok)":"color:var(--bad);border-color:var(--bad)";
  return "<div style='display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 2px'>"
@@ -3527,13 +3527,13 @@ function moMonthCard(k){
   +"</div>";
 }
 function moListView(){
- var all=monthKeysDesc(),rows=all.filter(function(k){return moRows(k).length>0||moClosed(k)}),openK=openMonthKey();
+ var all=monthKeysDesc(),openK=openMonthKey(),rows=all.filter(function(k){return k!==openK&&(moRows(k).length>0||moClosed(k))});
  var closedN=Object.keys(moC()).length;
  return "<div style='display:flex;align-items:center;gap:8px;margin:2px 0 12px'><div style='flex:1'><b style='color:var(--sky);font-size:18px'>الأشهر</b><div class='sub'>إقفال الشهر · سجل التعديلات</div></div>"+eyeBtn()+"</div>"
   +"<div class='card' style='padding:14px'><div class='sub' style='line-height:1.9'>الشهر المفتوح هو اللي بتتخصم مصاريفه من النقدية. لما تقفله، الشهر الجديد يبدأ من صفر، وتقدر ترجع تضيف أو تصحح أو تمسح في أي شهر مقفول — وكل تغيير بيتسجل بتاريخه.</div>"
-  +"<div class='row' style='margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><span class='k'>الشهر المفتوح</span><b>"+mkLabel(openK)+"</b></div>"
+  +"<div class='row' style='margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><span class='k'>الشهر المفتوح</span><b>"+mkLabel(openK)+"</b>"+(openK?"<button data-a='moclose' data-v='"+openK+"' style='flex:none;padding:8px 11px;border:0;border-radius:10px;background:var(--bad);color:#fff;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer;margin-inline-start:8px'>إقفال</button>":"")+"</div>"
   +(openK&&openK!==mkey()?"<div style='margin-top:8px;padding:10px 12px;border:1.5px solid var(--bad);border-radius:12px;background:color-mix(in srgb,var(--bad) 9%,var(--card))'><b style='color:var(--bad);font-size:13.5px'>شهر "+mkLabel(openK)+" لسه مفتوح ومحتاج إقفال</b><div class='sub' style='margin-top:2px'>التنبيه الأحمر مابيظهرش غير في آخر يوم من الشهر، فالإقفال من هنا في أي وقت.</div></div>":"")
-  +"<div class='row' style='margin-top:6px'><span class='k'>أشهر مقفولة</span><b>"+closedN+"</b></div></div>"
+  +"<div class='row' style='margin-top:6px'><span class='k'>أشهر مقفولة</span><b><span data-nm>"+closedN+"</span></b></div></div>"
   +"<div class='card' style='padding:6px 14px;margin-top:12px'>"+(rows.length?rows.map(moMonthCard).join(''):"<div class='empty'>مفيش شهور لسه.</div>")+"</div>"
   +"<div style='height:24px'></div>";
 }
