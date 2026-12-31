@@ -107,22 +107,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     await step('home',async function(){tab='home';cur=0;render()});
     await step('home-v59',async function(){
-      tab='home';cur=0;curE=0;menuOpen=false;render();
+      tab='home';cur=0;curE=0;menuOpen=false;S.ui={secOpen:1};render();
       var t=document.getElementById('app').textContent||'';
-      if(t.indexOf('النقدية المتاحة')<0)throw new Error('the cash card is missing');
-      var tiles=[].map.call(document.querySelectorAll('#app .tiles .tile2'),function(b){return b.getAttribute('data-go')||b.getAttribute('data-a')});
+      if(t.indexOf('النقدية الحالية')<0)throw new Error('the cash card is missing');
+      if(document.querySelector('#app .hero')||document.querySelector('#app .hbar'))throw new Error('v187: the big hero card with the progress bar is still there');
+      if(t.indexOf('رأس المال بعد المصاريف')>-1)throw new Error('v187: «رأس المال بعد المصاريف» is still on the home screen');
+      var tiles=[].map.call(document.querySelectorAll('#app .tiles .tile2'),function(b){return b.getAttribute('data-go')||b.getAttribute('data-a')||(b.getAttribute('data-tg')?'tg:'+b.getAttribute('data-tg'):'')});
       if(tiles.length<11)throw new Error('the tiles grid is short: '+tiles.length);
       ['cust','lines','ops','exp','profit','rep','ipa','book','gs','log','set'].forEach(function(w){if(tiles.indexOf(w)<0)throw new Error('missing tile: '+w)});
+      if(tiles[tiles.length-1]!=='tg:cap')throw new Error('v187: رأس المال is not the last tile: '+tiles.join(','));
+      var rows=document.querySelectorAll('#app .drow');
+      if(rows.length!==4)throw new Error('v187: expected the four deducted rows, got '+rows.length);
+      ['رصيد الخطوط','رصيد العملاء','رصيد الإنستا باي','مصروفات عامة'].forEach(function(l,i){
+        if(rows[i].textContent.indexOf(l)<0)throw new Error('v187: row '+i+' is not '+l+': '+rows[i].textContent);
+        if(!rows[i].querySelector('.deye'))throw new Error('v187: row '+l+' has no eye of its own');
+      });
       if(tiles[0]!=='cust'||tiles[1]!=='lines')throw new Error('tile order is wrong: '+tiles.join(','));
       if(document.querySelector('#app .qa'))throw new Error('the quick actions bar is still there');
       if(document.querySelector('#app [data-a=repall]')||document.querySelector('#app [data-a=op]')||document.querySelector('#app [data-a=topup]'))throw new Error('an old quick action is still on the home screen');
       if(!document.querySelector('[data-tg=cap]'))throw new Error('the capital tile is missing');
-      if(!document.querySelector('[data-tg=lines]'))throw new Error('the line balances tile is missing');
-      if(!document.querySelector('[data-tg=cu]'))throw new Error('the customer balance tile is missing');
+      if(!document.querySelector('[data-tg=lines]')||!document.querySelector('[data-tg=cu]')||!document.querySelector('[data-tg=ipa]')||!document.querySelector('[data-tg=exp]'))throw new Error('one of the four eyes is missing');
       if(t.indexOf('رأس المال')<0)throw new Error('capital is not on the home screen');
-      if(t.indexOf('أرصدة الخطوط')<0)throw new Error('line balances are not on the home screen');
+      if(t.indexOf('رصيد الخطوط')<0)throw new Error('line balances are not on the home screen');
       if(t.indexOf('رصيد العملاء')<0)throw new Error('the customer balance is not on the home screen');
-      if(t.indexOf('رأس المال بعد المصاريف')<0)throw new Error('capital after expenses is not on the home screen');
       if(lineWarn()&&t.indexOf('تنبيه')<0)throw new Error('the lines warning banner is missing');
       if(t.indexOf('معاملات اليوم')>-1)throw new Error('the today list is still on the home screen');
       if(document.querySelector('[data-a=hgave]')||document.querySelector('[data-a=htook]'))throw new Error('the ربح/مصاريف bar is still on the home screen');
@@ -160,16 +167,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       } finally {S.theme=bak;applyTheme();render()}
     });
     await step('home-values',async function(){
-      showC=showL=showCu=showCap=true;render();
+      S.ui={secOpen:1};showC=showL=showCu=showCap=true;showIpa=true;showExp=true;render();
       var t=document.getElementById('app').textContent||'';
-      var xs=S.exp.reduce(function(a,e){return a+e.a},0);
+      var xs=openMonthExpSum();
       var cb2=S.cust.reduce(function(a,c){return a+cb(c)},0);
-      [[f(cashNow()),'cash'],[f(S.capital),'capital'],[f(lineSum()),'lines'],[f(Math.abs(cb2)),'customers'],[f(S.capital-xs),'after expenses']].forEach(function(w){
+      [[f(cashNow()),'cash'],[f(S.capital),'capital'],[f(lineSum()),'lines'],[f(Math.abs(cb2)),'customers'],[f(ipaBalance()),'instapay'],[f(xs),'open-month expenses']].forEach(function(w){
         if(t.indexOf(w[0])<0)throw new Error('wrong or missing on the home screen: '+w[1]+' = '+w[0]);
       });
+      var dq=document.querySelectorAll('#app .drow .dval');
+      if(dq.length!==4)throw new Error('the four figures are not on the home screen');
+      if(dq[3].textContent.trim()!==f(xs))throw new Error('the expenses row does not read the open month: '+dq[3].textContent.trim()+' vs '+f(xs));
+      var idn=S.capital-(lineSum()+cb2+ipaBalance()+xs+moExpDelta());
+      if(Math.abs(idn-cashNow())>0.001)throw new Error('the four rows do not add up to the cash figure: '+idn+' vs '+cashNow());
     });
     await step('home-tiles',async function(){
       tab='home';cur=0;curE=0;render();
+      if(!document.querySelector("#app .tiles .tile2")){var _s=document.querySelector("[data-a='sectog']");if(!_s)throw new Error("the sections header is missing");_s.click()}
       var ts=[].slice.call(document.querySelectorAll('#app .tiles .tile2'));
       if(ts.length<11)throw new Error('tiles missing: '+ts.length);
       var rows={};ts.forEach(function(b){var k=Math.round(b.getBoundingClientRect().top);rows[k]=(rows[k]||0)+1});
@@ -186,22 +199,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(last.top<first.top)throw new Error('the tiles are not laid out top to bottom');
     });
     await step('home-quick-profit',async function(){
+      if(!document.querySelector("#app .tiles .tile2")){var _s=document.querySelector("[data-a='sectog']");if(!_s)throw new Error("the sections header is missing");_s.click()}
       document.querySelector('#app [data-go=profit]').click();
       if(tab!='profit')throw new Error('أرباح did not open the profits screen');
       if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('the profits summary is not the one shown');
     });
     await step('home-quick-lines',async function(){
       tab='home';cur=0;render();
+      if(!document.querySelector("#app .tiles .tile2")){var _s=document.querySelector("[data-a='sectog']");if(!_s)throw new Error("the sections header is missing");_s.click()}
       document.querySelector('#app [data-go=lines]').click();
       if(tab!='lines')throw new Error('الخطوط did not open the lines screen');
     });
     await step('home-quick-exp',async function(){
       tab='home';cur=0;render();
+      if(!document.querySelector('#app .tiles .tile2')){var _s=document.querySelector("[data-a='sectog']");if(!_s)throw new Error('the sections header is missing');_s.click()}
       document.querySelector('#app [data-go=exp]').click();
       if(tab!='exp')throw new Error('المصاريف did not open the expenses screen');
     });
     await step('home-tile-rep',async function(){
       tab='home';cur=0;render();
+      if(!document.querySelector('#app .tiles .tile2')){var _s=document.querySelector("[data-a='sectog']");if(!_s)throw new Error('the sections header is missing');_s.click()}
       var q=document.querySelector('#app .tiles [data-go=rep]');
       if(!q)throw new Error('تقرير tile is missing');
       q.click();
@@ -241,7 +258,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(document.querySelector('#nav [data-t=home]').className.indexOf('on')>-1)throw new Error('الرئيسية stayed active on another screen');
       document.querySelector('#nav [data-t=home]').click();
       if(tab!='home')throw new Error('tapping الرئيسية did not come home');
-      if(document.getElementById('app').textContent.indexOf('النقدية المتاحة')<0)throw new Error('the home screen is not the one shown');
+      if(document.getElementById('app').textContent.indexOf('النقدية الحالية')<0)throw new Error('the home screen is not the one shown');
       if(document.querySelector('#nav [data-t=home]').className.indexOf('on')<0)throw new Error('الرئيسية is not active after coming home');
     });
     await step('home-nav-cust',async function(){
@@ -566,8 +583,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       pSub='';render();
     });
     await step('expense-cats',async function(){
-      var NAMES=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'];
-      function catKey(q){q=String(q||'').trim()||'حر';if(q.indexOf('فودافون كاش')>-1)return 'مصاريف فودافون كاش';return NAMES.indexOf(q)>-1?q:'حر'}
+      var GL=catsAll();
+      function catKey(q){return String(q||'').trim()||'حر'}
       function src(){var out=[];(S.exp||[]).forEach(function(e){out.push({t:e.t,a:e.a,c:catKey(e.cat)})});return out}
       function refSum(cat,from,to){return src().filter(function(x){return x.c==cat&&x.t>=from&&x.t<to}).reduce(function(a,x){return a+x.a},0)}
       home0();
@@ -585,16 +602,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       // شاشة مصروفات رأس المال بالبند لسه موجودة (بقت مش من المزيد) — بنكمل اختبارها زي ما هي
       pSub='expcats';tab='cust';cur='P';view='act';render();
       var rows=document.querySelectorAll('[data-a=xopen]');
-      if(rows.length!==7)throw new Error('expected 7 categories, got '+rows.length);
+      if(rows.length!==GL.length)throw new Error('expected '+GL.length+' general categories, got '+rows.length);
       var all=src();
-      NAMES.forEach(function(nm,i){
+      GL.forEach(function(nm,i){
         if(rows[i].textContent.indexOf(nm)<0)throw new Error('category row '+i+' is not '+nm);
         var w=f(all.filter(function(x){return x.c==nm}).reduce(function(a,x){return a+x.a},0));
         if(rows[i].textContent.indexOf(w)<0)throw new Error('wrong total for '+nm+': expected '+w);
       });
       var gtot=f(all.reduce(function(a,x){return a+x.a},0));
       if(document.getElementById('app').textContent.indexOf(gtot)<0)throw new Error('wrong grand total: '+gtot);
-      rows[0].click();
+      var gi=GL.indexOf('تسييل');
+      if(gi<0)throw new Error('the seed band تسييل is not in the general list');
+      rows[gi].click();
       if(pSub!=='expcat')throw new Error('the category did not open');
       if(xCat!=='تسييل')throw new Error('opened the wrong category');
       var n0=new Date(),s0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
@@ -651,8 +670,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(!c1)throw new Error('المصروفات share produced nothing');
         if(!c1.name||c1.name.indexOf('المصروفات')<0)throw new Error('bad file name for المصروفات: '+c1.name);
         var t1=txt(c1);
-        ['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'].forEach(function(nm){
+        catsAll().forEach(function(nm){
           if(t1.indexOf(nm)<0)throw new Error('المصروفات pdf is missing '+nm)});
+        ['تسييل','شحن باقات','حر'].forEach(function(nm){
+          if(t1.indexOf(nm)<0)throw new Error('old general band with movements is missing from المصروفات pdf: '+nm)});
         var allE=xAll(),gt=allE.reduce(function(a,x){return a+x.a},0);
         if(t1.indexOf(f(gt))<0)throw new Error('المصروفات pdf is missing the grand total '+f(gt));
         if(t1.indexOf('تم إنشاء التقرير في')<0)throw new Error('المصروفات pdf has no header stamp');
@@ -1662,11 +1683,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     /* ===== v93: البند بيتحفظ زي ما اتختار + مجاميع البنود في المصروفات والأرشيف ===== */
     await step('band-picker-all',async function(){
+      var HIS=['البيت','طعام','علاج','مشروبات','شراء منتجات','نثريات','حر','تجارة مع الله'];
+      eq('general default list, his order',JSON.stringify(CATS_DEF),JSON.stringify(HIS));
       var opts=catOpts().map(function(x){return x[0]});
-      ['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش'].forEach(function(b){
-        if(opts.indexOf(b)<0)throw new Error('the band list is missing '+b);
-      });
-      if(opts[opts.length-1]!=='حر')throw new Error('«حر» is not last in the band list: '+opts.join(','));
+      eq('general picker shows exactly the general list',JSON.stringify(opts),JSON.stringify(catsAll()));
+      var PL=['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف فودافون كاش','حر'];
+      eq('profit deduction list untouched',JSON.stringify(XCATS),JSON.stringify(PL));
+      eq('profit deduction picker untouched',JSON.stringify(catOptsP().map(function(x){return x[0]})),JSON.stringify(PL));
+      eq('pad profit list untouched',JSON.stringify(PAD_CATS),JSON.stringify(['تسييل','مصاريف شيبسي','مصاريف كارت أونلاين','شحن باقات','شراء خطوط','مصاريف خدمات فودافون كاش','حر']));
+      var fresh=JSON.parse(JSON.stringify(HIS));
+      eq('a fresh install offers only his eight',JSON.stringify(fresh),JSON.stringify(HIS));
     });
     await step('band-persists-on-add',async function(){
       window.__expN1=S.exp.length;
@@ -1674,14 +1700,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.querySelector('[data-a=exp]').click();
       var sel=document.querySelector('#sheet select[name=cat]');
       if(!sel)throw new Error('no band select on مصروف جديد');
-      sel.value='مصاريف شيبسي';
+      sel.value='طعام';
       document.querySelector('#sheet input[name=n]').value='شيبسي تجريبي';
       document.querySelector('#sheet input[name=a]').value='100';
       document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
       eq('the expense was saved',S.exp.length,window.__expN1+1);
       var e=S.exp.filter(function(x){return x.n=='شيبسي تجريبي'})[0];
       if(!e)throw new Error('the test expense is not in S.exp');
-      eq('the chosen band is stored',e.cat,'مصاريف شيبسي');
+      eq('the chosen band is stored',e.cat,'طعام');
+      if([].map.call(sel.options,function(o){return o.value}).indexOf('مصاريف شيبسي')>-1)throw new Error('a profit band leaked into the general expense picker');
       window.__expTest=e;
     });
     await step('band-shows-on-reopen',async function(){
@@ -1693,7 +1720,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       row.click();
       var sel=document.querySelector('#sheet select[name=cat]');
       if(!sel)throw new Error('no band select on تعديل المصروف');
-      eq('the sheet reopens on the saved band',sel.value,'مصاريف شيبسي');
+      eq('the sheet reopens on the saved band',sel.value,'طعام');
       document.getElementById('sheet').innerHTML='';
       S.exp=S.exp.filter(function(x){return x!==window.__expTest});
       render();
@@ -4072,7 +4099,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           var got=((counts[label]||{}).seen)||[];
           need.forEach(function(a){ if(got.indexOf(a)<0) throw new Error('قسم '+label+': زرار '+a+' مش موجود — اللي اتشاف: '+got.slice(0,25).join(',')) });
         }
-        lmOpen=false;tab='home';cur=0;view='act';pSub='';pStat=null;dayInline=false;render();
+        lmOpen=false;tab='home';cur=0;view='act';pSub='';pStat=null;dayInline=false;S.ui={secOpen:1};render();
         var _tl=[].map.call(document.querySelectorAll('#app .tiles .tile2'),function(b){return b.getAttribute('data-go')||b.getAttribute('data-a')});
         ['cust','lines','ops','exp','profit','rep','ipa','book','gs','log','set'].forEach(function(a){if(_tl.indexOf(a)<0)throw new Error('الرئيسية: بلاطة '+a+' مش موجودة')});
         tab='lines';cur=0;lineArch=false;render();hasActs('الخطوط',['linesmenu','lineflt','lineshare','lineedit','linedel']);
