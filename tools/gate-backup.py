@@ -36,7 +36,10 @@ need('DrivePolicy.namesToDelete(' in kt, 'MainActivity مش بيستخدم Drive
 
 # نسخة واحدة بس من الرفع التلقائي جوه writeLocalBackup، ومن غير أي حلقة إعادة
 upload_calls = kt.count('drive.uploadAuto(')
-need(upload_calls == 1, 'الرفع التلقائي بيتنادى %d مرة (المفروض مرة واحدة لكل نسخة)' % upload_calls)
+need(upload_calls == 2, 'الرفع التلقائي بيتنادى %d مرة (المفروض مرة لكل مجموعة: ربع ساعة + ١٢ ساعة)' % upload_calls)
+_m12 = kt[kt.index('private fun maybeWrite12h'):]
+_m12 = _m12[:_m12.index('private fun backupInfoJson')] if 'private fun backupInfoJson' in _m12 else _m12
+need('while (' not in _m12 and 'for (' not in _m12, 'maybeWrite12h فيه حلقة — ممكن يرفع أكتر من مرة')
 auto = drive[drive.index('fun uploadAuto('):]
 auto = auto[:auto.index('private fun prune')] if 'private fun prune' in auto else auto
 need('while (' not in auto and 'for (' not in auto, 'uploadAuto فيه حلقة — ممكن يرفع أكتر من مرة')

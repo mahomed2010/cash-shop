@@ -185,7 +185,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       await P();
     }
     async function capitalExpense(amount,note){
-      tab='home';cur=0;render();
+      tab='exp';cur=0;render();
       click('[data-a=exp]');
       setv('#sheet [name=n]',note);
       setv('#sheet [name=a]',String(amount));
@@ -358,6 +358,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     if(cAll){
       cur=cAll.id;tab='cust';curE=0;view='act';sel={};selMode=false;render();
       click('[data-a=selmode]');await P();
+      /* v171: شريط التحديد بيظهر لما فيه صف محدد، فبنحدد الأول وبعدين «تحديد الكل» */
+      var _ck0=document.querySelector('input.ck'); if(_ck0){ _ck0.checked=true; _ck0.dispatchEvent(new Event('change',{bubbles:true})); await P(); }
       click('[data-a=selall]');await P();
       click('[data-a=archsel]');await P();
       if(r2(cb(cAll))!==0)fail('archive-all','the balance did not go to zero: '+r2(cb(cAll)));
@@ -377,7 +379,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var mi0=r2(monthInc(l6));
       cur='L'+l6.id;curE=e6.id;tab='lines';render();
       click('[data-a=txedit]');
-      var dm=new Date();dm.setMonth(dm.getMonth()-1);
+      var dm=new Date();dm.setDate(1);dm.setMonth(dm.getMonth()-1);
       var p2m=function(x){return (x<10?'0':'')+x};
       setv('#sheet [name=w]',dm.getFullYear()+'-'+p2m(dm.getMonth()+1)+'-'+p2m(dm.getDate()));
       submit();await P();

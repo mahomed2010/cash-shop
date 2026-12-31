@@ -101,14 +101,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     var log=[], fails=[];
     async function step(name,fn){try{await fn();log.push(name)}catch(e){fails.push(name+': '+e.message)}await P()}
     function eq(name,got,want){if(got!==want)fails.push(name+': expected '+want+' got '+got)}
+    /* v179: الأرقام بقت مخفية افتراضيًا على كل شاشة — الاختبار بيفتح العين قبل ما يقرا أي رقم، زي المستخدم */
+    function eyesOpen(){showL=showC=showCu=showCap=true;S.hideBal=false;S.hideP=false;S.pVisMonth=true;S.pVisNet=true;S.eye={home:1,profit:1,exp:1,cust:1,lines:1,mo:1,rep:1,day:1,ops:1,book:1,ipa:1,gs:1}}
+    eyesOpen();
 
     await step('home',async function(){tab='home';cur=0;render()});
     await step('home-v59',async function(){
       tab='home';cur=0;curE=0;menuOpen=false;render();
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('النقدية المتاحة')<0)throw new Error('the cash card is missing');
-      ['op','exp','topup','repall'].forEach(function(a){if(!document.querySelector('[data-a='+a+']'))throw new Error('quick action missing: '+a)});
-      if(t.indexOf('إجراءات سريعة')<0)throw new Error('the quick actions heading is missing');
+      var tiles=[].map.call(document.querySelectorAll('#app .tiles .tile2'),function(b){return b.getAttribute('data-go')||b.getAttribute('data-a')});
+      if(tiles.length<11)throw new Error('the tiles grid is short: '+tiles.length);
+      ['cust','lines','ops','exp','profit','rep','ipa','book','gs','log','set'].forEach(function(w){if(tiles.indexOf(w)<0)throw new Error('missing tile: '+w)});
+      if(tiles[0]!=='cust'||tiles[1]!=='lines')throw new Error('tile order is wrong: '+tiles.join(','));
+      if(document.querySelector('#app .qa'))throw new Error('the quick actions bar is still there');
+      if(document.querySelector('#app [data-a=repall]')||document.querySelector('#app [data-a=op]')||document.querySelector('#app [data-a=topup]'))throw new Error('an old quick action is still on the home screen');
       if(!document.querySelector('[data-tg=cap]'))throw new Error('the capital tile is missing');
       if(!document.querySelector('[data-tg=lines]'))throw new Error('the line balances tile is missing');
       if(!document.querySelector('[data-tg=cu]'))throw new Error('the customer balance tile is missing');
@@ -161,18 +168,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(t.indexOf(w[0])<0)throw new Error('wrong or missing on the home screen: '+w[1]+' = '+w[0]);
       });
     });
-    await step('home-quick-access',async function(){
+    await step('home-tiles',async function(){
       tab='home';cur=0;curE=0;render();
-      var got=[].map.call(document.querySelectorAll('#app [data-go]'),function(b){return b.getAttribute('data-go')});
-      // v99: دايرة «التقارير» اتشالت من صف الأيقونات (مكررة مع «تقرير» في الإجراءات السريعة)
-      ['profit','lines','exp'].forEach(function(w){if(got.indexOf(w)<0)throw new Error('missing quick-access circle: '+w)});
-      if(got.indexOf('rep')>-1)throw new Error('the duplicate التقارير circle is still there');
+      var ts=[].slice.call(document.querySelectorAll('#app .tiles .tile2'));
+      if(ts.length<11)throw new Error('tiles missing: '+ts.length);
+      var rows={};ts.forEach(function(b){var k=Math.round(b.getBoundingClientRect().top);rows[k]=(rows[k]||0)+1});
+      var keys=Object.keys(rows);
+      if(keys.length<4)throw new Error('the tiles are not stacked in rows: '+keys.length);
+      if(rows[keys[0]]!==3)throw new Error('not 3 tiles per row: '+rows[keys[0]]);
+      var hs={};ts.forEach(function(b){hs[Math.round(b.getBoundingClientRect().height)]=1});
+      if(Object.keys(hs).length>2)throw new Error('tiles are not the same size: '+Object.keys(hs).join(','));
+      var ok=ts.every(function(b){var i=b.querySelector('.tico'),l=b.querySelector('.tlbl');return i&&l&&i.getBoundingClientRect().bottom<=l.getBoundingClientRect().top+1});
+      if(!ok)throw new Error('the icon is not above the label in every tile');
       var t=document.getElementById('app').textContent||'';
-      ['أرباح','الخطوط','المصاريف'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('missing quick-access label: '+l)});
-      var qa=document.querySelector('#app [data-a=repall]');
-      if(!qa)throw new Error('إجراءات سريعة went missing');
-      var qr=qa.getBoundingClientRect(),cr=document.querySelector('#app [data-go=profit]').getBoundingClientRect();
-      if(cr.top<qr.bottom-2)throw new Error('the quick-access row is not under إجراءات سريعة');
+      ['العملاء','الخطوط','دفتر النقدية','الإعدادات'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('missing tile label: '+l)});
+      var last=ts[ts.length-1].getBoundingClientRect(),first=ts[0].getBoundingClientRect();
+      if(last.top<first.top)throw new Error('the tiles are not laid out top to bottom');
     });
     await step('home-quick-profit',async function(){
       document.querySelector('#app [data-go=profit]').click();
@@ -189,12 +200,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.querySelector('#app [data-go=exp]').click();
       if(tab!='exp')throw new Error('المصاريف did not open the expenses screen');
     });
-    await step('home-quick-rep',async function(){
-      // v99: التقارير بقت من الإجراءات السريعة بس
+    await step('home-tile-rep',async function(){
       tab='home';cur=0;render();
-      if(document.querySelector('#app [data-go=rep]'))throw new Error('the duplicate circle is back');
-      var q=document.querySelector('#app [data-a=repall]');
-      if(!q)throw new Error('تقرير is missing from إجراءات سريعة');
+      var q=document.querySelector('#app .tiles [data-go=rep]');
+      if(!q)throw new Error('تقرير tile is missing');
       q.click();
       if(tab!='rep')throw new Error('تقرير did not open the reports screen');
       tab='home';cur=0;render();
@@ -216,7 +225,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('home-nav-four',async function(){
       tab='home';cur=0;curE=0;menuOpen=false;render();
       var btns=[].map.call(document.querySelectorAll('#nav button'),function(b){return b.getAttribute('data-t')||(b.hasAttribute('data-mn2')?'more':null)});
-      if(btns.join(',')!=='home,cust,lines,day,more')throw new Error('nav order is wrong: '+btns.join(','));
+      if(btns.join(',')!=='home,cust,lines,ipa,day,more')throw new Error('nav order is wrong: '+btns.join(','));
       var t=document.getElementById('nav').textContent||'';
       ['الرئيسية','عملاء','الخطوط','يومي','المزيد'].forEach(function(l){if(t.indexOf(l)<0)throw new Error('nav label missing: '+l)});
       var h=document.querySelector('#nav [data-t=home]');
@@ -1641,7 +1650,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(document.querySelectorAll('#app .tag').length)throw new Error('مصروفات عامة still shows a band tag on a row');
       tab='cust';cur='P';view='arch';pSub='';pStat=null;render();
       var segs=[].map.call(document.querySelectorAll('[data-a=pv]'),function(b){return b.textContent});
-      if(segs.join(',')!=='الأرباح,الأرشيف,مصروفات')throw new Error('the profits segments are wrong: '+segs.join(','));
+      if(segs.join(',')!=='الأرباح,الأرشيف,مصروفات من الربح')throw new Error('the profits segments are wrong: '+segs.join(','));
       var b=document.querySelector("[data-a=pv][data-v=pexp]");
       if(!b)throw new Error('no مصروفات segment inside الأرباح');
       b.click();
@@ -1661,7 +1670,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     await step('band-persists-on-add',async function(){
       window.__expN1=S.exp.length;
-      tab='home';cur=0;render();
+      tab='exp';cur=0;render();
       document.querySelector('[data-a=exp]').click();
       var sel=document.querySelector('#sheet select[name=cat]');
       if(!sel)throw new Error('no band select on مصروف جديد');
@@ -1740,7 +1749,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var e=l.e.filter(function(x){return !x.arch&&x.k=='took'})[0];
       cur='L'+l.id;curE=e.id;tab='lines';render();
       click('[data-a=txedit]');
-      var dm=new Date();dm.setMonth(dm.getMonth()-1);
+      var dm=new Date();dm.setDate(1);dm.setMonth(dm.getMonth()-1);
       var p2m=function(x){return (x<10?'0':'')+x};
       var w1=document.querySelector('#sheet [name=w]');w1.value=dm.getFullYear()+'-'+p2m(dm.getMonth()+1)+'-'+p2m(dm.getDate());w1.dispatchEvent(new Event('input',{bubbles:true}));
       document.querySelector('#sheet form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await P();
@@ -1783,15 +1792,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       // 2) كارت «ربح اليوم» في الأرباح — سلوك قائم، لازم يفضل سطور اليوم
       pStat=null;pStatFrom='';pSub='';view='act';tab='profit';render();
       if((document.getElementById('app').textContent||'').indexOf(pNum(daySum(k)))<0)throw new Error('the ربح اليوم card no longer shows the day lines total');
-      // 3) شاشة الشهور لنفس الشهر — الشهر لحد النهاردة لازم يطابقها
+      // 3) v179: «الشهر لحد النهاردة» اتشال من كارت يومي نهائيًا — مش مخفي، مش موجود
       pSub='';cur=0;tab='day';render();
-      var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
-      var mVal=digits(txt('dayMonth'));
-      pSub='months';tab='profit';view='act';cur='P';render();
-      var mo=document.getElementById('app').textContent||'';
-      if(!mVal)throw new Error('الشهر لحد النهاردة is empty');
-      if(digits(mo).indexOf(mVal)<0)throw new Error('the months screen disagrees on الشهر لحد النهاردة: يومي says '+mVal);
-      pSub='';cur=0;tab='day';render();
+      var dtxt=document.getElementById('app').textContent||'';
+      if(dtxt.indexOf('الشهر لحد النهاردة')>=0)throw new Error('الشهر لحد النهاردة is still on the daily card');
+      if(document.getElementById('dayMonth'))throw new Error('the dayMonth element is still there');
       // 4) السطور والبنود
       var L=txt('dayList');
       ['ابراهيم','اسماعيل','حنفي','باقة محمد عرفه'].forEach(function(n){if(L.indexOf(n)<0)throw new Error('a row is missing from يومي: '+n)});
@@ -1881,7 +1886,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       S.pShape=1;render();
       var old=document.getElementById('app').textContent||'';
       if(document.getElementById('pdayNet'))throw new Error('the new card still renders in the old shape');
-      if(old.indexOf('إجمالي الأرباح')<0)throw new Error('the old shape is not showing its إجمالي الأرباح card');
+      if(old.indexOf('صافي الربح')<0)throw new Error('the old shape is not showing its صافي الربح card');
       if(old.indexOf('الأرشيف')<0)throw new Error('the old shape lost its archive segment');
       if(digits(old).indexOf('2640')>=0)throw new Error('the old shape brought back the wrong 2,640');
       if(!document.getElementById('pshapeBtn'))throw new Error('the shape selector is missing in the old shape');
@@ -1913,19 +1918,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(arch)S.profit.e.push({id:3,k:'took',a:80,d:'باقة محمد عرفه',cat:'شحن باقات',t:at(3,22),arch:true});
       };
       var read=function(){
-        S.pShape=1;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
-        var old=digits(app()),oldArch=document.getElementById('pmArch')?digits(document.getElementById('pmArch').textContent):'';
+        /* v173: كارت الشهر وكارت صافي الربح مخفيين من الأول — بنكشفهم قبل ما نقارن الأرقام */
+        S.pVisMonth=true;S.pVisNet=true;S.pShape=1;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
+        var old=digits(app()),oldArch=document.getElementById('pmArch')?digits(document.getElementById('pmArch').textContent):'',oldArchTxt=document.getElementById('pmArch')?document.getElementById('pmArch').textContent:'';
         S.pShape=2;render();
         var nw=digits(app()),nwArch=document.getElementById('pdayArch')?digits(document.getElementById('pdayArch').textContent):'';
         pSub='months';render();var months=digits(app());
         pSub='totals';render();var totals=digits(app());
-        pSub='';return {old:old,oldArch:oldArch,nw:nw,nwArch:nwArch,months:months,totals:totals};
+        pSub='';return {old:old,oldArch:oldArch,oldArchTxt:oldArchTxt,nw:nw,nwArch:nwArch,months:months,totals:totals};
       };
       // (أ) فيه مؤرشف: الشهر 2,620 وخصم 280 في كل شكل
       put(true);var A=read();
       if(A.old.indexOf('2620')<0)throw new Error('the old shape month net is not 2,620');
       if(A.old.indexOf('585')>=0)throw new Error('the old shape still shows the old 505/3,095 family numbers');
-      if(A.oldArch!=='80')throw new Error('the old shape month strip does not state the archived 80: '+A.oldArch);
+      /* v173: سطر الأرشيف بقى بيقول الكمية كمان (1 من 4) — المهم إنه لسه بيعلن الـ80 */
+      if(A.oldArchTxt.indexOf('من الخصم 80')<0||A.oldArchTxt.indexOf('1 من 4')<0)throw new Error('the old shape month strip does not state the archived 80: '+A.oldArchTxt);
       if(A.months.indexOf('2620')<0)throw new Error('شاشة الشهور does not say 2,620');
       if(A.totals.indexOf('2620')<0)throw new Error('الإجماليات does not say 2,620');
       if(A.nwArch!=='80')throw new Error('the new shape day card does not state the archived 80');
@@ -1937,7 +1944,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(B.totals.indexOf('2700')<0)throw new Error('الإجماليات disagrees without archived rows');
       if(B.nwArch!=='')throw new Error('the new shape shows «منه مؤرشف» with nothing archived');
       }finally{
-        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pShape=saved.pShape||2;
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pShape=saved.pShape||2;delete S.pVisMonth;delete S.pVisNet;
         pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
       }
     });
@@ -1980,6 +1987,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(digits(app()).indexOf('500')<0)throw new Error('today total changed after restoring');
       // أرشفة بالجملة ثم استرجاع الكل
       document.querySelector("[data-a='esels']").click();
+      document.querySelector("[data-a='etog']").click();
       document.querySelector("[data-a='eselall']").click();
       document.querySelector("[data-a='earchsel']").click();
       if(S.exp.filter(function(e){return !e.arch}).length!==0)throw new Error('«أرشفة المحدد» did not archive every live row');
@@ -2123,7 +2131,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       sheet('اختبار المودال','<div class="sub">محتوى</div>',function(){return ''});
       if(!sEl.children.length)throw new Error('the sheet did not open');
       if(!document.body.classList.contains('modal-open'))throw new Error('the background is not locked while the sheet is open');
-      if(!document.body.style.top)throw new Error('the background is not held in place');
+      /* v165: القفل بالـoverflow مش بـposition:fixed — عشان مفيش إزاحة للخلفية */
+      if(document.body.style.top)throw new Error('the background is still held with position:fixed');
+      if((document.body.style.overflow||'')!=='hidden')throw new Error('the background is not locked with overflow:hidden');
       var fire=function(el,type){el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:'touch'}))};
       // لمسة جوه الشيت: مايتقفلش
       var form=sEl.querySelector('form');
@@ -2327,7 +2337,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       S.days[today]={items:[{id:4,n:'سامي',a:10,t:dayStamp(today)}]};
       S.profit.e=[{id:9101,k:'gave',a:100,d:'ربح يوم '+dayLabel(past),cat:'ربح اليوم',t:dayStamp(past),day:past},
                   {id:9102,k:'took',a:25,d:'شيبسي',cat:'مصاريف شيبسي',t:dayStamp(past)},
-                  {id:9103,k:'gave',a:90,d:'ربح يوم '+dayLabel(past2),cat:'ربح اليوم',t:dayStamp(past2),day:past2}];
+                  {id:9103,k:'gave',a:90,d:'ربح يوم '+dayLabel(past2),cat:'ربح اليوم',t:dayStamp(past2),day:past2},
+                  {id:9104,k:'gave',a:10,d:'ربح يوم '+dayLabel(today),cat:'ربح اليوم',t:dayStamp(today),day:today}];
       // (1) مدخل الأرباح بيفتح الشاشة
       pStat=null;pStatFrom='';tab='cust';cur='P';view='act';pSub='more';pDay=null;pQ='';render();
       click('[data-a=prep]');
@@ -2360,7 +2371,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if(!box.innerHTML||box.innerHTML.length<200)throw new Error('the PDF source is empty');
       var bt=box.textContent||'';
       var allSum=daySum(past)+daySum(past2)+daySum(today);
-      if(bt.indexOf(String(Number(allSum).toLocaleString('en-US')))<0||bt.indexOf('الصافي')<0)throw new Error('the PDF source does not carry the numbers');
+      if(bt.indexOf(String(Number(allSum).toLocaleString('en-US')))<0||bt.indexOf('صافي الربح')<0)throw new Error('the PDF source does not carry the numbers');
       if(document.querySelector('[data-a=repshare]')==null)throw new Error('the PDF button is missing at the top of the report');
       rp.t='all';rp.pp='day';rp.pd=dkey(Date.now());
       var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;save();flushSave();render();
@@ -2629,7 +2640,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       // والنقل بين الشهور بنفس القاعدة: تعديل التاريخ لوحده مش بيسمح بمبلغ أكبر من الرصيد
       cur='L'+l.id;curE=eid;tab='lines';view='act';render();
       click('[data-a=txedit]');
-      var dm=new Date();dm.setMonth(dm.getMonth()-1);
+      var dm=new Date();dm.setDate(1);dm.setMonth(dm.getMonth()-1);
       var p2=function(x){return (x<10?'0':'')+x};
       var w1=document.querySelector('#sheet [name=w]');
       w1.value=dm.getFullYear()+'-'+p2(dm.getMonth()+1)+'-'+p2(dm.getDate());
@@ -2921,7 +2932,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await step('exp-add-with-date',async function(){
       window.__cap0=S.capital;
       S.capital=S.capital+200000;
-      tab='home';cur=0;render();
+      tab='exp';cur=0;render();
       var before=S.exp.length,beforeCash=cashNow();
       click('[data-a=exp]');
       var d=new Date();d.setDate(d.getDate()-10);
@@ -3063,7 +3074,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       target.click();
       var b=document.querySelector('[data-a=xarchsel]');
       if(!b)throw new Error('no archive-selected button');
-      if(b.textContent.indexOf('أرشفة المحدد')<0)throw new Error('archive button label: '+b.textContent);
+      if(b.textContent.indexOf('أرشف المحدد')<0)throw new Error('archive button label: '+b.textContent);
       b.click();
     });
     await step('exp-archive-check',async function(){
@@ -3207,7 +3218,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       window.__cap=S.capital;
       S.capital=0;
       if(!(cashNow()<0))throw new Error('cash is not negative for this test');
-      tab='home';cur=0;render();
+      tab='exp';cur=0;render();
       window.__expBefore=S.exp.length;
       click('[data-a=exp]');
       document.querySelector('#sheet input[name=n]').value='عشاء';
@@ -3229,7 +3240,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       var X=S.capital-cashNow();
       S.capital=X+30;
       if(Math.abs(cashNow()-30)>0.001)throw new Error('could not put cash at 30, got '+cashNow());
-      tab='home';cur=0;render();
+      tab='exp';cur=0;render();
       var before=S.exp.length;
       click('[data-a=exp]');
       document.querySelector('#sheet input[name=n]').value='اختبار';
@@ -3773,10 +3784,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         var txt=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
         if(txt.indexOf('تم استخدامها (2)')<0)throw new Error('عدد خطوط قسم «تم استخدامها» مش 2: '+txt.slice(0,120));
         if(txt.indexOf('عدم الاستخدام (1)')<0)throw new Error('عدد خطوط قسم «عدم الاستخدام» مش 1');
-        if(txt.indexOf('المستخدم 80,000')<0)throw new Error('إجمالي المستخدم للقسم مش 80,000');
-        if(txt.indexOf('الباقي 170,000')<0)throw new Error('إجمالي الباقي للقسم مش 170,000');
-        if(txt.indexOf('الباقي 200,000')<0)throw new Error('باقي قسم عدم الاستخدام مش 200,000 (حد الخط 200,000 ومستخدمه صفر)');
-        if(txt.indexOf('المستخدم 0')<0)throw new Error('مستخدم قسم عدم الاستخدام مش 0');
+        if(txt.indexOf('المستخدم (القسم) 80,000')<0)throw new Error('إجمالي المستخدم للقسم مش 80,000');
+        if(txt.indexOf('الباقي (القسم) 170,000')<0)throw new Error('إجمالي الباقي للقسم مش 170,000');
+        if(txt.indexOf('الباقي (القسم) 200,000')<0)throw new Error('باقي قسم عدم الاستخدام مش 200,000 (حد الخط 200,000 ومستخدمه صفر)');
+        if(txt.indexOf('المستخدم (القسم) 0')<0)throw new Error('مستخدم قسم عدم الاستخدام مش 0');
       } finally { S.lines=snap;lineArch=false;tab='lines';cur=0;save();render(); }
     });
     await step('v135-arc-no-zero-months',async function(){
@@ -3801,10 +3812,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         // الكارت الكبير: الرقم = مجموع أرصدة الخطوط وقت الأرشفة + الوصف
         tab='lines';cur=0;lineArch=true;lineArcUsedOpen=true;lineArcUnusedOpen=true;render();
         var txt=(document.getElementById('app').textContent||'').replace(/\s+/g,' ');
-        if(txt.indexOf('رصيد الأرشيف')<0)throw new Error('مفيش عنوان رصيد الأرشيف');
-        if(txt.indexOf('مجموع أرصدة')<0)throw new Error('مفيش وصف «مجموع أرصدة … وقت الأرشفة»');
-        if(txt.indexOf('الخطوط المستخدمة')<0)throw new Error('مفيش عدد الخطوط المستخدمة جانب الإجمالي');
+        /* v178 (بقرار محمد 6:18am): «رصيد الأرشيف» اتشال خلاص — البوابة بتتأكد إنه مش راجع */
+        if(txt.indexOf('رصيد الأرشيف')>=0)throw new Error('«رصيد الأرشيف» رجع للكارت');
+        if(txt.indexOf('مجموع أرصدة')>=0)throw new Error('وصف «مجموع أرصدة … وقت الأرشفة» لسه موجود');
+        if(txt.indexOf('خطوط مؤرشفة مستخدمة')<0)throw new Error('مفيش عدّاد «خطوط مؤرشفة مستخدمة»');
+        if(txt.indexOf('إجمالي خطوط عليها حركة الشهر ده')<0)throw new Error('مفيش عدّاد إجمالي خطوط الشهر');
         if(txt.indexOf('المستخدم')<0||txt.indexOf('الباقي')<0)throw new Error('مفيش سطري المستخدم/الباقي في الكارت الكبير');
+        if(txt.indexOf('المستخدم + الباقي = مجموع الحدود')<0)throw new Error('مفيش سطر تطابق المستخدم + الباقي = الحدود');
       } finally { S.lineMonths=snapM;S.lines=snapL;lmOpen=false;lmKey='';lineArch=false;tab='lines';save();render(); }
     });
     await step('v137-report-includes-archived',async function(){
@@ -4058,7 +4072,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           var got=((counts[label]||{}).seen)||[];
           need.forEach(function(a){ if(got.indexOf(a)<0) throw new Error('قسم '+label+': زرار '+a+' مش موجود — اللي اتشاف: '+got.slice(0,25).join(',')) });
         }
-        lmOpen=false;tab='home';cur=0;view='act';pSub='';pStat=null;dayInline=false;render();hasActs('الرئيسية',['op','exp','topup']);
+        lmOpen=false;tab='home';cur=0;view='act';pSub='';pStat=null;dayInline=false;render();
+        var _tl=[].map.call(document.querySelectorAll('#app .tiles .tile2'),function(b){return b.getAttribute('data-go')||b.getAttribute('data-a')});
+        ['cust','lines','ops','exp','profit','rep','ipa','book','gs','log','set'].forEach(function(a){if(_tl.indexOf(a)<0)throw new Error('الرئيسية: بلاطة '+a+' مش موجودة')});
         tab='lines';cur=0;lineArch=false;render();hasActs('الخطوط',['linesmenu','lineflt','lineshare','lineedit','linedel']);
         click('[data-a=linesmenu]');
         var _gear=[].slice.call(document.querySelectorAll('#sheet [data-a]')).map(function(b){return b.dataset.a});

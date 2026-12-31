@@ -231,8 +231,12 @@ class DriveOAuth(private val act: Activity) {
         }
         return try {
             val id = JSONObject(text).optString("id")
-            prefs.edit().putString("state", "done").putString("err", "").putString("last", name)
-                .putLong("last_at", System.currentTimeMillis()).putString("last_id", id).apply()
+            val nowMs = System.currentTimeMillis()
+            val e = prefs.edit().putString("state", "done").putString("err", "").putString("last", name)
+                .putLong("last_at", nowMs).putString("last_id", id)
+            if (name.startsWith("citycash12-")) e.putString("last12", name).putLong("last12_at", nowMs)
+            else e.putString("last15", name).putLong("last15_at", nowMs)
+            e.apply()
             "ok"
         } catch (e: Exception) { setState("error", "رد الرفع مش مقروء"); "err" }
     }
@@ -240,7 +244,7 @@ class DriveOAuth(private val act: Activity) {
     fun isConnected(): Boolean = prefs.getString("access", null) != null
 
     /** رفع تلقائي بعد النسخة المحلية: محاولة واحدة بس، مفيش إعادة محاولة، وبيحتفظ بآخر KEEP. */
-    fun uploadAuto(name: String, bytes: ByteArray) {
+    fun uploadAuto(name: String, bytes: ByteArray, keep: Int = KEEP) {
         // v138: القرار كله من DrivePolicy (مختبر في بوابة النسخ)
         val tk = if (isConnected()) token() else null
         val existing = try {
@@ -263,18 +267,19 @@ class DriveOAuth(private val act: Activity) {
         }
         val fid = tk?.let { folderId(it) } ?: return
         val res = upload(name, bytes)
-        if (res == "ok") prune(tk, fid)
+        if (res == "ok") prune(tk, fid, keep, if (name.startsWith("citycash12-")) "citycash12-" else "citycash-")
     }
 
     /** بيمسح الأقدم على الدرايف لحد ما يفضل KEEP. */
-    private fun prune(tk: String, fid: String) {
+    private fun prune(tk: String, fid: String, keep: Int = KEEP, prefix: String? = null) {
         try {
             val q = URLEncoder.encode("'$fid' in parents and trashed=false", "UTF-8")
             val (s, body) = http("$DRIVE?q=$q&orderBy=createdTime desc&fields=files(id,name,createdTime)&pageSize=100", "GET", null, null, tk)
             if (s !in 200..299) return
             val files = JSONObject(body).optJSONArray("files") ?: return
-            val ids = (0 until files.length()).map { files.getJSONObject(it).optString("id") }
-            for (id in DrivePolicy.idsToPrune(ids, KEEP)) {
+            val pairs = (0 until files.length()).map { files.getJSONObject(it).optString("id") to files.getJSONObject(it).optString("name") }
+            val mine = if (prefix == null) pairs else pairs.filter { it.second.startsWith(prefix) }
+            for (id in DrivePolicy.idsToPrune(mine.map { it.first }, keep)) {
                 if (id.isNotEmpty()) http("$DRIVE/$id", "DELETE", null, null, tk)
             }
         } catch (e: Exception) { }
@@ -287,6 +292,10 @@ class DriveOAuth(private val act: Activity) {
         o.put("connected", prefs.getString("access", null) != null)
         o.put("last", prefs.getString("last", ""))
         o.put("last_at", prefs.getLong("last_at", 0))
+        o.put("last15", prefs.getString("last15", ""))
+        o.put("last15_at", prefs.getLong("last15_at", 0))
+        o.put("last12", prefs.getString("last12", ""))
+        o.put("last12_at", prefs.getLong("last12_at", 0))
         o.put("client_id", CLIENT_ID)
         o.put("redirect", REDIRECT)
         o.put("detail", prefs.getString("detail", ""))

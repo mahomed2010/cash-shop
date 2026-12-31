@@ -244,10 +244,14 @@ class MainActivity : Activity() {
 
     /* ===== v111: النسخ الاحتياطي المحلي التلقائي ===== */
     private val BK_KEEP = 20
+    /* v179: مجموعة تانية كل 12 ساعة على عجلة لوحدها — 20 × 12 ساعة = 10 أيام تاريخ */
+    private val BK12_KEEP = 20
+    private val BK12_EVERY_MS = 12L * 60L * 60L * 1000L
     private val BK_EVERY_MS = 15L * 60L * 1000L
     private var bkLastTry = 0L
     private fun bkPrefs() = getSharedPreferences("cashshop", MODE_PRIVATE)
     private fun bkDir(): File = File(filesDir, "backups").apply { if (!exists()) mkdirs() }
+    private fun bk12Dir(): File = File(filesDir, "backups12").apply { if (!exists()) mkdirs() }
     private fun sha256(b: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
@@ -283,10 +287,50 @@ class MainActivity : Activity() {
                     try { drive.uploadAuto(f.name, bytes) } catch (t: Throwable) { noteCrash("uploadAuto", t) }
                 }.start()
             } catch (t: Throwable) { noteCrash("uploadAutoStart", t) }
+            try { maybeWrite12h(json) } catch (t: Throwable) { noteCrash("bk12", t) }
             null
         } catch (e: Exception) {
             p.edit().putLong("bk_last_fail", System.currentTimeMillis())
                 .putString("bk_last_err", e.message ?: "خطأ غير معروف").apply()
+            "err"
+        }
+    }
+
+    /** v179: نسخة كل 12 ساعة — نفس فحص السلامة، بس في مسار وعجلة واسم مختلفين. */
+    private fun maybeWrite12h(json: String): String? {
+        val p = bkPrefs()
+        val now = System.currentTimeMillis()
+        val last = p.getLong("bk12_last_ok", 0L)
+        if (last > 0L && now - last < BK12_EVERY_MS) return null
+        return try {
+            val dir = bk12Dir()
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date(now))
+            val f = File(dir, "citycash12-$stamp.json")
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            val tmp = File(dir, f.name + ".tmp")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(f)) { f.writeBytes(bytes); tmp.delete() }
+            val back = f.readBytes()
+            if (!back.contentEquals(bytes) || sha256(back) != sha256(bytes)) {
+                f.delete()
+                p.edit().putString("bk12_last_err", "مراجعة السلامة فشلت").apply()
+                return "verify"
+            }
+            val all = dir.listFiles { fl -> fl.name.startsWith("citycash12-") && fl.name.endsWith(".json") }
+                ?.sortedBy { it.name } ?: emptyList()
+            DrivePolicy.namesToDelete(all.map { it.name }, BK12_KEEP).forEach { n ->
+                all.firstOrNull { it.name == n }?.delete()
+            }
+            p.edit().putLong("bk12_last_ok", now).putString("bk12_last_file", f.name)
+                .putLong("bk12_last_size", f.length()).remove("bk12_last_err").apply()
+            try {
+                if (drive.isConnected()) Thread {
+                    try { drive.uploadAuto(f.name, bytes, BK12_KEEP) } catch (t: Throwable) { noteCrash("upload12", t) }
+                }.start()
+            } catch (t: Throwable) { noteCrash("upload12Start", t) }
+            null
+        } catch (e: Exception) {
+            p.edit().putString("bk12_last_err", e.message ?: "خطأ غير معروف").apply()
             "err"
         }
     }
@@ -307,6 +351,13 @@ class MainActivity : Activity() {
                 .put("count", files.size)
                 .put("keep", BK_KEEP)
                 .put("dir", "files/backups")
+                .put("count12", (bk12Dir().listFiles { fl -> fl.name.startsWith("citycash12-") && fl.name.endsWith(".json") } ?: emptyArray()).size)
+                .put("keep12", BK12_KEEP)
+                .put("last12Ok", p.getLong("bk12_last_ok", 0L))
+                .put("last12File", p.getString("bk12_last_file", "") ?: "")
+                .put("last12Size", p.getLong("bk12_last_size", 0L))
+                .put("last12Err", p.getString("bk12_last_err", "") ?: "")
+                .put("dir12", "files/backups12")
                 .put("drive", "not_configured")
                 .toString()
         } catch (e: Exception) { "{\"ok\":false}" }
@@ -343,6 +394,36 @@ class MainActivity : Activity() {
          * v141: صورة الخط + النص المرفق في شير واحد (صورة وكاتشن).
          * بيرجع "ok" أو "err:..." عشان الواجهة تعرف تعرض السبب بدل ما تسكت.
          */
+        /**
+         * v162: تصوير جزء من الشاشة (كارت الإيصال) كصورة وبعته في شير واحد مع الكابشن.
+         * بياخد مستطيل الكارت بالـCSS px، ويرسم الـWebView في bitmap بنفس المقاس.
+         */
+        @JavascriptInterface
+        fun shareViewImage(left: Float, top: Float, width: Float, height: Float, text: String?, fileName: String?): String {
+            val d = resources.displayMetrics.density
+            val w = (width * d).toInt()
+            val h = (height * d).toInt()
+            if (w <= 0 || h <= 0) return "err:size"
+            runOnUiThread {
+                try {
+                    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                    val cv = android.graphics.Canvas(bmp)
+                    cv.drawColor(android.graphics.Color.WHITE)
+                    cv.translate(-left * d, -top * d)
+                    webView.draw(cv)
+                    val out = java.io.ByteArrayOutputStream()
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                    bmp.recycle()
+                    val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    shareLineImage(b64, text, fileName)
+                } catch (t: Throwable) {
+                    noteCrash("shareViewImage", t)
+                    Toast.makeText(this@MainActivity, "مش قادرين نجهّز الصورة", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return "ok"
+        }
+
         @JavascriptInterface
         fun shareLineImage(base64: String?, text: String?, fileName: String?): String {
             val payload = ShareImage.payload(base64) ?: return "err:empty"
