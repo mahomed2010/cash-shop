@@ -386,39 +386,22 @@ function ipaMark(sz){
   sz=sz||34;
   return '<img src="'+IPA_LOGO+'" alt="إنستا باي" style="height:'+sz+'px;width:auto;max-width:100%;display:block;flex:none">';
 }
+/* v194: كارت إنستا باي بقى نسخة هيكلية من كارت الخط بالحرف — نفس الترتيب واللافتات والعين والأزرار */
+function ipaLastTs(x){var t=0;(x.e||[]).forEach(function(m){if((+m.t||0)>t)t=+m.t});return t}
+function ipaCardHtml(x){
+ var L=(+x.lim>0?+x.lim:LIM), mi=ipaUsed(x), p=L>0?Math.min(100,Math.round(mi/L*100)):0,
+     rr=Math.max(0,L-mi), remRaw=r2(L-mi), col=p>=100?'var(--bad)':p>=80?'#e8a317':'var(--ok)',
+     bal=(+x.b||0), lt=ipaLastTs(x);
+ var chip="<span class='sub' style='color:"+(lt?'var(--mute)':'var(--bad)')+"'>"+esc(lt?relAgo(lt):'مفيش حركة')+"</span>";
+ return `<div class='card' data-ipa='${x.id}' style='padding:16px'><div class='row' style='align-items:flex-start'><div><b style='font-size:20px'>${esc(x.nm||x.n)}</b><div class='sub' style='direction:ltr;text-align:right'>إنستا باي · ${ltr(x.n)}</div><div style='margin-top:2px;display:flex;align-items:center;gap:8px'>${chip}<button type='button' data-a='ipashare' data-id='${x.id}' aria-label='مشاركة الرقم' style='border:1px solid var(--line);background:var(--card);color:var(--sky);border-radius:10px;padding:4px 8px;font:inherit;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px'>${IC.shr}<span>مشاركة</span></button></div></div><div style='font-size:34px;font-weight:800;line-height:1.15;color:var(--ok);letter-spacing:-.5px'>${nf(bal)}</div></div><div class='row' style='margin-top:10px'><span>المستخدم</span><b style='font-size:16px'>${nf(mi)} من ${nf(L)}</b></div><div class='row' style='margin-top:2px'><span>الباقي</span><b style='font-size:16px;color:${remRaw<=0?'var(--bad)':'var(--ok)'}'>${nf(remRaw)}</b></div><div style='height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex;margin:6px 0'><i style='display:block;height:100%;width:${p}%;background:${col}'></i></div>${p>=80?`<div class='warn' style='padding:12px;border-radius:12px;margin-top:10px;font-weight:600'>${p>=100?'الرقم وصل للحد الشهري':'التحويل الشهر ده قرّب من الحد: باقي '+nf(rr)}</div>`:''}<div class='row' style='margin-top:12px;gap:8px'><button data-a='ipamove' data-id='${x.id}' data-k='in' style='flex:1;padding:14px;border-radius:14px;border:0;background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok);font-weight:800;font-size:16px'>استلام</button><button data-a='ipamove' data-id='${x.id}' data-k='out' style='flex:1;padding:14px;border-radius:14px;border:0;background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad);font-weight:800;font-size:16px'>تحويل</button><button data-a='ipamenu' data-id='${x.id}' aria-label='خيارات الرقم' style='flex:none;padding:14px 15px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--sky);display:flex;align-items:center'><span style='pointer-events:none;display:flex'>${IC.gear}</span></button></div><div class='row' style='margin-top:8px;gap:8px'><button data-a='ipaedit' data-id='${x.id}' style='flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sky);font:inherit;font-size:13px;font-weight:800'>تعديل الرقم</button><button data-a='ipadel' data-id='${x.id}' style='flex:1;padding:11px;border-radius:12px;border:1px solid var(--bad);background:transparent;color:var(--bad);font:inherit;font-size:13px;font-weight:800'>حذف الرقم</button></div></div>`}
+function ipaMenu(id){var x=ipaFind(id);if(!x)return;var nm=esc(x.nm||x.n),num=ltr(x.n);
+var btn=function(a,txt,col){return "<button type='button' data-a='"+a+"' data-id='"+x.id+"' style='width:100%;padding:15px;font-weight:800;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:"+col+";text-align:right;display:flex;align-items:center;gap:10px'>"+txt+"</button>"};
+$('#sheet').innerHTML="<div class='sheet'><div class='card' style='width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))'><div class='row' style='margin-bottom:12px'><b style='color:var(--sky);font-size:18px'>"+nm+"</b><span class='sub'>"+num+"</span></div><div style='display:flex;flex-direction:column;gap:8px'>"+btn('ipastmt','كشف الرقم','var(--sky)')+btn('ipafix','تصحيح الرصيد','var(--sky)')+btn('ipaedit','تعديل الرقم','var(--sky)')+btn('ipadel','حذف الرقم','var(--bad)')+"</div><button type='button' class='ghost' data-a='sheetclose' style='width:100%;margin-top:10px;padding:12px'>إلغاء</button></div></div>"}
 function ipaScreen(){
   var arr=ipaArr();
-  var head='<div class="card" style="padding:14px 16px;margin:2px 0 12px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:16px">'
-   +'<span style="flex:1;min-width:0;display:flex;align-items:center">'+ipaMark(56)+'</span>'
-   +'<button data-a="ipanew" style="border:0;background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;white-space:nowrap;flex:none">+ رقم</button></div>'
-   +'<div class="sub" style="margin:-4px 2px 10px">أرقام إنستا باي والحد الشهري</div>';
-  if(!arr.length) return head+'<div class="card"><div class="empty">مفيش أرقام إنستا باي لسه. اضغط «+ رقم».</div></div>';
-  var body=arr.map(function(x){
-    var L=(+x.lim>0?+x.lim:LIM), u=ipaUsed(x), rem=r2(L-u), p=L>0?Math.min(100,Math.round(u/L*100)):0;
-    var col=p>=100?'var(--bad)':p>=80?'#e8a317':'var(--ok)';
-    return '<div class="card" style="padding:16px">'
-     +'<div class="row" style="align-items:flex-start"><div style="min-width:0">'
-     +'<b style="font-size:20px">'+esc(x.nm||x.n)+'</b>'
-     +'<div class="sub" style="direction:ltr;text-align:right">'+ltr(x.n)+'</div>'
-     +'<div class="sub" style="font-weight:800;color:var(--sky)">إنستا باي</div></div>'
-     +'<button type="button" data-a="ipashare" data-id="'+x.id+'" style="border:1px solid var(--line);background:var(--card);color:var(--sky);border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:800">مشاركة</button></div>'
-     +'<div class="row" style="margin-top:10px"><span>رصيد الرقم</span><b style="font-size:17px">'+nf(+x.b||0)+'</b></div>'
-     +'<div class="row" style="margin-top:2px"><span>الحد الشهري</span><b style="font-size:16px">'+nf(L)+'</b></div>'
-+'<div class="row" style="margin-top:2px"><span>مستخدم الشهر ده</span><b style="font-size:16px">'+nf(u)+'</b></div>'
-     +'<div class="row" style="margin-top:2px"><span>باقي الشهر</span><b style="font-size:16px;color:'+(rem<=0?'var(--bad)':'var(--ok)')+'">'+nf(rem)+'</b></div>'
-     +'<div style="height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex;margin:6px 0"><i style="display:block;height:100%;width:'+p+'%;background:'+col+'"></i></div>'
-     +'<div class="row" style="margin-top:12px;gap:8px">'
-     +'<button data-a="ipastmt" data-id="'+x.id+'" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sky);font:inherit;font-size:13px;font-weight:800">كشف الرقم</button>'
-     +'<button data-a="ipamove" data-id="'+x.id+'" data-k="out" style="flex:1;padding:12px;border-radius:12px;border:0;background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok);font:inherit;font-size:13px;font-weight:800">تحويل</button>'
-     +'<button data-a="ipamove" data-id="'+x.id+'" data-k="in" style="flex:1;padding:12px;border-radius:12px;border:0;background:color-mix(in srgb,var(--sky) 14%,var(--card));color:var(--sky);font:inherit;font-size:13px;font-weight:800">استلام</button>'
-     +'</div>'
-     +'<div class="row" style="margin-top:8px;gap:8px">'
-     +'<button data-a="ipaedit" data-id="'+x.id+'" style="flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sky);font:inherit;font-size:13px;font-weight:800">تعديل</button>'
-     +'<button data-a="ipafix" data-id="'+x.id+'" style="flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800">تصحيح الرصيد</button>'
-     +'<button data-a="ipadel" data-id="'+x.id+'" style="flex:1;padding:11px;border-radius:12px;border:1px solid var(--bad);background:transparent;color:var(--bad);font:inherit;font-size:13px;font-weight:800">حذف</button>'
-     +'</div></div>';
-  }).join('');
-  return head+body+'<div style="height:20px"></div>';
+  var head="<div class='row' style='margin:6px 0 12px'><h1 style='font-size:24px;flex:1'>إنستا باي</h1><span style='display:flex;gap:10px;align-items:center'>"+eyeBtn()+"<button data-a='ipanew' style='border:1px solid var(--line);background:var(--card);color:var(--ok);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;white-space:nowrap'>+ رقم</button></span></div>";
+  if(!arr.length) return head+"<div class='card'><div class='empty'>مفيش أرقام إنستا باي لسه. اضغط «+ رقم».</div></div>";
+  return head+arr.map(ipaCardHtml).join('')+"<div style='height:20px'></div>";
 }
 function ipaStatement(id){
   var x=ipaFind(id); if(!x){ ipaCur=0; return ipaScreen(); }
@@ -1195,7 +1178,7 @@ if(a=='bookback'){cashArchOpen=false;render();return}
 if(a=='bookday'){cashDaySel=t.dataset.d||'';cashArchOpen=false;render();return}
 if(a=='bookprev'||a=='booknext'){var _bd=cashDaySel||dkey(Date.now());var _p=_bd.split('-');var _dt=new Date(+_p[0],+_p[1]-1,+_p[2]);_dt.setDate(_dt.getDate()+(a=='booknext'?1:-1));cashDaySel=dkey(_dt.getTime());render();return}
 if(a=='bookrow'){cashEntryMenu(+t.dataset.id);return}
-if(a=='ipanew'){ipaForm(0);return}if(a=='ipaedit'){ipaForm(+t.dataset.id);return}if(a=='ipafix'){ipaFix(+t.dataset.id);return}if(a=='ipamove'){ipaMoveSheet(+t.dataset.id,t.dataset.k=='in'?'in':'out');return}if(a=='ipashare'){ipaShare(+t.dataset.id);return}if(a=='ipaimgsend'){ipaShareSend();return}if(a=='ipatxtsend'){ipaShareSendText();return}if(a=='ipastmt'){ipaCur=+t.dataset.id;render();return}if(a=='ipaback'){ipaCur=0;render();return}if(a=='ipadel'){var _ix=ipaFind(+t.dataset.id);if(_ix)sheet('حذف رقم إنستا باي','<p>هيتحذف <b>'+esc(_ix.nm||_ix.n)+'</b> وكل حركاته. مفيش رجوع.</p>',function(){ipaDel(+t.dataset.id)})||0;return}if(a=='ipadelm'){ipaDelMove(+t.dataset.id,+t.dataset.mid);render();return}
+if(a=='ipanew'){ipaForm(0);return}if(a=='ipamenu'){ipaMenu(+t.dataset.id);return}if(a=='ipaedit'){ipaForm(+t.dataset.id);return}if(a=='ipafix'){ipaFix(+t.dataset.id);return}if(a=='ipamove'){ipaMoveSheet(+t.dataset.id,t.dataset.k=='in'?'in':'out');return}if(a=='ipashare'){ipaShare(+t.dataset.id);return}if(a=='ipaimgsend'){ipaShareSend();return}if(a=='ipatxtsend'){ipaShareSendText();return}if(a=='ipastmt'){ipaCur=+t.dataset.id;render();return}if(a=='ipaback'){ipaCur=0;render();return}if(a=='ipadel'){var _ix=ipaFind(+t.dataset.id);if(_ix)sheet('حذف رقم إنستا باي','<p>هيتحذف <b>'+esc(_ix.nm||_ix.n)+'</b> وكل حركاته. مفيش رجوع.</p>',function(){ipaDel(+t.dataset.id)})||0;return}if(a=='ipadelm'){ipaDelMove(+t.dataset.id,+t.dataset.mid);render();return}
 if(a=='lmsend'){lineShareSend();return}
 if(a=='lmsendtxt'){lineShareSendText();return}
 if(a=='lmsendnologo'){lineShareSendNoLogo();return}

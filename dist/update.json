@@ -1,8 +1,8 @@
 {
-  "versionCode": 193,
-  "versionName": "193",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v193.apk",
-  "sha256": "8ce3347a236f6fa67546b0ae8efc78e96e7966760a7843f05ff8027169670919",
-  "size": 3037228,
-  "note": "v193: كل شهر مفتوح (حتى الفايت) عليه زرار إقفال في شاشة الأشهر، ومفيش شهر بيتكرر — الشهر المفتوح في الكارت فوق والباقي في القايمة. والعدّادات مابتتخفيش مع العين."
+  "versionCode": 194,
+  "versionName": "194",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v194.apk",
+  "sha256": "c892fd54f377a4a103083820381c2be045e4a4ee37574afa1306fe12a121229c",
+  "size": 3037962,
+  "note": "v194: كارت إنستا باي بقى نسخة هيكلية من كارت الخط — نفس الترتيب واللافتات والرصيد الكبير والعين والأزرار (استلام/تحويل/ترس، تعديل/حذف)، مع قائمة خيارات فيها كشف الرقم وتصحيح الرصيد."
 }
