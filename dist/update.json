@@ -1,8 +1,8 @@
 {
-  "versionCode": 195,
-  "versionName": "195",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v195.apk",
-  "sha256": "9bd6e40e4658efd5228208cb36325465062a07ccfccb5d130d2a80f5769c2a4a",
-  "size": 3038356,
-  "note": "v195: هيدر ملخص في شاشة إنستا باي زي هيدر الخطوط — عدد الأرقام، مستخدم الشهر، باقي الشهر، إجمالي الأرصدة، والأرقام المستخدمة، محسوبين على كل الأرقام."
+  "versionCode": 196,
+  "versionName": "196",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v196.apk",
+  "sha256": "f62f64ed4a384730bcf4d36fc8b0cbf2f4fb8dc86252a2406109a3d9b2ea3206",
+  "size": 3038414,
+  "note": "v196: أرقام الرئيسية الأربعة ولافتاتها بقت أكبر (22px / 16.5px) في سطرين — اللافتة والعين فوق والرقم تحتها — فمفيش قص ولا تصادم حتى 999,999 على عرض 360، والنقدية لسه أكبر رقم على الشاشة."
 }
