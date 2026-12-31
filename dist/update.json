@@ -1,8 +1,8 @@
 {
-  "versionCode": 183,
-  "versionName": "183",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v183.apk",
-  "sha256": "ba56f29a38ae7a8fbd881a0a0b57a4c906aa86bfaec08843f7d740f7dbd086c9",
-  "size": 3031668,
-  "note": "v183: إقفال الشهر (إضافة/تصحيح/مسح في الشهر المقفول بسجل) + كل رقم مخفي افتراضيًا بعين لوحده + نسخ احتياطي بمجموعتين (كل ربع ساعة وكل ١٢ ساعة)."
+  "versionCode": 184,
+  "versionName": "184",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v184.apk",
+  "sha256": "7a6b25f7d9d52e5c41029c5351b1f2bfc7c4818d3f96e384a37605998feb9c79",
+  "size": 3249924,
+  "note": "v184: كل رقم على الرئيسية بعينه (مخفي افتراضيًا وبيتحفظ)، أيقونة العين بتعرض الحالة، وإصلاح فرق 320 بين «النقدية» و«رأس المال بعد المصاريف» — الاتنين بقوا من نفس المصدر."
 }
