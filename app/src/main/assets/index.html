@@ -397,11 +397,19 @@ function ipaCardHtml(x){
 function ipaMenu(id){var x=ipaFind(id);if(!x)return;var nm=esc(x.nm||x.n),num=ltr(x.n);
 var btn=function(a,txt,col){return "<button type='button' data-a='"+a+"' data-id='"+x.id+"' style='width:100%;padding:15px;font-weight:800;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:"+col+";text-align:right;display:flex;align-items:center;gap:10px'>"+txt+"</button>"};
 $('#sheet').innerHTML="<div class='sheet'><div class='card' style='width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))'><div class='row' style='margin-bottom:12px'><b style='color:var(--sky);font-size:18px'>"+nm+"</b><span class='sub'>"+num+"</span></div><div style='display:flex;flex-direction:column;gap:8px'>"+btn('ipastmt','كشف الرقم','var(--sky)')+btn('ipafix','تصحيح الرصيد','var(--sky)')+btn('ipaedit','تعديل الرقم','var(--sky)')+btn('ipadel','حذف الرقم','var(--bad)')+"</div><button type='button' class='ghost' data-a='sheetclose' style='width:100%;margin-top:10px;padding:12px'>إلغاء</button></div></div>"}
+/* v195: هيدر ملخص إنستا باي — نفس هيدر شاشة الخطوط بالحرف، بس بيجمع أرقام إنستا باي */
+function ipaSumHeader(arr){
+ var used=r2(arr.reduce(function(a,x){return a+ipaUsed(x)},0)),
+     rem=r2(arr.reduce(function(a,x){return a+Math.max(0,(+x.lim>0?+x.lim:LIM)-ipaUsed(x))},0)),
+     bal=r2(arr.reduce(function(a,x){return a+(+x.b||0)},0)),
+     usedN=arr.filter(function(x){return ipaUsed(x)>0}).length;
+ return "<div class='card' style='padding:16px;margin-bottom:12px'><div class='grid3'><div><div class='k'>الأرقام</div><div class='v'>"+nf(arr.length)+"</div></div><div><div class='k'>مستخدم الشهر</div><div class='v'>"+nf(used)+"</div></div><div><div class='k'>باقي الشهر</div><div class='v pos'>"+nf(rem)+"</div></div></div><div class='sub' style='margin-top:12px;color:var(--ink)'>إجمالي أرصدة إنستا باي: <b>"+nf(bal)+"</b></div><div class='row' style='margin-top:6px'><span class='sub'>الأرقام المستخدمة</span><b style='font-size:15px'>"+usedN.toLocaleString('en-US')+"</b></div></div>";
+}
 function ipaScreen(){
   var arr=ipaArr();
   var head="<div class='row' style='margin:6px 0 12px'><h1 style='font-size:24px;flex:1'>إنستا باي</h1><span style='display:flex;gap:10px;align-items:center'>"+eyeBtn()+"<button data-a='ipanew' style='border:1px solid var(--line);background:var(--card);color:var(--ok);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;white-space:nowrap'>+ رقم</button></span></div>";
   if(!arr.length) return head+"<div class='card'><div class='empty'>مفيش أرقام إنستا باي لسه. اضغط «+ رقم».</div></div>";
-  return head+arr.map(ipaCardHtml).join('')+"<div style='height:20px'></div>";
+  return head+ipaSumHeader(arr)+arr.map(ipaCardHtml).join('')+"<div style='height:20px'></div>";
 }
 function ipaStatement(id){
   var x=ipaFind(id); if(!x){ ipaCur=0; return ipaScreen(); }
