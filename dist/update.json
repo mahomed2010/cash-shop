@@ -1,9 +1,9 @@
 {
-  "versionCode": 205,
-  "versionName": "205",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v205-2027-01-01-1925.apk",
-  "sha256": "85cc796886dda96e6640216480ae01513b2736ebec9bd56e31d04dd7584ea2ce",
-  "size": 3046432,
-  "note": "v205: شاشة الخطوط — هيدر مش مقصوص، زر الترس في الكارت بقى «إعدادات»، وكارت الملخص اتظبط زي إنستا باي (عدد الخطوط بشكل محايد، شيل «الخطوط المستخدمة»، والإجمالي صف عادي).",
-  "file": "citycash-v205-2027-01-01-1925.apk"
+  "versionCode": 206,
+  "versionName": "206",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v206-2027-01-01-1933.apk",
+  "sha256": "3e018831ea9a53d04f036ea39fee0d5780395e0ea4f2dd7982bad30138ee431f",
+  "size": 3278743,
+  "note": "v206: زر «+ خط» بقى بنفس شكل أزرار الهيدر، والرجوع بقى خطوة واحدة جوه عملاء (من تفاصيل العميل للقايمة، ومن الباد للشاشة) مش بيخرج من القسم.",
+  "file": "citycash-v206-2027-01-01-1933.apk"
 }
