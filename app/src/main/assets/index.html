@@ -429,14 +429,15 @@ function lnTxInline(l){
 }
 function ipaTxInline(x){
  var ms=(x.e||[]).slice().sort(function(a,b){return (+b.t||0)-(+a.t||0)});
- if(!ms.length)return "<div class='empty' style='padding:10px 2px'>مفيش حركات على الرقم ده.</div>";
+ var foot="<div class='row' style='margin-top:8px'><button data-a='ipafull' data-id='"+x.id+"' style='border:1px solid var(--line);background:var(--card);color:var(--sky);border-radius:10px;padding:8px 12px;font:inherit;font-size:12px;font-weight:800'>كشف المعاملات كامل</button></div>";
+ if(!ms.length)return "<div class='empty' style='padding:10px 2px'>مفيش حركات على الرقم ده.</div>"+foot;
  var shown=ms.slice(0,60);
  var out=shown.map(function(m){
   var isOut=(m.k==='out');
   return "<div class='item' style='padding:9px 2px'><div style='min-width:0'><b style='font-size:14px'>"+(m.fix?'تصحيح رصيد':(isOut?'تحويل':'استلام'))+"</b><div class='sub'>"+dtl(+m.t||0)+(m.d?' — '+esc(m.d):'')+"</div></div><b class='"+(isOut?'neg':'pos')+"' style='white-space:nowrap;font-size:15px'>"+nf(+m.a||0)+"</b></div>";
  }).join('');
- if(ms.length>shown.length)out+="<div class='sub' style='padding:6px 2px'>باقي "+(ms.length-shown.length)+" حركة — افتح «كشف الرقم» تشوفها كلها.</div>";
- return "<div style='margin-top:6px'>"+out+"</div>";
+ if(ms.length>shown.length)out+="<div class='sub' style='padding:6px 2px'>باقي "+(ms.length-shown.length)+" حركة — افتح «كشف المعاملات كامل».</div>";
+ return "<div style='margin-top:6px'>"+out+"</div>"+foot;
 }
 function ipaCardHtml(x){
  var L=(+x.lim>0?+x.lim:LIM), mi=ipaUsed(x), p=L>0?Math.min(100,Math.round(mi/L*100)):0,
@@ -1202,6 +1203,7 @@ if(a=='xper'){var _xp=t.dataset.v||'month';xPer=_xp;xPick='';XCM=null;if(_xp=='c
 if(a=='xp'){xpPer=t.dataset.v||'all';render();return}
 if(a=='lntog'){var _ltg=+t.dataset.id;S.ui=S.ui||{};S.ui.lnTog=S.ui.lnTog||{};if(S.ui.lnTog[_ltg])delete S.ui.lnTog[_ltg];else S.ui.lnTog[_ltg]=1;save();render();return}
 if(a=='lnfull'){cur='L'+(+t.dataset.id);view='act';sel={};render();return}
+if(a=='ipafull'){ipaCur=+t.dataset.id;render();return}
 if(a=='iptog'){var _it=+t.dataset.id;S.ui=S.ui||{};S.ui.ipTog=S.ui.ipTog||{};if(S.ui.ipTog[_it])delete S.ui.ipTog[_it];else S.ui.ipTog[_it]=1;save();render();return}
 if(a=='pfk'){pfK=t.dataset.v||'m1';if(pfK=='r'&&!pfFrom&&!pfTo){var _pdn=new Date();pfFrom=_pdn.getFullYear()+'-'+pad2(_pdn.getMonth()+1)+'-01';pfTo=dkey(Date.now())}xPick='';XCM=null;xFor='';render();return}
 if(a=='pfpick'){var _pfk=t.dataset.v||'from';xFor='pf';xPick=_pfk;var _pvv=(_pfk=='from'?pfFrom:pfTo),_pfq=String(_pvv||'').split('-'),_pfn=new Date();XCM={y:_pfq.length>2?+_pfq[0]:_pfn.getFullYear(),m:_pfq.length>2?(+_pfq[1]-1):_pfn.getMonth()};render();return}
