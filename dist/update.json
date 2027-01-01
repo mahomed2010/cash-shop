@@ -1,9 +1,9 @@
 {
-  "versionCode": 204,
-  "versionName": "204",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v204-2027-01-01-1919.apk",
-  "sha256": "041ce6c114b81cdff37bd7644a8894458b64a9533060b7ab9f5a51132f57bfbf",
-  "size": 3046350,
-  "note": "v204: كارت الخط بقى بيتفتح بالضغط ويوري حركات الخط جواه (شيفرون + عدد الحركات + ثبات لكل خط + «كشف الخط كامل»)، و«تعديل الرقم» بيفتح معبّى بالاسم والرقم.",
-  "file": "citycash-v204-2027-01-01-1919.apk"
+  "versionCode": 205,
+  "versionName": "205",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v205-2027-01-01-1925.apk",
+  "sha256": "85cc796886dda96e6640216480ae01513b2736ebec9bd56e31d04dd7584ea2ce",
+  "size": 3046432,
+  "note": "v205: شاشة الخطوط — هيدر مش مقصوص، زر الترس في الكارت بقى «إعدادات»، وكارت الملخص اتظبط زي إنستا باي (عدد الخطوط بشكل محايد، شيل «الخطوط المستخدمة»، والإجمالي صف عادي).",
+  "file": "citycash-v205-2027-01-01-1925.apk"
 }
