@@ -3997,7 +3997,7 @@ window.__androidBack=function(){try{
  return window.__back()?true:false}catch(e){return false}};
 (function(){
   document.addEventListener('click',function(e){
-    var t=e.target&&e.target.closest?e.target.closest('[data-a],[data-t],[data-go],[data-mn2],[data-tg],[data-e]'):null;
+    var t=e.target&&e.target.closest?e.target.closest('[data-a],[data-t],[data-go],[data-mn2],[data-tg],[data-e],[data-c]'):null;
     if(!t)return;
     var a=t.getAttribute('data-a')||'';
     if(/^(back|subback|earcback|linearchback|expmonback|dayback|daysback|casharchback|ipaback|pback|mocloseback|psubback)$/.test(a)){

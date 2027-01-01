@@ -1,9 +1,9 @@
 {
-  "versionCode": 207,
-  "versionName": "207",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v207-2027-01-01-2047.apk",
-  "sha256": "d5f03ef8e9d9cdf0dbb68167e173f8030dfdd467b0943820a7d8eda594c2e0b9",
-  "size": 3046630,
-  "note": "v207: كارت إنستا باي بقى زي كارت الخط — زرار «كشف المعاملات كامل» جوه القسم المفتوح يفتح كشف الرقم كامل.",
-  "file": "citycash-v207-2027-01-01-2047.apk"
+  "versionCode": 208,
+  "versionName": "208",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v208-2027-01-01-2128.apk",
+  "sha256": "bbff9c3ab664ca7392e45e841de78bfcabfc9e846e83b450476252733e8d7026",
+  "size": 3046642,
+  "note": "v208: الرجوع من تفاصيل العميل بيرجّع لقايمة العملاء جوه القسم (فتح العميل بقى بيتسجل خطوة في مسار الرجوع).",
+  "file": "citycash-v208-2027-01-01-2128.apk"
 }
