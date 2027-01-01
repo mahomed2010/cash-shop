@@ -380,8 +380,9 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var pr=daySum(k),ex=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k=='took'&&dkey(x.t)==k)ex+=x.a});
       if(t.indexOf(f(pr))<0)throw new Error('today profit missing: '+f(pr));
       if(t.indexOf(f(pr-ex))<0)throw new Error('today net missing: '+f(pr-ex));
-      if(document.querySelectorAll('[data-a=day]').length<1)throw new Error('no + ربح button');
-      if(document.querySelectorAll('[data-a=took]').length<1)throw new Error('no + مصروف button');
+      /* v198: المستخدم على الشكل 2 — زرار + ربح بيفتح كشف اليوم، و+ خصم بيفتح شيت الخصم */
+      if(document.querySelectorAll('[data-a=dayopen]').length<1)throw new Error('no + ربح button');
+      if(document.querySelectorAll('[data-a=took]').length<1)throw new Error('no + خصم button');
     });
     await step('profit-archive-open',async function(){
       var m=document.querySelector('[data-a=psub][data-v=more]');
@@ -395,10 +396,27 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
     });
     await step('profit-cal',async function(){click('[data-a=pcal]')});
     await step('profit-cal-close',async function(){click('[data-a=pcal]')});
-    await step('profit-home',async function(){click('[data-a=pback]');if(pSub)throw new Error('still in a sub screen');});
-    await step('day-open',async function(){click('[data-a=day]')});
-    await step('day-add1',async function(){document.getElementById('dname').value='ابراهيم';document.getElementById('damt').value='20';click('[data-a=dayadd]')});
-    await step('day-add2',async function(){document.getElementById('dname').value='مجدي';document.getElementById('damt').value='90';click('[data-a=dayadd]')});
+    await step('profit-home',async function(){
+      for(var i=0;i<4&&pSub;i++){click('[data-a=pback]');await P()}
+      if(pSub)throw new Error('still in a sub screen');
+    });
+    await step('day-open',async function(){
+      click('#prday');if(!pStat)throw new Error('the day door did not open the statement');
+      click('[data-a=statadd]');if(!document.querySelector('#sheet form'))throw new Error('+ إضافة سطر opened no sheet');
+    });
+    await step('day-add1',async function(){
+      var f=document.querySelector('#sheet form');if(!f)throw new Error('no add-line sheet');
+      f.querySelector('input[name=n]').value='ابراهيم';f.querySelector('input[name=a]').value='20';
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      if(document.querySelector('#sheet form'))throw new Error('the sheet stayed open after adding a line');
+    });
+    await step('day-add2',async function(){
+      click('[data-a=statadd]');
+      var f=document.querySelector('#sheet form');if(!f)throw new Error('no add-line sheet for the second line');
+      f.querySelector('input[name=n]').value='مجدي';f.querySelector('input[name=a]').value='90';
+      f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+      if(document.querySelector('#sheet form'))throw new Error('the sheet stayed open after the second line');
+    });
     await step('day-check',async function(){
       var k=dkey(Date.now());
       eq('day total',daySum(k),110);
@@ -407,10 +425,9 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       eq('day ledger amount',S.profit.e.filter(function(x){return x.day===k})[0].a,110);
     });
     await step('day-door-card',async function(){
-      click('[data-a=day]');
-      var oc=document.getElementById('okcard');
-      if(oc&&getComputedStyle(oc).display!='none')click('[data-a=okclose]');
-      if(dayInline)throw new Error('the day page did not close');
+      click('[data-a=statback]');
+      if(pStat)throw new Error('the statement did not close');
+      if(dayInline)throw new Error('dayInline is set on the shape-2 summary');
       var b=document.getElementById('prday');
       if(!b)throw new Error('the ربح اليوم figure on the summary is not a door');
       if(b.dataset.a!='dayopen')throw new Error('the figure does not carry the dayopen action');
@@ -462,10 +479,12 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       click('[data-a=statback]');
       if(pStat)throw new Error('back from the statement did not leave it');
       if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('back from the statement did not land on الأرباح');
-      click('[data-a=day]');
-      if(!dayInline)throw new Error('+ ربح did not open سطور اليوم for editing');
-      if(document.querySelector('[data-a=dayedit]')||document.querySelector('[data-a=daydel]'))throw new Error('سطور اليوم still has the old pen and × controls');
-      if(!document.querySelector('[data-a=dayrow]'))throw new Error('سطور اليوم has no tappable rows');
+      click('[data-a=dayopen]:not(#prday)');
+      if(!pStat)throw new Error('+ ربح did not open كشف اليوم');
+      if(document.querySelector('[data-a=dayedit]')||document.querySelector('[data-a=daydel]'))throw new Error('كشف اليوم still has the old pen and × controls');
+      if(!document.querySelector('[data-a=dayrow]'))throw new Error('كشف اليوم has no tappable rows');
+      click('[data-a=statback]');
+      if(pStat)throw new Error('the statement did not close at the end of the row check');
     });
     await step('months-drill',async function(){
       tab='cust';cur='P';pSub='months';view='act';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pRangeDay=null;render();
@@ -557,9 +576,10 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
     const home0=function(){tab='cust';cur='P';pSub='';view='act';pDay=null;pQ='';selMode=false;sel={};dayInline=false;pRangeDay=null;pFromDays=false;pStat=null;pStatFrom='';render()};
     await step('back-from-day',async function(){
       home0();var b=document.getElementById('prday');if(!b)throw new Error('no day door');
-      b.click();if(!pStat)throw new Error('the statement did not open');
+      b.click();if(!pStat)throw new Error('the statement did not open');await P();
       if(window.__androidBack()!==true)throw new Error('the phone back was not handled');
-      if(!atSummary())throw new Error('phone back from the statement did not land on الأرباح');
+      await P();
+      if(!atSummary())throw new Error('phone back from the statement did not land on الأرباح '+JSON.stringify({pSub:pSub,pStat:pStat,view:view,pDay:pDay,tab:tab,cur:cur,hasMore:!!document.querySelector('[data-a=psub][data-v=more]')}));
     });
     await step('share-buttons',async function(){
       home0();
@@ -652,11 +672,18 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(!el2||el2.textContent.trim()!==wf)throw new Error('custom period total: expected '+wf+' got '+(el2?el2.textContent.trim():'none'));
       click('[data-a=xback]');
       if(pSub!=='expcats')throw new Error('back from the category did not land on المصروفات');
-      pSub='expcat';xCat='حر';render();
-      window.__androidBack();
-      if(pSub!=='expcats')throw new Error('phone back from the category did not land on المصروفات');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from المصروفات did not land on الأرباح');
+      /* الرجوع: من المزيد › المصروفات (الشاشة اللي المستخدم بيوصلها فعلًا) — خطوة خطوة */
+      home0();click('[data-a=psub][data-v=more]');await P();
+      var _mr=document.querySelector('[data-a=psub][data-v=expcats]');
+      if(!_mr)throw new Error('no المصروفات row in the more screen');
+      _mr.click();await P();
+      if(view!=='pexp'||pSub!=='')throw new Error('المزيد › المصروفات did not open the expenses view');
+      if(window.__androidBack()!==true)throw new Error('phone back from المصروفات did nothing');
+      await P();
+      if(pSub!=='more')throw new Error('phone back from المصروفات did not land on المزيد');
+      if(window.__androidBack()!==true)throw new Error('phone back from المزيد did nothing');
+      await P();
+      if(!atSummary())throw new Error('phone back from المزيد did not land on الأرباح');
       pSub='';xPer='month';xPick='';XCM=null;render();
     });
     await step('list-pdfs',async function(){
@@ -955,92 +982,94 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
         pSub='';xPer='month';xPick='';XCM=null;rp.t='all';tab='cust';cur='P';view='act';render();
       }
     });
+    /* v198: ستاك تنقّل واحد — كل ضغطة رجوع بترجع خطوة واحدة للشاشة اللي فتحت الحالية.
+       الاختبار بيمشي بالضغط الحقيقي، لأن الستاك بيتسجل من الضغط بس (مش من render)،
+       وبيدّي فريم بعد كل ضغطة عشان التسجيل بيحصل بعد الحدث. */
+    const unwind=async function(label){
+      for(var i=0;i<8;i++){if(atSummary())return i;if(window.__androidBack()!==true)throw new Error(label+': the phone back stopped responding');await P()}
+      if(!atSummary())throw new Error(label+': phone back never reached الأرباح');
+      return 8;
+    };
+    const dbg=function(){return JSON.stringify({pSub:pSub,pStat:pStat,view:view,pRangeDay:pRangeDay,pDay:pDay,tab:tab,cur:cur,stack:__navStack.length})};
+    const backStep=async function(why){var r=window.__androidBack();await P();if(r!==true)throw new Error(why+': the phone back did nothing '+dbg())};
+    const openMore=async function(){home0();click('[data-a=psub][data-v=more]');if(pSub!='more')throw new Error('the more screen did not open');await P()};
     await step('back-from-archive',async function(){
-      home0();pSub='arch';view='arch';render();
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from الأرشيف did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=arch]');if(view!='arch')throw new Error('the archive did not open');await P();
+      if(await unwind('back-from-archive')<1)throw new Error('الأرشيف did not stack');
     });
     await step('back-from-months',async function(){
-      home0();pSub='months';render();
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from شهور did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=months]');if(pSub!='months')throw new Error('شهور did not open');await P();
+      if(await unwind('back-from-months')<1)throw new Error('شهور did not stack');
     });
     await step('back-from-weeks',async function(){
-      home0();pSub='weeks';render();
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from أسابيع did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=weeks]');if(pSub!='weeks')throw new Error('أسابيع did not open');await P();
+      if(await unwind('back-from-weeks')<1)throw new Error('أسابيع did not stack');
     });
     await step('back-from-days',async function(){
-      home0();pSub='days';render();
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from أيام did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=days]');if(pSub!='days')throw new Error('أيام did not open');await P();
+      if(await unwind('back-from-days')<1)throw new Error('أيام did not stack');
     });
     await step('back-from-totals',async function(){
-      home0();pSub='totals';render();
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from الإجماليات did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=totals]');if(pSub!='totals')throw new Error('الإجماليات did not open');await P();
+      if(await unwind('back-from-totals')<1)throw new Error('الإجماليات did not stack');
     });
     await step('back-from-more',async function(){
-      home0();pSub='more';render();
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from المزيد did not land on الأرباح');
+      await openMore();
+      if(await unwind('back-from-more')<1)throw new Error('المزيد did not stack');
     });
     await step('back-from-report',async function(){
-      home0();pSub='more';render();
+      await openMore();
       var r=document.querySelector('[data-a=prep]');if(!r)throw new Error('no report row');
-      r.click();
+      r.click();await P();
       if(tab!='rep')throw new Error('the report row did not open the reports screen');
-      window.__androidBack();
-      if(tab=='rep'){window.__androidBack()}
-      if(tab=='rep')throw new Error('phone back did not leave the reports screen');
+      if(await unwind('back-from-report')<1)throw new Error('التقارير did not stack');
       if(document.getElementById('sheet').innerHTML.trim())throw new Error('phone back left a sheet open');
     });
     await step('back-from-month-days',async function(){
-      home0();pSub='months';render();
-      var r=document.querySelector('[data-a=mopen]');if(!r)throw new Error('no month row');
-      r.click();if(pSub!='mview')throw new Error('the month did not open');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from a month did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=months]');if(pSub!='months')throw new Error('شهور did not open');
+      click('[data-a=mopen]');if(pSub!='mview')throw new Error('the month did not open');await P();
+      await backStep('back-from-month-days');
+      if(pSub!='months')throw new Error('phone back from a month did not land on شهور');
+      if(await unwind('back-from-month-days')<1)throw new Error('شهور did not stack above الأرباح');
     });
     await step('back-from-month-ops',async function(){
-      home0();pSub='months';render();
-      document.querySelector('[data-a=mopen]').click();
+      await openMore();click('[data-a=psub][data-v=months]');await P();click('[data-a=mopen]');await P();
       var d=document.querySelector('[data-a=rday]');if(!d)throw new Error('no day row inside the month');
-      d.click();if(!pStat)throw new Error('the day inside the month did not open its statement');
-      window.__androidBack();
+      d.click();if(!pStat)throw new Error('the day inside the month did not open its statement');await P();
+      await backStep('back-from-month-ops');
       if(pStat)throw new Error('phone back from the statement did not leave it');
-      if(pSub!='mview'||pRangeDay)throw new Error('phone back from a day inside a month did not land on the month days');
+      if(pSub!='mview'||pRangeDay)throw new Error('phone back from a day inside a month did not land on the month days '+dbg());
       if(!document.querySelector('[data-a=rday]'))throw new Error('the month days are gone');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from the month days did not land on الأرباح');
+      await backStep('back-from-month-ops');
+      if(pSub!='months')throw new Error('phone back from the month days did not land on شهور');
+      if(await unwind('back-from-month-ops')<1)throw new Error('شهور did not stack above الأرباح');
     });
     await step('back-from-week-days',async function(){
-      home0();pSub='weeks';render();
-      var r=document.querySelector('[data-a=wopen]');if(!r)throw new Error('no week row');
-      r.click();if(pSub!='wview')throw new Error('the week did not open');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from a week did not land on الأرباح');
+      await openMore();click('[data-a=psub][data-v=weeks]');if(pSub!='weeks')throw new Error('أسابيع did not open');
+      click('[data-a=wopen]');if(pSub!='wview')throw new Error('the week did not open');await P();
+      await backStep('back-from-week-days');
+      if(pSub!='weeks')throw new Error('phone back from a week did not land on أسابيع');
+      if(await unwind('back-from-week-days')<1)throw new Error('أسابيع did not stack above الأرباح');
     });
     await step('back-from-week-ops',async function(){
-      home0();pSub='weeks';render();
-      document.querySelector('[data-a=wopen]').click();
+      await openMore();click('[data-a=psub][data-v=weeks]');await P();click('[data-a=wopen]');await P();
       var d=document.querySelector('[data-a=rday]');if(!d)throw new Error('no day row inside the week');
-      d.click();if(!pStat)throw new Error('the day inside the week did not open its statement');
-      window.__androidBack();
+      d.click();if(!pStat)throw new Error('the day inside the week did not open its statement');await P();
+      await backStep('back-from-week-ops');
       if(pStat)throw new Error('phone back from the statement did not leave it');
-      if(pSub!='wview'||pRangeDay)throw new Error('phone back from a day inside a week did not land on the week days');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from the week days did not land on الأرباح');
+      if(pSub!='wview'||pRangeDay)throw new Error('phone back from a day inside a week did not land on the week days '+dbg());
+      await backStep('back-from-week-ops');
+      if(pSub!='weeks')throw new Error('phone back from the week days did not land on أسابيع');
+      if(await unwind('back-from-week-ops')<1)throw new Error('أسابيع did not stack above الأرباح');
     });
     await step('back-from-days-list-day',async function(){
-      home0();pSub='days';render();
+      await openMore();click('[data-a=psub][data-v=days]');if(pSub!='days')throw new Error('أيام did not open');
       var d=document.querySelector('[data-a=daysel]');if(!d)throw new Error('no day row in أيام');
-      d.click();if(!pStat)throw new Error('the day in أيام did not open its statement');
-      window.__androidBack();
+      d.click();if(!pStat)throw new Error('the day in أيام did not open its statement');await P();
+      await backStep('back-from-days-list-day');
       if(pSub!='days'||pStat)throw new Error('phone back from a day opened from أيام did not land on the أيام list');
       if(!document.querySelector('[data-a=daysel]'))throw new Error('the أيام list is gone');
-      window.__androidBack();
-      if(!atSummary())throw new Error('phone back from the أيام list did not land on الأرباح');
+      if(await unwind('back-from-days-list-day')<1)throw new Error('أيام did not stack above الأرباح');
     });
     await step('days-open',async function(){
       tab='cust';cur='P';pSub='';dayInline=false;view='act';pDay=null;pQ='';selMode=false;sel={};render();
@@ -1080,12 +1109,12 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       click('[data-a=statback]');
       if(pSub!='days'||pStat)throw new Error('back did not return to the أيام list');
       if(!document.querySelector('[data-a=daysel]'))throw new Error('the أيام list is gone after back');
-      click('[data-a=pback]');
+      for(var i=0;i<4&&pSub;i++){if(window.__androidBack()!==true)throw new Error('the phone back stopped in أيام');await P()}
       if(pSub)throw new Error('back from أيام did not reach the summary');
-      click('[data-a=day]');
-      if(!dayInline)throw new Error('the day page did not reopen for the following steps');
+      if(!document.querySelector('[data-a=dayopen]'))throw new Error('the summary lost its + ربح door');
     });
     await step('day-edit',async function(){
+      click('#prday');if(!pStat)throw new Error('the day door did not open the statement');
       var k=dkey(Date.now()),rows=document.querySelectorAll('[data-a=dayrow]');
       if(!rows.length)throw new Error('no tappable day row to edit');
       window.__de={before:daySum(k),a:dayGet(k).items[0].a};
@@ -1105,7 +1134,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       document.querySelector('#sheet form').dispatchEvent(new Event('submit'));
     });
     await step('day-check3',async function(){eq('day total after delete',daySum(dkey(Date.now())),window.__dd.before-window.__dd.a)});
-    await step('day-close',async function(){click('[data-a=day]')});
+    await step('day-close',async function(){click('[data-a=statback]');if(pStat)throw new Error('the statement did not close')});
     await step('profit-took',async function(){click('[data-a=took]')});
     await step('cats',async function(){
       var s=document.getElementById('pcat');
@@ -1251,6 +1280,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('back did not land on الأرباح');
     });
     await step('day-card',async function(){
+      window.__sh0=pShapeNow();
       tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';S.pShape=1;render();
       click('[data-a=day]');
       document.getElementById('dname').value='سطر تجريبي';
@@ -1266,15 +1296,17 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(txt.indexOf('ربح اليوم')<0)throw new Error('day title missing from the card');
       if(txt.indexOf(f(window.__dayTot))<0)throw new Error('day total missing from the card');
       click('[data-a=okclose]');
+      S.pShape=window.__sh0||2;pStat=null;pSub='';render();
     });
     await step('arch-card-top',async function(){
-      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};render();
-      click('[data-a=psub][data-v=more]');
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};pStat=null;render();
+      click('[data-a=psub][data-v=more]');await P();
       var c=document.querySelector('[data-a=psub][data-v=arch]');
       if(!c)throw new Error('no archive row in the more screen');
       if(c.getBoundingClientRect().top>400)throw new Error('archive row is not near the top');
       if(c.textContent.indexOf('الأرشيف')<0)throw new Error('archive row has no label');
-      click('[data-a=pback]');
+      c.click();await P();
+      for(var i=0;i<4&&(pSub||view=='arch');i++){var _pb=document.querySelector('[data-a=pback]')||document.querySelector('[data-a=back]');if(!_pb)break;_pb.click();await P()}
       if(pSub)throw new Error('back did not return to the summary');
       if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('summary is gone after back');
     });
@@ -1301,18 +1333,19 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(!t||t.textContent.indexOf('تمت الأرشفة')<0)throw new Error('no archive confirmation');
     });
     await step('arch-open',async function(){
-      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';selMode=false;sel={};render();
-      click('[data-a=psub][data-v=more]');
+      home0();click('[data-a=psub][data-v=more]');await P();
       var c=document.querySelector('[data-a=psub][data-v=arch]');
       if(!c)throw new Error('archive row disappeared');
-      c.click();
+      c.click();await P();
       if(view!='arch')throw new Error('archive view did not open');
-      if(!document.querySelectorAll('[data-e]').length){var t=document.querySelector('[data-a=ptoggle]');if(t)t.click();}
+      if(!document.querySelector('[data-a=selmode]'))throw new Error('the archive list has no selection control');
+      if(!document.querySelectorAll('[data-e]').length)throw new Error('the archive list shows no rows');
     });
     await step('arch-return',async function(){
       click('[data-a=selmode]');
-      if(!document.querySelectorAll('input.ck').length)throw new Error('no checkboxes in the archive');
-      document.querySelectorAll('input.ck')[0].click();
+      var cks=document.querySelectorAll('input.ck');
+      if(!cks.length)throw new Error('no checkboxes in the archive');
+      cks[0].click();
       var b=document.querySelector('[data-a=archsel]');
       if(!b)throw new Error('no return action');
       if(b.textContent.indexOf('إرجاع')<0)throw new Error('return label: '+b.textContent);
@@ -1323,7 +1356,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       eq('archived after return',S.profit.e.filter(function(x){return !!x.arch}).length,window.__arc1-1);
       var t=document.getElementById('toast');
       if(!t||t.textContent.indexOf('تم الإرجاع')<0)throw new Error('no return confirmation');
-      view='act';sel={};selMode=false;render();
+      view='act';sel={};selMode=false;pSub='';render();
     });
     /* ===== v88: تعديل الخصم من الربح + البند تحت الاسم + تغيير التاريخ ===== */
     await step('took-row-opens',async function(){
@@ -1811,6 +1844,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
                   {id:4,k:'took',a:305,d:'تسييل قديم',cat:'تسييل',t:at(2,0)-86400000}];
       var txt=function(id){var e=document.getElementById(id);return e?e.textContent:''};
       var gave=daySum(k)+60,took=280,arch=80,net=gave-took;
+      S.pShape=2;
       tab='day';cur=0;curE=0;render();
       if(txt('dayGave').indexOf(pNum(gave))<0)throw new Error('ربح اليوم on يومي is wrong: expected '+pNum(gave)+' got '+txt('dayGave'));
       if(txt('dayTook').indexOf(pNum(took))<0)throw new Error('خصم اليوم on يومي is wrong: expected '+pNum(took)+' got '+txt('dayTook'));
@@ -1823,8 +1857,9 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(st.indexOf(f(gave))<0)throw new Error('كشف اليوم disagrees on ربح اليوم: expected '+f(gave));
       if(st.indexOf(pNum(-took))<0)throw new Error('كشف اليوم disagrees on الخصم من الربح: expected '+pNum(-took));
       // 2) كارت «ربح اليوم» في الأرباح — سلوك قائم، لازم يفضل سطور اليوم
-      pStat=null;pStatFrom='';pSub='';view='act';tab='profit';render();
-      if((document.getElementById('app').textContent||'').indexOf(pNum(daySum(k)))<0)throw new Error('the ربح اليوم card no longer shows the day lines total');
+      S.pShape=2;pStat=null;pStatFrom='';pSub='';view='act';tab='profit';render();
+      /* v110 + v198: رقم الكارت = سطور اليوم + الربح اليدوي (زي كشف اليوم وصفحة يومي) */
+      if((document.getElementById('app').textContent||'').indexOf(pNum(daySum(k)+60))<0)throw new Error('the ربح اليوم card no longer shows the day total including the manual profit: want '+pNum(daySum(k)+60)+' shape='+pShapeNow()+' hideP='+S.hideP+' card='+((document.getElementById('pdayCard')||{}).textContent||'none'));
       // 3) v179: «الشهر لحد النهاردة» اتشال من كارت يومي نهائيًا — مش مخفي، مش موجود
       pSub='';cur=0;tab='day';render();
       var dtxt=document.getElementById('app').textContent||'';
@@ -1858,7 +1893,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
         if(man)S.profit.e.push({id:4,k:'gave',a:60,d:'عمولة تحويل',cat:'عمولات',t:at(15,10)});
       };
       var read=function(){
-        pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
+        S.pShape=2;pStat=null;pStatFrom='';pSub='';view='act';cur='P';tab='profit';render();
         var home={profit:digits((el('prday')||{}).textContent),took:digits((el('pdayTook')||{}).textContent),
                   net:digits((el('pdayNet')||{}).textContent),arch:el('pdayArch')?digits(el('pdayArch').textContent):''};
         pStat=k;pStatFrom='';view='act';cur='P';tab='profit';render();
@@ -1896,7 +1931,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       put(false,false);var D=read();
       chk('plain',D,2840,200,2640,0);
       }finally{
-        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
+        var saved=JSON.parse(bak);S.days=saved.days;S.profit=saved.profit;S.pShape=saved.pShape||2;pStat=null;pStatFrom='';pSub='';view='act';cur=0;tab='home';save();flushSave();render();
       }
     });
     await step('v110-old-shape-toggle',async function(){
@@ -2261,12 +2296,13 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
                   {id:2,k:'took',a:10,d:'مؤرشف',cat:'حر',t:now,arch:true},
                   {id:3,k:'took',a:60,d:'قديم',cat:'حر',t:now-40*86400000}];
       view='pexp';tab='profit';cur='P';expPCat='';render();
-      var c2=document.getElementById('pArcCard');
-      if(!c2)throw new Error('no archive card on خصم من الربح');
+      var c2=document.getElementById('pcard');
+      if(!c2)throw new Error('no period card on خصم من الربح');
       var t2=c2.textContent||'';
-      /* v198: كارت الأرشيف في خصم من الربح عدد بس */
-      if(t2.indexOf('حركة')<0)throw new Error('profit archive card must show a count: '+t2.slice(0,80));
-      if(/إجمالي المؤرشف|الإجمالي مع الأرشيف/.test(t2))throw new Error('v198: profit archive card still shows a balance: '+t2.slice(0,80));
+      /* v198: الأرشيف في خصم من الربح عدد بس جوه كارت الفترة — مفيش كارت أرشيف لوحده ولا أي مبلغ مؤرشف */
+      if(t2.indexOf('1 في الأرشيف')<0)throw new Error('the profit period card does not count the archived row: '+t2.slice(0,120));
+      if(/إجمالي المؤرشف|الإجمالي مع الأرشيف/.test(t2))throw new Error('v198: the profit card still shows an archive balance: '+t2.slice(0,120));
+      if(document.getElementById('pArcCard'))throw new Error('v198: a separate archive card is back on خصم من الربح');
       // نفس قاعدة مصروفات عامة: الشهر والنهاردة شاملين المؤرشف، ومكتوب منه كام
       var pc=document.getElementById('pcard').textContent||'';
       if(pc.indexOf(f(50))<0)throw new Error('the day figure on the period card does not include the archived row (expected 50)');
@@ -2275,11 +2311,10 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       eq('month = today + the rest',110,50+60);
       // الإجماليات
       view='act';pSub='totals';tab='profit';render();
-      var c3=document.getElementById('pTotArcCard');
-      if(!c3)throw new Error('no grand-total-with-archive card on الإجماليات');
-      var net=(-40-60)-0;
-      var t3=c3.textContent||'';
-      if(t3.indexOf(f(net-10))<0)throw new Error('the totals screen does not combine the archive (expected '+(net-10)+'): '+t3.slice(0,90));
+      /* v198: قاعدة مطلقة — مفيش أي رصيد أرشيف في التطبيق، ولا على الإجماليات */
+      if(document.getElementById('pTotArcCard'))throw new Error('v198: the grand-total-with-archive card is back on الإجماليات');
+      var _tt=document.getElementById('app').textContent||'';
+      if(/الإجمالي مع الأرشيف|إجمالي المؤرشف/.test(_tt))throw new Error('v198: الإجماليات still shows an archive balance: '+_tt.slice(0,120));
       view='act';pSub='';tab='home';
       }finally{
         var saved=JSON.parse(bak);S.exp=saved.exp;S.profit=saved.profit;save();flushSave();render();
