@@ -1,9 +1,9 @@
 {
-  "versionCode": 201,
-  "versionName": "201",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v201-2027-01-01-1211.apk",
-  "sha256": "58d29d2ad00e52a0c365e87f71e898e02b7272a8cf5dc531c02ec5fe6efb3b14",
-  "size": 3042568,
-  "note": "v201: قايمة مصروفات عامة بقت جوه قسم «معاملات» منسدل (مقفول افتراضيًا) + عين الأرقام بقت مفتوحة لما الأرقام ظاهرة زي الرئيسية.",
-  "file": "citycash-v201-2027-01-01-1211.apk"
+  "versionCode": 202,
+  "versionName": "202",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v202-2027-01-01-1317.apk",
+  "sha256": "bf9a0c64f1f94c90444be7edc10d534aed84d80ebb2f24d3691c62723a544d97",
+  "size": 3288616,
+  "note": "v202: فلتر الفترة في «الأرباح · الأرشيف» — فترة مخصصة من أي تاريخ (يوم/شهر/سنة) بمعرض التواريخ، أرباح وخصومات ومصروفات مع بعض، بحث بالبند أو البيان أو المبلغ، تفصيل بالبند، وشامل الشهور المقفولة.",
+  "file": "citycash-v202-2027-01-01-1317.apk"
 }
