@@ -82,6 +82,8 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
 
   const url = 'file://' + path.resolve(FILE);
   await send('Page.addScriptToEvaluateOnNewDocument',{source:FIXED_CLOCK});
+  // v201: قايمة مصروفات عامة بقت جوه قسم «معاملات» منسدل — الاختبارات بتفتحه قبل ما تقرا السطور
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.__openExp=function(){var h=document.querySelector(\"[data-a='exptog']\");if(h&&h.getAttribute('aria-expanded')!=='true'){h.click()}return !!h};"});
   await send('Page.navigate', {url});
   // v95: أول تحميل مفيهوش بيانات محفوظة، فالبوابة بتوقف على شاشة «مفيش بيانات محفوظة» —
   // بنستنى لحد ما البوابة تخلص (ready أو fresh) قبل ما نزرع الـseed.
@@ -368,6 +370,29 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
     });
     await step('ops',async function(){tab='ops';cur=0;render()});
     await step('exp',async function(){tab='exp';cur=0;render()});
+    await step('exp-section',async function(){
+      // v201: قسم «معاملات» مقفول افتراضيًا، بيفتح بالضغط، والحالة بتتخزن
+      S.ui=S.ui||{};delete S.ui.expTog;save();
+      tab='exp';cur=0;render();
+      var h=document.querySelector("[data-a='exptog']");
+      if(!h)throw new Error('no «معاملات» section header on مصروفات عامة');
+      if(h.getAttribute('aria-expanded')!=='false')throw new Error('the section is not collapsed by default');
+      if((h.textContent||'').indexOf('معاملات')<0)throw new Error('the section header does not say «معاملات»');
+      if(!h.querySelector('.secarrow'))throw new Error('the section header has no chevron');
+      if(!h.querySelector('.seccnt'))throw new Error('the collapsed section shows no count');
+      var rows0=document.querySelectorAll('#app [data-x]').length;
+      if(rows0!==0)throw new Error('collapsed section still renders rows: '+rows0);
+      h.click();
+      var h2=document.querySelector("[data-a='exptog']");
+      if(h2.getAttribute('aria-expanded')!=='true')throw new Error('the section did not expand on click');
+      var rows1=document.querySelectorAll('#app [data-x]').length;
+      if(!rows1)throw new Error('expanded section shows no rows');
+      if(!(S.ui&&S.ui.expTog))throw new Error('the open state was not stored');
+      h2.click();
+      if(document.querySelectorAll('#app [data-x]').length!==0)throw new Error('the section did not collapse again');
+      var t=document.getElementById('app').textContent||'';
+      if(t.indexOf('إجمالي اليوم')<0||t.indexOf('إجمالي الشهر')<0)throw new Error('the totals card lost a total');
+    });
     await step('rep',async function(){tab='rep';cur=0;render()});
     await step('profit',async function(){cur='P';tab='cust';pSub='';dayInline=false;view='act';pDay=null;pQ='';render()});
     await step('profit-summary',async function(){
@@ -1676,7 +1701,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var NOTE='خصم اختبار المسارات',ENOTE='مصروف اختبار المسارات';
       S.profit.e.push({id:990901,k:'took',a:77,d:NOTE,cat:'مصاريف شيبسي',t:Date.now()});
       S.exp.push({n:ENOTE,a:55,t:Date.now(),cat:'حر'});
-      tab='exp';cur=0;expPCat='';render();
+      tab='exp';cur=0;expPCat='';render();__openExp();
       var expTxt=document.getElementById('app').textContent||'';
       if(expTxt.indexOf(NOTE)>=0)throw new Error('a profit deduction shows up in مصروفات عامة');
       if(expTxt.indexOf(ENOTE)<0)throw new Error('the general expense is missing from مصروفات عامة');
@@ -1700,7 +1725,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
     /* ===== v91: شاشة المصروفات = كروت بنود الخصم من الربح ===== */
     await step('v92-split',async function(){
       var cap0=S.capital,cash0=cashNow();
-      tab='exp';cur=0;expPCat='';render();
+      tab='exp';cur=0;expPCat='';render();__openExp();
       var t=document.getElementById('app').textContent||'';
       if(t.indexOf('مصروفات عامة')<0)throw new Error('the general expenses screen lost its name');
       if(document.querySelectorAll('[data-a=expcat]').length)throw new Error('مصروفات عامة still shows band cards');
@@ -1735,7 +1760,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
     });
     await step('band-persists-on-add',async function(){
       window.__expN1=S.exp.length;
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       document.querySelector('[data-a=exp]').click();
       var sel=document.querySelector('#sheet select[name=cat]');
       if(!sel)throw new Error('no band select on مصروف جديد');
@@ -1751,7 +1776,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       window.__expTest=e;
     });
     await step('band-shows-on-reopen',async function(){
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       var rows=[].slice.call(document.querySelectorAll('[data-x]'));
       var idx=S.exp.indexOf(window.__expTest);
       var row=rows.filter(function(r){return +r.dataset.x==idx})[0];
@@ -2027,7 +2052,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var digits=function(x){return String(x||'').replace(/[^0-9]/g,'')};
       var app=function(){return document.getElementById('app').textContent||''};
       var card=function(){return document.getElementById('expArcCard').textContent||''};
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       var len0=S.exp.length,today0=500,all0=1100;
       if(digits(app()).indexOf('500')<0)throw new Error('today total is not 500 before archiving');
       if(digits(card()).indexOf('0')<0)throw new Error('the archive card does not start empty');
@@ -2283,7 +2308,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
              {n:'كهربا مؤرشف',a:50,t:now,cat:'حر',arch:true},
              {n:'قديم الشهر',a:70,t:ms+3600000,cat:'حر'},
              {n:'قديم مؤرشف',a:30,t:ms+7200000,cat:'حر',arch:true}];
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       var card=document.getElementById('expArcCard');
       if(!card)throw new Error('no archive card on مصروفات عامة');
       var t=card.textContent||'';
@@ -3006,7 +3031,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
     await step('exp-add-with-date',async function(){
       window.__cap0=S.capital;
       S.capital=S.capital+200000;
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       var before=S.exp.length,beforeCash=cashNow();
       click('[data-a=exp]');
       var d=new Date();d.setDate(d.getDate()-10);
@@ -3175,7 +3200,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var appT=document.getElementById('app').textContent;
       if(appT.indexOf('مصروف أرشيف تجريبي')<0)throw new Error('v94: the archived expense is missing from the band list');
       if(appT.indexOf('· مؤرشف')<0)throw new Error('v94: the archived row is not marked مؤرشف');
-      tab='exp';render();
+      tab='exp';render();__openExp();
       if(document.getElementById('app').textContent.indexOf('مصروف أرشيف تجريبي')>=0)throw new Error('the archived expense is still in شاشة المصروفات');
     });
     await step('exp-cats-combined',async function(){
@@ -3292,7 +3317,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       window.__cap=S.capital;
       S.capital=0;
       if(!(cashNow()<0))throw new Error('cash is not negative for this test');
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       window.__expBefore=S.exp.length;
       click('[data-a=exp]');
       document.querySelector('#sheet input[name=n]').value='عشاء';
@@ -3307,14 +3332,14 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(!t||t.textContent.indexOf('النقدية المحسوبة بالسالب')<0)throw new Error('no warning after saving with negative cash');
       if(document.getElementById('sheet').innerHTML!=='')throw new Error('the sheet did not close after saving');
       if(!S.exp.some(function(e){return e.n=='عشاء'}))throw new Error('the expense is not saved in S.exp');
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       if(document.getElementById('app').textContent.indexOf('عشاء')<0)throw new Error('the expense is not in مصروفات عامة');
     });
     await step('exp-guard-still-blocks',async function(){
       var X=S.capital-cashNow();
       S.capital=X+30;
       if(Math.abs(cashNow()-30)>0.001)throw new Error('could not put cash at 30, got '+cashNow());
-      tab='exp';cur=0;render();
+      tab='exp';cur=0;render();__openExp();
       var before=S.exp.length;
       click('[data-a=exp]');
       document.querySelector('#sheet input[name=n]').value='اختبار';
@@ -4131,7 +4156,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
         counts['أرشيف الشهور']=await screenSweep('أرشيف الشهور',function(){lmOpen=true;lmKey='';tab='lines';cur=0;render()});
         counts['العملاء']=await screenSweep('العملاء',function(){lmOpen=false;tab='cust';cur=0;render()});
         counts['ملف العميل']=await screenSweep('ملف العميل',function(){lmOpen=false;tab='cust';cur=(S.cust[0]||{}).id;view='act';render()});
-        counts['المصروفات']=await screenSweep('المصروفات',function(){lmOpen=false;tab='exp';cur=0;render()});
+        counts['المصروفات']=await screenSweep('المصروفات',function(){lmOpen=false;tab='exp';cur=0;render();__openExp()});
         counts['التقارير']=await screenSweep('التقارير',function(){lmOpen=false;tab='rep';rp.t='custs';render()});
         counts['المزيد']=await screenSweep('المزيد',function(){lmOpen=false;tab='profit';cur='P';view='act';pSub='more';render()});
         // الإعدادات (زرارها برّه #app)
@@ -4158,7 +4183,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
         lineArch=true;render();hasActs('أرشيف الخطوط',['lineshare','linemenu']);
         lmOpen=true;lmKey='';render();hasActs('أرشيف الشهور',['lmopen']);
         lmOpen=false;tab='cust';cur=0;render();hasActs('العملاء',['cust']);
-        tab='exp';cur=0;render();hasActs('المصروفات',['exp']);
+        tab='exp';cur=0;render();__openExp();hasActs('المصروفات',['exp']);
         tab='profit';cur='P';view='act';pSub='';dayInline=false;render();hasActs('الأرباح',['dayopen']);
         // لازم كل قسم يكون فيه أزرار اتلمست
         Object.keys(counts).forEach(function(k){ if(!(counts[k]&&counts[k].n>0)) throw new Error('قسم '+k+' من غير أي زرار'); });

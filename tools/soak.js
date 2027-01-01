@@ -277,6 +277,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     sel={};selMode=false;agree('after archive');
 
     // ---------- phase 6: period filters and archive views ----------
+    /* v201: من v183 الأرقام مخفية افتراضيًا (S.hideBal=true)، فالبوابة كانت بتقرا •••• من غير ما تنتبه.
+       بنفتح العين هنا عشان نتأكد من الأرقام نفسها — الاختبار لسه بيقارن بالحساب، مش اتخفف. */
+    S.hideBal=false;S.hideP=false;save();
     xpPer='all';tab='cust';cur='P';view='pexp';pSub='';pStat=null;expPCat='';render();noNaN('مصروفات');
     var allTotal=expPSum(expPAll());
     ['all','today','week','month','year'].forEach(function(per){

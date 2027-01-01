@@ -1,9 +1,9 @@
 {
-  "versionCode": 200,
-  "versionName": "200",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v200-2027-01-01-0349.apk",
-  "sha256": "a52abee58ed2c099ac7e8f54e4ca49bcdeec1406d506d1ef15f18623adbd3090",
-  "size": 3282872,
-  "note": "v200: شارة النسخة بقت «نسخة 200 — التاريخ والوقت» من ختم البناء نفسه، واسم ملف الـAPK بالتاريخ والوقت. نفس شغل 199.",
-  "file": "citycash-v200-2027-01-01-0349.apk"
+  "versionCode": 201,
+  "versionName": "201",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v201-2027-01-01-1211.apk",
+  "sha256": "58d29d2ad00e52a0c365e87f71e898e02b7272a8cf5dc531c02ec5fe6efb3b14",
+  "size": 3042568,
+  "note": "v201: قايمة مصروفات عامة بقت جوه قسم «معاملات» منسدل (مقفول افتراضيًا) + عين الأرقام بقت مفتوحة لما الأرقام ظاهرة زي الرئيسية.",
+  "file": "citycash-v201-2027-01-01-1211.apk"
 }
