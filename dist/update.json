@@ -1,9 +1,9 @@
 {
-  "versionCode": 210,
-  "versionName": "210",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v210-2027-01-01-2238.apk",
-  "sha256": "6b7753a1bcf53ef200c22a645d77d454f913bbcc2f2272bc129217c0605d811f",
-  "size": 3280194,
-  "note": "v210: رصيد الحركة بقى شكله واحد في الكارت وشاشة نقل الأرشيف وكشف الخط (قيمة مطلقة + لون المعنى + الرقم معزول LTR) + مساحة تحت آخر كارت إنستا باي عشان مايتغطاش بشريط التنقل.",
-  "file": "citycash-v210-2027-01-01-2238.apk"
+  "versionCode": 211,
+  "versionName": "211",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v211-2027-01-01-2249.apk",
+  "sha256": "91858f7791f3d026b359edd882135f759808893da1e027af5a103712c72422c5",
+  "size": 3047258,
+  "note": "v211: مساحة سفلية حقيقية تحت كل القوايم (body 96px + مساحة الشاشة) عشان آخر كارت في إنستا باي/الخطوط/العملاء مايتغطاش بشريط التنقل، + توحيد شكل رصيد الحركة من v210.",
+  "file": "citycash-v211-2027-01-01-2249.apk"
 }

@@ -44,10 +44,15 @@ const STUB = '(function(){window.Android={appVersion:function(){return JSON.stri
   const seed = JSON.parse(fs.readFileSync(SEED,'utf8'));
   seed.ipa=[{id:1,nm:'محمد أحمد عرفه',n:'01011112222',lim:60000,b:34237,e:[
     {id:11,k:'in',a:12000,t:new Date(2026,11,20,10,0,0).getTime(),d:'استلام من عميل'},
-    {id:12,k:'out',a:2500,t:new Date(2026,11,22,12,0,0).getTime(),d:'تحويل لمورد'}]}];
+    {id:12,k:'out',a:2500,t:new Date(2026,11,22,12,0,0).getTime(),d:'تحويل لمورد'},
+    {id:13,k:'in',a:800,t:new Date(2026,11,23,9,30,0).getTime(),d:''},
+    {id:14,k:'in',a:1500,t:new Date(2026,11,24,11,0,0).getTime(),d:'دفعة'},
+    {id:15,k:'out',a:300,t:new Date(2026,11,25,13,0,0).getTime(),d:'سحب'}]},
+    {id:2,nm:'رقم فاضي',n:'01033334444',lim:60000,b:0,e:[]}];
   await ev('try{localStorage.setItem("vcshop1",'+JSON.stringify(JSON.stringify(seed))+')}catch(e){}');
   await send('Page.navigate',{url:'file://'+FILE});
   for(let i=0;i<100;i++){ if(await ev('typeof render==="function" && BOOT==="ready" && !!document.getElementById("app").children.length')) break; await sleep(150) }
+  await ev("showL=showC=showCu=showCap=true;S.hideBal=false;S.hideP=false;S.pVisMonth=true;S.pVisNet=true;S.eye={home:1,profit:1,exp:1,cust:1,lines:1,mo:1,rep:1,day:1,ops:1,book:1,ipa:1,gs:1};render();1");
   await frame();
 
   const fails=[], log=[];
@@ -69,28 +74,28 @@ const STUB = '(function(){window.Android={appVersion:function(){return JSON.stri
     var top=document.elementFromPoint(cx,cy);
     var covered=!(top&&(top===e||e.contains(top)||top.contains(e)));
     var desc=function(n){if(!n)return 'null';return n.tagName+(n.getAttribute&&n.getAttribute('data-a')?("[data-a="+n.getAttribute('data-a')+"]"):'')+(n.id?('#'+n.id):'')+(n.className?('.'+String(n.className).split(' ')[0]):'')};
-    return {x:cx,y:cy,covered:covered,top:desc(top),self:desc(e)};
+    return {x:cx,y:cy,covered:covered,top:desc(top)+(top?(' «'+String(top.textContent||'').trim().slice(0,18)+'»'):''),self:desc(e)};
   })()`);
   async function tap(sel, opts){
     opts=opts||{};
     let i=await info(sel);
     if(i.err) return {err:sel+' -> '+i.err};
-    if(i.top<0 || i.bottom>H){
-      await ev(`(function(){var e=document.querySelector(${JSON.stringify(sel)});if(e)e.scrollIntoView({block:'center'})})()`);
-      await frame();
+    {
+      await ev(`(function(){var e=document.querySelector(${JSON.stringify(sel)});if(!e)return;var r=e.getBoundingClientRect();var y=window.scrollY+r.top-${Math.round(H/2)};window.scrollTo(0,Math.max(0,y))})()`);
+      await sleep(200);
     }
     const m=await measure(sel);
     if(m.err) return {err:sel+' -> '+m.err};
     if(m.covered) return {err:'مغطّى: '+sel+' -> اللي فوقه '+m.top};
     /* بعد أي تمرير برمجي كروم بيعتبر أول لمسة جزء من السكرول ومبيسوّلهاش click — بنهدى شوية قبل اللمس */
-    await sleep(320);
+    await sleep(650);
     const m2=await measure(sel);
     if(m2.err) return {err:sel+' -> '+m2.err};
     if(m2.covered) return {err:'مغطّى: '+sel+' -> اللي فوقه '+m2.top};
     for(let attempt=0;attempt<2;attempt++){
       await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:m2.x,y:m2.y,radiusX:2,radiusY:2,force:1,id:1}]});
       await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await frame();
+      await sleep(380);
       if(!opts.expect) break;
       const st=await ev(opts.expect);
       if(st===true) break;
@@ -102,6 +107,7 @@ const STUB = '(function(){window.Android={appVersion:function(){return JSON.stri
   const navTo = async t => {
     const r = await tap("#nav [data-t='"+t+"']");
     if(r.err) { fails.push('nav '+t+': '+r.err); return false; }
+    await sleep(450);
     return true;
   };
   // مسح: كل عنصر تفاعلي ظاهر لازم يكون هو اللي في مركزه
@@ -189,6 +195,98 @@ const STUB = '(function(){window.Android={appVersion:function(){return JSON.stri
     }
     await sweep('إنستا باي بعد الفتح');
   } else fails.push('مفيش كارت إنستا باي');
+
+
+  // ===== تحرر آخر عنصر من شريط التنقل على كل شاشة قايمة =====
+  for (const [tabId, sel] of [['lines','#app [data-l]'],['cust','#app [data-c]'],['ipa','#app [data-ipa]']]) {
+    await navTo(tabId);
+    const c = await ev("(function(){window.scrollTo(0,document.body.scrollHeight);var els=document.querySelectorAll('"+sel+"');var last=els[els.length-1];if(!last)return {err:'none'};var r=last.getBoundingClientRect();var nav=document.getElementById('nav').getBoundingClientRect();return {bottom:Math.round(r.bottom),navTop:Math.round(nav.top),n:els.length}})()");
+    push(c && c.bottom<=c.navTop, 'آخر عنصر في «'+tabId+'» بيتحرر من الشريط '+JSON.stringify(c));
+    await ev("window.scrollTo(0,0);1"); await sleep(200);
+  }
+
+  // ===== إنستا باي: فتح/قفل الكارت + الكشف الكامل + مقارنة مع الخطوط =====
+  await navTo('ipa');
+  const ipaState = await ev("(function(){var cs=document.querySelectorAll('#app [data-ipa]');return {n:cs.length,tx:[].map.call(cs,function(c){return c.querySelectorAll('.item').length})}})()");
+  push(ipaState && ipaState.n>=2, 'كروت إنستا باي ظاهرة ('+JSON.stringify(ipaState&&ipaState.n)+')');
+  // آخر القايمة: آخر كارت لازم يبقى بعيد عن شريط التنقل
+  const endCheck = await ev("(function(){window.scrollTo(0,document.body.scrollHeight);var cs=document.querySelectorAll('#app [data-ipa]');var last=cs[cs.length-1];if(!last)return {err:'no cards'};var r=last.getBoundingClientRect();var nav=document.getElementById('nav').getBoundingClientRect();return {cardTop:Math.round(r.top),cardBottom:Math.round(r.bottom),navTop:Math.round(nav.top),scrollMax:document.body.scrollHeight-innerHeight,scrollY:Math.round(window.scrollY)}})()");
+  push(endCheck && endCheck.cardBottom <= endCheck.navTop, 'آخر كارت إنستا باي بيتحرر من شريط التنقل عند آخر القايمة '+JSON.stringify(endCheck));
+  await ev("window.scrollTo(0,0);1"); await sleep(200);
+  await sweep('إنستا باي في آخر القايمة بعد التمرير');
+  // كارت فيه 5 حركات
+  let ri = await tap("#app [data-ipa='1'] b", {expect:"(function(){var c=document.querySelector(\"#app [data-ipa='1']\");return !!c&&c.getAttribute('aria-expanded')==='true'})()"});
+  push(!ri.err, 'كارت إنستا باي (5 حركات) اتضغط'+(ri.err?(' — '+ri.err):''));
+  let st1 = await ev("(function(){var c=document.querySelector(\"#app [data-ipa='1']\");return {open:c?c.getAttribute('aria-expanded'):null,tx:c?c.querySelectorAll('.item').length:0,full:!!document.querySelector(\"#app [data-a='ipafull']\")}})()");
+  push(st1.open==='true', 'الكارت اتفتح '+JSON.stringify(st1.open));
+  push(st1.tx===5, 'الحركات ظهرت جوه الكارت ('+st1.tx+')');
+  push(st1.full===true, 'زرار «كشف المعاملات كامل» ظاهر');
+  let ri2 = await tap("#app [data-ipa='1'] b", {expect:"(function(){var c=document.querySelector(\"#app [data-ipa='1']\");return !!c&&c.getAttribute('aria-expanded')==='false'})()"});
+  push(!ri2.err, 'ضغطة تانية على الكارت'+(ri2.err?(' — '+ri2.err):''));
+  let st2 = await ev("(function(){var c=document.querySelector(\"#app [data-ipa='1']\");return {open:c?c.getAttribute('aria-expanded'):null,tx:c?c.querySelectorAll('.item').length:0}})()");
+  push(st2.open==='false' && st2.tx===0, 'الكارت اتقفل والحركات اختفت '+JSON.stringify(st2));
+  // كارت صفر حركات
+  let rz = await tap("#app [data-ipa='2'] b", {expect:"(function(){var c=document.querySelector(\"#app [data-ipa='2']\");return !!c&&c.getAttribute('aria-expanded')==='true'})()"});
+  push(!rz.err, 'كارت إنستا باي (0 حركات) اتضغط'+(rz.err?(' — '+rz.err):''));
+  let stz = await ev("(function(){var c=document.querySelector(\"#app [data-ipa='2']\");return {open:c?c.getAttribute('aria-expanded'):null,empty:(c?c.textContent:'').indexOf('مفيش حركات')>=0,full:!!document.querySelector(\"#app [data-a='ipafull'][data-id='2']\")}})()");
+  push(stz.open==='true' && stz.empty===true, 'كارت فاضي بيتفتح ويقول مفيش حركات '+JSON.stringify(stz));
+  push(stz.full===true, 'زرار الكشف الكامل موجود في الكارت الفاضي');
+  let rz2 = await tap("#app [data-ipa='2'] b", {expect:"(function(){var c=document.querySelector(\"#app [data-ipa='2']\");return !!c&&c.getAttribute('aria-expanded')==='false'})()"});
+  push(!rz2.err && (await ev("(function(){var c=document.querySelector(\"#app [data-ipa='2']\");return c?c.getAttribute('aria-expanded'):null})()"))==='false', 'الكارت الفاضي بيتقفل بضغطة تانية');
+  // الكشف الكامل لرقم 1
+  await tap("#app [data-ipa='1'] b", {expect:"(function(){return !!document.querySelector(\"#app [data-a='ipafull'][data-id='1']\")})()"});
+  const rf = await tap("#app [data-a='ipafull'][data-id='1']");
+  push(!rf.err, '«كشف المعاملات كامل» اتضغط'+(rf.err?(' — '+rf.err):''));
+  const stmt = await ev("(function(){var t=document.getElementById('app').textContent||'';return {ipaCur:ipaCur,name:t.indexOf('محمد أحمد عرفه')>=0,rows:document.querySelectorAll('#app .item').length}})()");
+  push(stmt.ipaCur===1 && stmt.name===true, 'شاشة الكشف الكامل فتحت للرقم الصح '+JSON.stringify(stmt));
+  push(stmt.rows>=5, 'الكشف بيعرض حركات الرقم ('+stmt.rows+')');
+  // مقارنة الشكل مع كارت الخطوط
+  await navTo('ipa');
+  const shapeIpa = await ev("(function(){var c=document.querySelector('#app [data-ipa]');if(!c)return null;return {tapAttr:c.getAttribute('data-a'),chev:!!c.querySelector('svg'),count:/معاملات \(\d+\)/.test(c.textContent),full:!!c.querySelector(\"[data-a='ipafull']\"),share:!!c.querySelector(\"[data-a='ipashare']\")}})()");
+  await navTo('lines');
+  const shapeLn = await ev("(function(){var c=document.querySelector('#app [data-l]');if(!c)return null;return {tapAttr:c.getAttribute('data-a'),chev:!!c.querySelector('svg'),count:/معاملات \(\d+\)/.test(c.textContent),full:!!c.querySelector(\"[data-a='lnfull']\"),share:!!c.querySelector(\"[data-a='lineshare']\")}})()");
+  push(shapeIpa && shapeLn && shapeIpa.tapAttr==='iptog' && shapeLn.tapAttr==='lntog', 'الاثنين بيتفتحوا بالضغط على الكارت '+JSON.stringify([shapeIpa,shapeLn]));
+  push(shapeIpa && shapeLn && shapeIpa.chev===shapeLn.chev && shapeIpa.count===shapeLn.count && shapeIpa.full===shapeLn.full && shapeIpa.share===shapeLn.share, 'شكل الكارتين متطابق (شيفرون/عدّاد/كشف/مشاركة) '+JSON.stringify([shapeIpa,shapeLn]));
+
+  // ===== مسار «نقل للأرشيف» (زي Konnash) =====
+  await navTo('cust');
+  let r0 = await tap('#app [data-c]');
+  push(!r0.err, 'فتح تفاصيل العميل'+(r0.err?(' — '+r0.err):''));
+  const entry = await ev("(function(){var bs=document.querySelectorAll(\"#app [data-a='archpick']\");var b=bs[0];if(!b)return null;return {n:bs.length,txt:b.textContent.trim(),color:getComputedStyle(b).color}})()");
+  push(entry && entry.txt==='نقل للأرشيف', '«نقل للأرشيف» على سطر «معاملات» '+JSON.stringify(entry));
+  push(entry && entry.color==='rgb(214, 0, 28)', '«نقل للأرشيف» أحمر '+JSON.stringify(entry&&entry.color));
+  push(entry && entry.n===1, 'نقطة دخول واحدة بس (مفيش تكرار) '+JSON.stringify(entry&&entry.n));
+  const r1 = await tap("#app [data-a='archpick']");
+  push(!r1.err, '«نقل للأرشيف» اتضغط باللمس'+(r1.err?(' — '+r1.err):''));
+  const sh = await ev("(function(){var f=document.querySelector('#sheet form');if(!f)return null;var sb=f.querySelector('button[type=submit]');return {title:(f.querySelector('h2')||{}).textContent,sub:sb?sb.textContent:null,bg:sb?getComputedStyle(sb).backgroundColor:null,boxes:f.querySelectorAll('input[type=checkbox]').length,parent:!!document.getElementById('archAll'),bal:(f.textContent||'').indexOf('الرصيد')>=0,count:(f.textContent||'').indexOf('معاملات (')>=0}})()");
+  push(sh && sh.title==='نقل للأرشيف', 'شاشة «نقل للأرشيف» اتفتحت '+JSON.stringify(sh&&sh.title));
+  push(sh && sh.boxes>=3, 'صفوف فيها مربعات اختيار '+JSON.stringify(sh&&sh.boxes));
+  push(sh && sh.parent===true, 'مربع اختيار الأب موجود');
+  push(sh && sh.count===true, 'عدّاد «معاملات (N)» في الشاشة');
+  push(sh && sh.bal===true, 'كل صف فيه «الرصيد» وقت الحركة');
+  push(sh && /أرشفة المعاملات/.test(String(sh.sub)), 'زرار «أرشفة المعاملات» '+JSON.stringify(sh&&sh.sub));
+  // v210: رصيد الحركة لازم يتكتب بنفس الشكل في الكارت وفي شاشة النقل
+  const balCmp = await ev("(function(){var card=document.getElementById('crows');if(!card)return {err:'no card'};var m=card.textContent.match(/الرصيد ([^\\n]{0,14}?) ?ج/g);var cardBal=m?m[0]:null;var f=document.querySelector('#sheet form');if(!f)return {err:'no sheet',cardBal:cardBal};var m2=f.textContent.match(/الرصيد ([^\\n]{0,14}?) ?ج/g);return {cardBal:cardBal,sheetBal:m2?m2[0]:null}})()");
+  push(balCmp && balCmp.cardBal && balCmp.sheetBal && balCmp.cardBal.replace(/\s+/g,' ')===(balCmp.sheetBal.replace(/\s+/g,' ')), 'رصيد الحركة بنفس الشكل في الكارت والشاشة '+JSON.stringify(balCmp));
+  const b0 = await ev("(function(){var c=S.cust[0];return (c.e||[]).filter(function(x){return !!x.arch}).length})()");
+  const r2 = await tap("#sheet button[type=submit]");
+  push(!r2.err, 'زرار الأرشفة اتضغط'+(r2.err?(' — '+r2.err):''));
+  const emptyState = await ev("(function(){var c=S.cust[0];return {arch:(c.e||[]).filter(function(x){return !!x.arch}).length,open:!!document.querySelector('#sheet form'),msg:((document.getElementById('toast')||{}).textContent||'')+' | '+((document.getElementById('err')||{}).textContent||'')}})()");
+  push(emptyState.arch===b0, 'من غير تحديد مفيش أرشفة');
+  push(/اختار معاملة الأول/.test(emptyState.msg), 'رسالة «اختار معاملة الأول» ظهرت '+JSON.stringify(emptyState.msg));
+  const r3 = await tap("#sheet input[name^='x_']");
+  push(!r3.err, 'مربع اختيار الصف اتضغط'+(r3.err?(' — '+r3.err):''));
+  const selN = await ev("(function(){var b=document.querySelectorAll('#sheet input[type=checkbox]');var n=0;for(var i=0;i<b.length;i++){if(b[i].id!=='archAll'&&b[i].checked)n++}return n})()");
+  push(selN===1, 'صف واحد متحدد ('+selN+')');
+  const r4 = await tap("#sheet button[type=submit]");
+  push(!r4.err, 'أرشفة بعد التحديد'+(r4.err?(' — '+r4.err):''));
+  const st = await ev("(function(){var c=S.cust[0];return {arch:(c.e||[]).filter(function(x){return !!x.arch}).length,sheet:!!document.querySelector('#sheet form'),toast:((document.getElementById('toast')||{}).textContent||'')}})()");
+  push(st.arch===b0+1, 'معاملة واحدة اتنقلت للأرشيف ('+b0+' -> '+st.arch+')');
+  push(st.sheet===false, 'الشاشة قفلت بعد الأرشفة');
+  push(/اتنقلت للأرشيف/.test(st.toast), 'تأكيد الأرشفة ظهر '+JSON.stringify(st.toast));
+  const gone = await ev("(function(){var c=S.cust[0];var live=(c.e||[]).filter(function(x){return !x.arch}).length;var box=document.getElementById('crows');var rows=box?box.querySelectorAll('.item').length:-1;return {live:live,rows:rows,label:(document.getElementById('ccntv')||{}).textContent}})()");
+  push(gone.rows===gone.live, 'الحركة المؤرشفة خرجت من قايمة الكارت (صفوف '+gone.rows+' = حي '+gone.live+') '+JSON.stringify(gone.label));
+  await sweep('تفاصيل العميل بعد الأرشفة');
 
   console.log(JSON.stringify({passed:log.length, failed:fails.length, fails:fails, log:log, errors:errors}, null, 1));
   chrome.kill('SIGKILL');
