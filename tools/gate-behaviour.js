@@ -357,7 +357,11 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(vals.join(',')!=='all,used,free,arch')throw new Error('the filter sheet options are wrong: '+vals.join(','));
       document.getElementById('sheet').innerHTML='';render();
       typ('خط مؤرشف للبحث');
+      /* v204: الضغط على كارت الخط بقى بيفتح «معاملات» جواه — الكشف الكامل من زرار «كشف الخط كامل» */
       click('#llist [data-l="90003"]');
+      if(document.querySelector('#llist [data-l="90003"]').getAttribute('aria-expanded')!=='true')throw new Error('v204: كارت الخط مفتحش بالضغط');
+      if(!document.querySelector('#llist [data-a="lnfull"][data-id="90003"]'))throw new Error('v204: زرار «كشف الخط كامل» مش موجود بعد الفتح');
+      click('#llist [data-a="lnfull"][data-id="90003"]');
       if(String(cur)!=='L90003')throw new Error('the archived hit does not open, cur='+cur);
       if(!document.querySelector('#app [data-a=linearchq]'))throw new Error('the restore action is missing on the opened archived line');
       if((document.getElementById('app').textContent||'').indexOf('استرجاع من الأرشيف')<0)throw new Error('the opened archived line does not say «استرجاع من الأرشيف»');
