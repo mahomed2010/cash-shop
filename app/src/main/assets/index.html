@@ -2197,7 +2197,8 @@ function dkey(t){var d=new Date(t),p2=function(n){return (n<10?'0':'')+n};return
 function dkeyLabel(k){if(!k)return 'كل الأيام';var q=String(k).split('-'),d=new Date(+q[0],+q[1]-1,+q[2]),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),ds=d.toDateString();return ds==n.toDateString()?'اليوم':ds==y.toDateString()?'أمس':ARD(d,{day:'numeric',month:'long',year:'numeric'})}
 
 var MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],WD=['ح','ن','ث','ر','خ','ج','س'];
-function pMonth(){if(!pM){var n=new Date();pM={y:n.getFullYear(),m:n.getMonth()}}return pM}
+
+function btLabel(ms){try{var d=new Date(+ms);if(isNaN(d.getTime()))return '';var p2=function(n){return (n<10?'0':'')+n};var h=d.getHours(),ap=h<12?'ص':'م',h12=h%12;if(h12===0)h12=12;return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+' '+h12+':'+p2(d.getMinutes())+' '+ap}catch(e){return ''}}function pMonth(){if(!pM){var n=new Date();pM={y:n.getFullYear(),m:n.getMonth()}}return pM}
 function pInMonth(t){var q=new Date(t),m2=pMonth();return q.getFullYear()==m2.y&&q.getMonth()==m2.m}
 function pMonthStats(){var g=0,k=0,n=0,ak=0,ag=0,an=0;(S.profit.e||[]).forEach(function(x){if(!pInMonth(x.t))return;if(x.k=='gave'){g+=x.a;if(x.arch){ag+=x.a;an++}}else{k+=x.a;if(x.arch){ak+=x.a;an++}}n++});return {g:g,k:k,n:n,ak:ak,ag:ag,an:an,net:g-k}}
 function pcalHTML(){var pm=pMonth(),y=pm.y,m=pm.m,n=new Date(),act={};
@@ -3493,7 +3494,7 @@ function expScreen(){return "<div class='row' style='gap:8px;margin:0 0 10px'><b
 try{var _av=(window.Android&&window.Android.appVersion)?window.Android.appVersion():'';var _avj=_av?JSON.parse(_av):null;
 /* v175: رقم النسخة لازم يظهر دايمًا — لو الاسم مش راجع من أندرويد بنستخدم الكود، ولو الاتنين ناقصين بنسيب النص زي ما هو */
 var _nm=_avj?(_avj.name||_avj.code||''):'';
-if(_nm){window.__appVersionName=String(_nm)+(String(_avj.code&&_avj.code!=_nm?' ('+_avj.code+')':''));var _avn=document.getElementById('appvernum');if(_avn)_avn.textContent=window.__appVersionName}}catch(e){}
+if(_nm){window.__appVersionName=String(_nm)+(String(_avj.code&&_avj.code!=_nm?' ('+_avj.code+')':''));var _avn=document.getElementById('appvernum');if(_avn)_avn.textContent=window.__appVersionName+(_avj&&_avj.bt?(' — '+btLabel(_avj.bt)):'')}}catch(e){}
 /* v169: الكيبورد بيقصّر الفيو البصري بس — بنجيب الخانة اللي اتظبط عليها لفوق عشان تفضل باينة */
 document.addEventListener('focusin',function(e){var t=e.target;if(!t||!t.tagName)return;var tg=String(t.tagName).toUpperCase();if(tg!=='INPUT'&&tg!=='SELECT'&&tg!=='TEXTAREA')return;
  setTimeout(function(){try{t.scrollIntoView({block:'center',inline:'nearest'})}catch(e2){try{t.scrollIntoView()}catch(e3){}}},260)});

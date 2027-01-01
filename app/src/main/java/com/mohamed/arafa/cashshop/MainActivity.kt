@@ -593,7 +593,7 @@ class MainActivity : Activity() {
             val info = packageManager.getPackageInfo(packageName, 0)
             @Suppress("DEPRECATION")
             val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
-            JSONObject().put("code", code).put("name", info.versionName ?: "").toString()
+            JSONObject().put("code", code).put("name", info.versionName ?: "").put("bt", com.mohamed.arafa.cashshop.BuildConfig.BUILD_TS).toString()
         } catch (e: Exception) {
             "{\"code\":0,\"name\":\"\"}"
         }

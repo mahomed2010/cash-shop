@@ -1,4 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.text.SimpleDateFormat
+import java.util.Date
+
+/* v200: ختم البناء — التاريخ والوقت بيتولدوا وقت البناء نفسه، مش مكتوبين بإيد حد.
+   نفس الختم بيظهر في الشاشة (عن طريق BuildConfig.BUILD_TS) وبيتسمى بيه ملف الـAPK. */
+val buildTs: Long = System.currentTimeMillis()
+val buildStamp: String = SimpleDateFormat("yyyy-MM-dd-HHmm").format(Date(buildTs))
 
 plugins {
     alias(libs.plugins.android.application)
@@ -13,8 +20,9 @@ android {
         applicationId = "com.mohamed.arafa.cashshop"
         minSdk = 23
         targetSdk = 34
-        versionCode = 199
-        versionName = "199"
+        versionCode = 200
+        versionName = "200"
+        buildConfigField("long", "BUILD_TS", "${buildTs}L")
     }
 
     signingConfigs {
@@ -48,7 +56,7 @@ android {
     }
 
     buildFeatures {
-        buildConfig = false
+        buildConfig = true
     }
 }
 
@@ -62,3 +70,6 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.webkit)
 }
+
+/* ختم البناء بيتكتب في ملف عشان اسم ملف الـAPK وملف التحديث ياخدوه من نفس المصدر */
+rootProject.file("app/build/buildstamp.txt").apply { parentFile.mkdirs(); writeText(buildStamp) }

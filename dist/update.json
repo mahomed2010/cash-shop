@@ -1,8 +1,9 @@
 {
-  "versionCode": 199,
-  "versionName": "199",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/cash-shop-debug-v199.apk",
-  "sha256": "bd21504e3dbbd256cfb2d2a7c43bb31eab4af10901814012a7e59e20ec3f5d2e",
-  "size": 3041855,
-  "note": "v199: جولة تثبيت وتأمين — نفس شغل 198 + حماية بيانات عند الفتح (تنظيف أي صفوف ناقصة/مبالغ غريبة قبل الرسم) + كل بناء برقم نسخة جديد."
+  "versionCode": 200,
+  "versionName": "200",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v200-2027-01-01-0349.apk",
+  "sha256": "a52abee58ed2c099ac7e8f54e4ca49bcdeec1406d506d1ef15f18623adbd3090",
+  "size": 3282872,
+  "note": "v200: شارة النسخة بقت «نسخة 200 — التاريخ والوقت» من ختم البناء نفسه، واسم ملف الـAPK بالتاريخ والوقت. نفس شغل 199.",
+  "file": "citycash-v200-2027-01-01-0349.apk"
 }
