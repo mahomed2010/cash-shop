@@ -1,9 +1,9 @@
 {
-  "versionCode": 211,
-  "versionName": "211",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v211-2027-01-01-2249.apk",
-  "sha256": "91858f7791f3d026b359edd882135f759808893da1e027af5a103712c72422c5",
-  "size": 3047258,
-  "note": "v211: مساحة سفلية حقيقية تحت كل القوايم (body 96px + مساحة الشاشة) عشان آخر كارت في إنستا باي/الخطوط/العملاء مايتغطاش بشريط التنقل، + توحيد شكل رصيد الحركة من v210.",
-  "file": "citycash-v211-2027-01-01-2249.apk"
+  "versionCode": 212,
+  "versionName": "212",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v212-2027-01-02-0109.apk",
+  "sha256": "19fbe9ad3d8d308d9b894c2ab0b17c8a50d752c3dda46acbb8a21c23c145c097",
+  "size": 3285852,
+  "note": "v212: بحث في «البيان» (اليوم ده / كل الأيام) + إصلاح الفوكس والكيبورد في كل خانات البحث (مفيش إعادة رسم للخانة مع كل حرف) + خط الإنبوت 16px عشان مفيش زوم.",
+  "file": "citycash-v212-2027-01-02-0109.apk"
 }

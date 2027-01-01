@@ -8,8 +8,8 @@
 */
 const {spawn} = require('child_process');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const PORT = 9350 + Math.floor(Math.random() * 40);
-const ROOT = '/workspace/build/cash-shop-android';
+const PORT = 9550 + Math.floor(Math.random() * 40);
+const ROOT = '/tmp/build/cash-shop-android';
 const FILE = path.join(ROOT, 'app/src/main/assets/index.html');
 const SEED = path.join(ROOT, 'tools/seed.json');
 const W = 390, H = 844;
