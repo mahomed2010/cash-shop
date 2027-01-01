@@ -1,9 +1,9 @@
 {
-  "versionCode": 209,
-  "versionName": "209",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v209-2027-01-01-2223.apk",
-  "sha256": "b4c22ae6a5edea9ce838ab301e3239039d3cabb1350617b2b8bfdf30057340fd",
-  "size": 3292273,
-  "note": "v209: مسار «نقل للأرشيف» بقى زي Konnash — زر أحمر على سطر «معاملات (N)»، شاشة فيها مربع اختيار للأب وعدّاد الحركات ورصيد كل حركة، وزرار أحمر «أرشفة المعاملات» في الآخر.",
-  "file": "citycash-v209-2027-01-01-2223.apk"
+  "versionCode": 210,
+  "versionName": "210",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v210-2027-01-01-2238.apk",
+  "sha256": "6b7753a1bcf53ef200c22a645d77d454f913bbcc2f2272bc129217c0605d811f",
+  "size": 3280194,
+  "note": "v210: رصيد الحركة بقى شكله واحد في الكارت وشاشة نقل الأرشيف وكشف الخط (قيمة مطلقة + لون المعنى + الرقم معزول LTR) + مساحة تحت آخر كارت إنستا باي عشان مايتغطاش بشريط التنقل.",
+  "file": "citycash-v210-2027-01-01-2238.apk"
 }
