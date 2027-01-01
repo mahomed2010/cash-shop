@@ -1251,7 +1251,7 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       if(!document.querySelector('[data-a=psub][data-v=more]'))throw new Error('back did not land on الأرباح');
     });
     await step('day-card',async function(){
-      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';render();
+      tab='cust';cur='P';view='act';pSub='';pDay=null;pQ='';S.pShape=1;render();
       click('[data-a=day]');
       document.getElementById('dname').value='سطر تجريبي';
       document.getElementById('damt').value='40';
@@ -2252,9 +2252,10 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var card=document.getElementById('expArcCard');
       if(!card)throw new Error('no archive card on مصروفات عامة');
       var t=card.textContent||'';
-      if(t.indexOf(f(80))<0)throw new Error('archive total missing (expected 80): '+t.slice(0,80));
-      if(t.indexOf('الإجمالي مع الأرشيف')>=0)throw new Error('v191: the redundant «الإجمالي مع الأرشيف» row is back on مصروفات عامة');
-      if(t.indexOf(f(50))<0)throw new Error('today archived amount missing (expected 50)');
+      /* v198: كارت الأرشيف عدد بس — مفيش أي مبلغ مؤرشف في أي مكان */
+      if(t.indexOf('حركة')<0)throw new Error('archive card must show a count: '+t.slice(0,80));
+      if(/إجمالي المؤرشف|الإجمالي مع الأرشيف/.test(t))throw new Error('v198: archive card still shows a balance: '+t.slice(0,80));
+      if(t.indexOf('الإجمالي مع الأرشيف')>=0)throw new Error('the redundant «الإجمالي مع الأرشيف» row is back');
       // خصم من الربح
       S.profit.e=[{id:1,k:'took',a:40,d:'شيبسي',cat:'حر',t:now},
                   {id:2,k:'took',a:10,d:'مؤرشف',cat:'حر',t:now,arch:true},
@@ -2263,9 +2264,9 @@ const FIXED_CLOCK = '(function(){var R=window.Date;function D(){ if(arguments.le
       var c2=document.getElementById('pArcCard');
       if(!c2)throw new Error('no archive card on خصم من الربح');
       var t2=c2.textContent||'';
-      if(t2.indexOf(f(10))<0)throw new Error('archived profit-discount total missing (expected 10)');
-      if(t2.indexOf(f(110))<0)throw new Error('grand total with archive missing (expected 110)');
-      if(t2.indexOf(f(50))<0)throw new Error('today with archive missing (expected 50)');
+      /* v198: كارت الأرشيف في خصم من الربح عدد بس */
+      if(t2.indexOf('حركة')<0)throw new Error('profit archive card must show a count: '+t2.slice(0,80));
+      if(/إجمالي المؤرشف|الإجمالي مع الأرشيف/.test(t2))throw new Error('v198: profit archive card still shows a balance: '+t2.slice(0,80));
       // نفس قاعدة مصروفات عامة: الشهر والنهاردة شاملين المؤرشف، ومكتوب منه كام
       var pc=document.getElementById('pcard').textContent||'';
       if(pc.indexOf(f(50))<0)throw new Error('the day figure on the period card does not include the archived row (expected 50)');
