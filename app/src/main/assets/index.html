@@ -3614,11 +3614,15 @@ if(rp.t=='custs'||rp.t=='lines'||rp.t=='exp'){var M=repNew();await pdfFromBox(bo
 var A=repAcct();if(!A){toast('اختار حساب من القائمة الأول.');return}
 var o=A.o,kind=A.t=='line'?'الخط':A.t=='sup'?'المورد':'العميل',nm=ph(o.nm||o.n||'');
 await pdfFromPages(stmtParts({n:nm,p:o.p||'',e:o.e||[]},kind,true),'كشف-'+kind+'-'+slug(nm)+'-'+repFileStamp()+'.pdf','كشف '+kind+' '+nm+' · '+profitRepLabel())}
-/* ===== v221: تاب «توزيع الأرباح» — تلات قوايم =====
-   مفيش أي تغيير في أي شاشة تانية. كل الأرقام بتتقرا من نفس مصدر بيانات التطبيق:
-   الأرباح من S.profit.e، والداخل من عمليات العملاء S.ops.
-   التخزين في مفتاح جديد S.div (مفيش هجرة ومفيش لمس لأي مفتاح قديم). */
-var divTab='d1', divMo='', divYear=0, divDraft=null;
+/* ===== v222: تاب «توزيع الأرباح» — تلات قوايم =====
+   القواعد المحسومة من محمد:
+   - نصيب الشريك = مبلغه ÷ إجمالي رأس المال × الربح الموزَّع.
+   - المبلغ النهائي: بيتعدّل يدوي، ولو مفيش تعديل يبقى النصيب المحسوب.
+   - نسبة الإدارة % بتعمل pre-fill لللي يستلمه الشريك (النهائي × (1 − النسبة)).
+   - الرقم اللي بيكتبه في «يستلم» هو اللي بيفوز، والإدارة = النهائي − يستلم (محسوبة، مش مكتوبة).
+   - الشريك الأساسي (ينفع أكتر من واحد) بياخد نصيبه كامل من غير إدارة.
+   - التقريب لأقرب قرش بالقطع مش بالزيادة، والباقي وفرق التقريب ظاهرين على الشاشة. */
+var divTab='d1', divMo='', divYear=0, divDraft=null, divOpen={};
 function divInit(){
   if(!S.div||typeof S.div!=='object')S.div={};
   if(!Array.isArray(S.div.p))S.div.p=[];
@@ -3626,18 +3630,13 @@ function divInit(){
   S.div.p.forEach(function(p){if(p.amt==null||isNaN(+p.amt))p.amt=0;p.amt=+p.amt||0});
   return S.div;
 }
+function dvH(){ return !!divInit().hide }
+function dvF(v){ return dvH()?'••••':f(v) }
+function dvN(v,suf){ return dvH()?'••••':(String(v)+(suf||'')) }
+function dvCents(v){ return Math.floor((Number(v)||0)*100+1e-7)/100 }
 function divMoKey(){return divMo||mkey()}
 function divMoLabel(k){var q=String(k||'').split('-');return (MN[+q[1]]||'')+' '+q[0]}
 function divMoShift(n){var q=divMoKey().split('-'),d=new Date(+q[0],+q[1]+n,1);divMo=d.getFullYear()+'-'+d.getMonth();divDraft=null}
-function divMoList(n){
-  var out=[],d=new Date(),i;
-  for(i=0;i<n;i++){var x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(x.getFullYear()+'-'+x.getMonth())}
-  var saved=divInit().d||{};
-  Object.keys(saved).forEach(function(k){if(out.indexOf(k)<0)out.push(k)});
-  return out;
-}
-/* أرقام الشهر من نفس منطق شاشة الأرباح: الربح الكلي = سطور الربح، المصروفات = الخصم من الربح،
-   والصافي = الفرق. المؤرشف داخل في الرقمين وباين تحت كل رقم منه كام مؤرشف. */
 function divFigures(k){
   var gave=0,took=0,gaveArch=0,tookArch=0,cats={},order=[];
   ((S.profit&&S.profit.e)||[]).forEach(function(x){
@@ -3661,30 +3660,37 @@ function divCapTotal(){var t=0;divInit().p.forEach(function(p){t+=(+p.amt||0)});
 function divDraftFor(k){
   if(divDraft&&divDraft.k===k)return divDraft;
   var D=divInit(),saved=D.d[k]||{},fig=divFigures(k);
-  var d={k:k,profit:(saved.profit!=null?+saved.profit:fig.net),final:{},mg:{}};
+  var d={k:k,profit:(saved.profit!=null?+saved.profit:fig.net),final:{},mg:{},recv:{}};
   (saved.rows||[]).forEach(function(r){
     if(r.final!=null)d.final[r.id]=r.final;
-    if(r.mg!=null)d.mg[r.id]=r.mg;
+    if(r.pct!=null&&+r.pct!==0)d.mg[r.id]=r.pct;
+    var got=(r.recv!=null?r.recv:r.part);
+    if(got!=null)d.recv[r.id]=got;
   });
   divDraft=d;return d;
 }
-/* القسمة: نصيب = مبلغ الشريك ÷ إجمالي رأس المال × الربح الموزَّع.
-   الشريك الأساسي نصيبه كامل من غير قسمة إدارة. الباقي: مبلغ نهائي يكتبه هو،
-   بيتقسم بين الشريك والإدارة بنسبة يكتبها كل مرة. التقريب لأقرب قرش (خانتين). */
 function divCalc(){
   var k=divMoKey(),d=divDraftFor(k),D=divInit(),tot=divCapTotal(),profit=+d.profit||0;
-  var rows=[],sumBase=0,sumFinal=0,sumMg=0,sumPart=0;
+  var rows=[],sumBase=0,sumFinal=0,sumMg=0,sumRecv=0,cum=0;
   D.p.forEach(function(p){
     var base=(tot>0)?r2(((+p.amt||0)/tot)*profit):0;
     var main=!!p.main;
     var fv=(!main&&d.final[p.id]!=null&&d.final[p.id]!=='')?r2(+d.final[p.id]):base;
-    var pct=(!main&&d.mg[p.id]!=null&&d.mg[p.id]!=='')?Math.max(0,Math.min(100,+d.mg[p.id]||0)):0;
-    var mg=main?0:r2(fv*pct/100);
-    var part=r2(fv-mg);
-    rows.push({id:p.id,name:(p.name||'شريك'),amt:+p.amt||0,main:main,base:base,fin:fv,pct:pct,mg:mg,part:part});
-    sumBase=r2(sumBase+base);sumFinal=r2(sumFinal+fv);sumMg=r2(sumMg+mg);sumPart=r2(sumPart+part);
+    var pct=0,pre=0,recv=0,mgv=0;
+    if(main){ recv=fv; pct=0; mgv=0; pre=fv }
+    else{
+      pct=(d.mg[p.id]!=null&&d.mg[p.id]!=='')?Math.max(0,Math.min(100,+d.mg[p.id]||0)):0;
+      pre=dvCents(fv*(1-pct/100));
+      recv=(d.recv[p.id]!=null&&d.recv[p.id]!=='')?r2(+d.recv[p.id]):pre;
+      mgv=r2(fv-recv);
+    }
+    cum=r2(cum+(+p.amt||0));
+    var restAmt=r2(tot-cum), restPct=tot>0?r2(restAmt/tot*100):null;
+    rows.push({id:p.id,name:(p.name||'شريك'),amt:+p.amt||0,main:main,base:base,fin:fv,pct:pct,pre:pre,recv:recv,mg:mgv,part:recv,
+               restAmt:restAmt,restPct:restPct});
+    sumBase=r2(sumBase+base);sumFinal=r2(sumFinal+fv);sumMg=r2(sumMg+mgv);sumRecv=r2(sumRecv+recv);
   });
-  return {k:k,profit:profit,tot:tot,rows:rows,sumBase:sumBase,sumFinal:sumFinal,sumMg:sumMg,sumPart:sumPart,
+  return {k:k,profit:profit,tot:tot,rows:rows,sumBase:sumBase,sumFinal:sumFinal,sumMg:sumMg,sumRecv:sumRecv,sumPart:sumRecv,
           rest:r2(profit-sumFinal),drift:r2(sumBase-profit)};
 }
 function dvTab(v,l){var on=divTab===v;
@@ -3695,91 +3701,134 @@ function dvMoBar(k){
    +'<b style="flex:1;text-align:center;font-size:16px">'+esc(divMoLabel(k))+'</b>'
    +'<button class="ghost" data-a="divmo" data-v="1" style="width:auto;margin:0;padding:8px 10px;font-size:12.5px">الشهر التالي</button></div>';
 }
+function dvChev(on){ return "<span style='display:inline-flex;transform:rotate("+(on?'90':'0')+"deg);transition:transform .15s;color:var(--sky)'>"+pChev13()+"</span>" }
+/* v222: خط أكبر للتاب كله — نفس العائلة، بس الحجم والمسافات أكبر. القواعد دي بتتطبق على
+   التاب بس (.dv) وبـ!important عشان تغلب المقاسات المكتوبة جوه العناصر. */
+function dvStyle(){ return "<style>"
+ +".dv .sub{font-size:13.5px!important;line-height:1.75!important;font-weight:700!important}"
+ +".dv .k{font-size:13.5px!important;font-weight:800!important}"
+ +".dv .item b{font-size:18px!important;font-weight:800!important}"
+ +".dv .row>b{font-size:18px!important;font-weight:800!important}"
+ +".dv input{font-size:20px!important;padding:14px 12px!important;font-weight:800!important}"
+ +".dv #divProfit{font-size:22px!important}"
+ +".dv table td{font-size:13px!important;padding:9px 6px!important;font-weight:700!important}"
+ +".dv table th{font-size:12.5px!important;padding:9px 6px!important}"
+ +".dv .seg button{font-size:14px!important;padding:12px 6px!important}"
+ +".dv .ghost{font-size:13.5px!important}"
+ +".dv .item{padding-top:14px!important;padding-bottom:14px!important}"
+ +".dv .row>.k{min-width:0}"
+ +"</style>" }
 function divView(){
   divInit();
-  var k=divMoKey();
+  var k=divMoKey(), hid=dvH();
   var tabs="<div class='seg'>"+dvTab('d1','توزيع الربح')+dvTab('d2','ملخص الشركاء')+dvTab('d3','العائد لكل 1000')+"</div>";
+  var eye="<div class='row' style='margin:8px 2px 0'><span class='sub' style='flex:1'>"+(hid?'الأرقام مخفية':'الأرقام ظاهرة')+"</span>"
+    +"<button class='ghost' data-a='diveye' style='width:auto;margin:0;padding:8px 12px;font-size:13px;font-weight:800'>"+(hid?'إظهار الأرقام':'إخفاء الأرقام')+"</button></div>";
   var body=divTab=='d2'?divList2(k):divTab=='d3'?divList3(k):divList1(k);
-  return tabs+body+'<div style="height:80px"></div>';
+  return dvStyle()+'<div class="dv">'+tabs+eye+body+'</div><div style="height:80px"></div>';
 }
 function divList1(k){
   var c=divCalc(),fig=divFigures(k),D=divInit();
-  var cap='<div class="card" style="padding:12px"><div class="row"><b style="font-size:16px">رأس المال</b><span class="sub">إجمالي '+f(c.tot)+'</span></div>';
-  cap+=D.p.length?D.p.map(function(p){
-    return "<button class='item' data-a='divpedit' data-id='"+p.id+"' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 2px'>"
-      +"<div style='min-width:0'><b style='font-size:15.5px'>"+esc(p.name||'شريك')+(p.main?" <span class='tag' style='color:var(--sky)'>أساسي</span>":"")+"</b>"
-      +"<div class='sub'>"+(c.tot>0?('نسبته من رأس المال '+r2(((+p.amt||0)/c.tot)*100)+'%'):'—')+"</div></div>"
-      +"<div style='display:flex;align-items:center;gap:6px;flex:none'><b style='font-size:16px;white-space:nowrap'>"+f(+p.amt||0)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>";
-  }).join(''):"<div class='sub' style='padding:8px 2px'>مفيش شركاء. ضيف الشريك الأساسي الأول.</div>";
-  cap+='<button class="ghost" data-a="divpadd" style="width:100%;margin-top:8px">+ شريك</button></div>';
+  var capOpen=(D.capOpen===undefined)?true:!!D.capOpen;
+  var cap='<div class="card" style="padding:12px">'
+    +'<button class="ghost" data-a="divcap" aria-expanded="'+(capOpen?'true':'false')+'" style="width:100%;margin:0;border:0;background:none;padding:0;display:flex;align-items:center;gap:8px;color:var(--ink);font:inherit">'
+    +'<b style="font-size:16px;flex:1;text-align:right">رأس المال</b>'
+    +'<span class="sub">إجمالي '+dvF(c.tot)+'</span>'+dvChev(capOpen)+'</button>';
+  if(capOpen){
+    cap+=D.p.length?D.p.map(function(p){
+      return "<button class='item' data-a='divpedit' data-id='"+p.id+"' style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 2px'>"
+        +"<div style='min-width:0'><b style='font-size:15.5px'>"+esc(p.name||'شريك')+(p.main?" <span class='tag' style='color:var(--sky)'>أساسي</span>":"")+"</b>"
+        +"<div class='sub'>"+(c.tot>0?('نسبته من رأس المال '+dvN(r2(((+p.amt||0)/c.tot)*100),'%')):'—')+"</div></div>"
+        +"<div style='display:flex;align-items:center;gap:6px;flex:none'><b class='ltr' style='font-size:16px;white-space:nowrap'>"+dvF(+p.amt||0)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>";
+    }).join(''):"<div class='sub' style='padding:8px 2px'>مفيش شركاء. ضيف الشريك الأساسي الأول.</div>";
+    cap+='<button class="ghost" data-a="divpadd" style="width:100%;margin-top:8px">+ شريك</button>';
+  }
+  cap+='</div>';
 
   var prof='<div class="card" style="padding:12px"><div class="k">الربح الموزَّع</div>'
-    +'<input id="divProfit" data-div="profit" inputmode="decimal" value="'+c.profit+'" style="font-size:20px;font-weight:800">'
-    +'<div class="row" style="margin-top:8px;gap:8px"><span class="sub" style="flex:1">صافي الشهر من الأرباح: '+f(fig.net)+'</span>'
+    +'<input id="divProfit" data-div="profit" inputmode="decimal" value="'+(dvH()?'':c.profit)+'" placeholder="اكتب الربح اللي هيتوزع" style="font-size:20px;font-weight:800">'
+    +'<div class="row" style="margin-top:8px;gap:8px"><span class="sub" style="flex:1">صافي الشهر من الأرباح: '+dvF(fig.net)+'</span>'
     +'<button class="ghost" data-a="divuse" style="width:auto;margin:0;padding:8px 10px;font-size:12.5px">استخدم صافي الشهر</button></div></div>';
 
   var rows=c.rows.length?c.rows.map(function(r){
-    var inp=function(kind,val,extra){
-      return "<input data-div='"+kind+"' data-id='"+r.id+"' inputmode='decimal' value='"+val+"' style='width:100%;padding:8px;font-size:15px;text-align:center"+(extra||'')+"'>";
-    };
+    var op=!!divOpen[r.id];
+    var head="<button class='ghost' data-a='divopen' data-id='"+r.id+"' aria-expanded='"+(op?'true':'false')+"' style='width:100%;margin:0;border:0;background:none;padding:10px 2px;display:flex;align-items:center;gap:8px;color:var(--ink);font:inherit;text-align:right'>"
+      +"<span style='flex:1;min-width:0'><b style='font-size:15.5px'>"+esc(r.name)+(r.main?" <span class='tag' style='color:var(--sky)'>أساسي</span>":"")+"</b>"
+      +"<div class='sub'>يستلم "+dvF(r.recv)+"</div></span>"+dvChev(op)+"</button>";
+    if(!op)return "<div class='item' style='display:block;padding:2px 0'>"+head+"</div>";
     var body='';
     if(r.main){
-      body="<div class='row' style='margin-top:6px'><span class='sub'>الشريك الأساسي — نصيبه كامل من غير قسمة إدارة</span></div>";
+      body="<div class='row' style='margin-top:6px'><span class='sub'>شريك أساسي — نصيبه كامل من غير قسمة إدارة</span></div>";
     }else{
-      body="<div style='display:flex;gap:8px;margin-top:6px'>"
-        +"<div style='flex:1'><div class='sub' style='margin-bottom:4px'>المبلغ النهائي</div>"+inp('final',r.fin)+"</div>"
-        +"<div style='flex:1'><div class='sub' style='margin-bottom:4px'>إدارة %</div>"+inp('mg',(divDraftFor(k).mg[r.id]!=null?divDraftFor(k).mg[r.id]:''))+"</div>"
+      body="<div style='margin-top:8px'>"
+        +"<div class='sub' style='margin-bottom:4px'>المبلغ النهائي (اكتب رقمك لو عايز تغيّره)</div>"
+        +"<input data-div='final' data-id='"+r.id+"' inputmode='decimal' value='"+((divDraftFor(k).final[r.id]!=null)?divDraftFor(k).final[r.id]:r.fin)+"' style='width:100%;padding:12px;font-size:17px;text-align:center'>"
+        +"<div class='sub' style='margin:10px 0 4px'>نسبة الإدارة % (بتظبّط «يستلم» تلقائي — مثال 50 يعني نص النهائي)</div>"
+        +"<input data-div='mg' data-id='"+r.id+"' inputmode='decimal' placeholder='اكتب النسبة' value='"+((divDraftFor(k).mg[r.id]!=null)?divDraftFor(k).mg[r.id]:'')+"' style='width:100%;padding:12px;font-size:17px;text-align:center'>"
+        +"<div class='sub' style='margin:10px 0 4px'>يستلم (الرقم اللي بيفوز — عدّله زي ما تحب)</div>"
+        +"<input data-div='recv' data-id='"+r.id+"' inputmode='decimal' value='"+(dvH()?'':r.recv)+"' style='width:100%;padding:12px;font-size:17px;text-align:center'>"
         +"</div>";
     }
-    return "<div class='item' style='display:block;padding:12px 2px'>"
-      +"<div class='row'><b style='font-size:15.5px'>"+esc(r.name)+"</b><span class='sub'>نصيبه المحسوب "+f(r.base)+"</span></div>"
+    return "<div class='item' style='display:block;padding:2px 0'>"+head
+      +"<div style='padding:0 2px 10px'>"
+      +"<div class='row'><span class='sub'>نصيبه المحسوب</span><b class='ltr' style='font-size:14.5px'>"+dvF(r.base)+"</b></div>"
       +body
       +"<div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'>"
-      +"<span class='sub'>الإدارة <b id='divMg_"+r.id+"'>"+f(r.mg)+"</b><span id='divPct_"+r.id+"'>"+(r.main?'':' · '+r.pct+'%')+"</span></span>"
-      +"<b style='font-size:16px'>يستلم <span id='divPart_"+r.id+"'>"+f(r.part)+"</span></b></div></div>";
+      +"<span class='sub'>الإدارة <b id='divMg_"+r.id+"'>"+dvF(r.mg)+"</b><span id='divPct_"+r.id+"'>"+(r.main?'':' · '+dvN(r.pct,'%'))+"</span></span>"
+      +"<b style='font-size:16px'>يستلم <span id='divPart_"+r.id+"'>"+dvF(r.recv)+"</span></b></div>"
+      +"<div class='row' style='margin-top:6px;background:var(--bg);border-radius:10px;padding:8px 10px'>"
+      +"<span class='sub'>الباقي بعد كده من رأس المال</span>"
+      +"<b class='ltr' style='font-size:14.5px;white-space:nowrap'>"+dvF(r.restAmt)+(r.restPct==null?'':' · '+dvN(r.restPct,'%'))+"</b></div>"
+      +"</div></div>";
   }).join(''):"<div class='empty'>ضيف شركاء الأول عشان يظهر التوزيع.</div>";
 
-  var dist='<div class="card" style="padding:12px"><div class="row"><b style="font-size:16px">التوزيع</b><span class="sub">'+c.rows.length+' شريك</span></div>'+rows+'</div>';
+  var dist='<div class="card" style="padding:12px"><div class="row"><b style="font-size:16px">التوزيع</b><span class="sub">'+c.rows.length+' شريك · اضغط على الشريك يفتح تفاصيله</span></div>'+rows+'</div>';
 
-  var tot='<div class="card" id="divTot" style="padding:12px">'+divTotalsHTML(c)+'</div>'
+  var totOpen=!!D.totOpen;
+  var tot='<div class="card" id="divTot" style="padding:12px">'
+    +'<button class="ghost" data-a="divtot" aria-expanded="'+(totOpen?'true':'false')+'" style="width:100%;margin:0;border:0;background:none;padding:0;display:flex;align-items:center;gap:8px;color:var(--ink);font:inherit">'
+    +'<b style="font-size:16px;flex:1;text-align:right">الإجماليات</b>'
+    +'<span class="sub">يستلمه الشركاء '+dvF(c.sumRecv)+'</span>'+dvChev(totOpen)+'</button>'
+    +(totOpen?divTotalsHTML(c):'')
+    +'</div>'
     +'<button class="primary" data-a="divsave" style="margin-top:10px">احفظ توزيع '+esc(divMoLabel(k))+'</button>';
   return dvMoBar(k)+cap+prof+dist+tot;
 }
 function divTotalsHTML(c){
-  var line=function(l,v,col){return "<div class='row' style='margin-top:6px'><span class='k'>"+l+"</span><b class='"+(col||'')+"' style='font-size:16px;white-space:nowrap'>"+f(v)+"</b></div>"};
+  var line=function(l,v,col){return "<div class='row' style='margin-top:6px'><span class='k'>"+l+"</span><b class='"+(col||'')+" ltr' style='font-size:16px;white-space:nowrap'>"+dvF(v)+"</b></div>"};
   var h=line('الربح الموزَّع',c.profit)+line('مجموع الأنصبة المحسوبة',c.sumBase)
    +line('إجمالي المبالغ النهائية',c.sumFinal)
-   +line('منها إدارة',c.sumMg,'neg')
-   +line('يستلمه الشركاء',c.sumPart,'pos');
+   +line('يستلمه الشركاء',c.sumRecv,'pos')
+   +line('إجمالي الإدارة',c.sumMg,'neg');
   if(Math.abs(c.rest)>0.004)h+=line(c.rest>0?'باقي غير موزَّع (لسه مع المحل)':'زيادة على الربح (مغطاة من المحل)',c.rest,c.rest>0?'':'neg');
   else h+=line('باقي غير موزَّع',0);
   if(Math.abs(c.drift)>0.004)h+=line('فرق تقريب الأنصبة المحسوبة',c.drift);
-  h+="<div class='sub' style='margin-top:8px;line-height:1.8'>التقريب لأقرب قرش (خانتين). الباقي وفرق التقريب ظاهرين فوق ومش بيختفوا في أي حساب.</div>";
+  h+="<div class='sub' style='margin-top:8px;line-height:1.8'>التقريب لأقرب قرش بالقطع (مش بالزيادة). الباقي وفرق التقريب ظاهرين فوق ومش بيختفوا في أي حساب.</div>";
   return h;
 }
 function divList2(k){
   var fig=divFigures(k),D=divInit(),y=divYear||(+String(k).split('-')[0]);
   var cats=fig.cats.filter(function(c){return Math.abs(c.a)>0.004});
   var brk='<div class="card" style="padding:12px"><div class="row"><b style="font-size:16px">'+esc(divMoLabel(k))+'</b><span class="sub">'+cats.length+' بند مصروف</span></div>'
-    +"<div class='row' style='margin-top:8px'><span class='k'>الربح الكلي قبل المصروفات</span><b class='pos' style='font-size:16px;white-space:nowrap'>"+f(fig.gave)+"</b></div>"
-    +(cats.length?cats.map(function(c){return "<div class='row' style='margin-top:6px'><span class='k'>"+esc(c.n)+"</span><b class='neg' style='font-size:15px;white-space:nowrap'>"+f(c.a)+"</b></div>"}).join(''):"<div class='sub' style='margin-top:6px'>مفيش مصروفات في الشهر ده</div>")
-    +"<div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'><span class='k'>إجمالي المصروفات</span><b class='neg' style='font-size:16px;white-space:nowrap'>"+f(fig.took)+"</b></div>"
-    +"<div class='row' style='margin-top:6px'><span class='k'>صافي الربح</span><b class='"+(fig.net>0?'pos':fig.net<0?'neg':'')+"' style='font-size:18px;white-space:nowrap'>"+f(fig.net)+"</b></div>"
+    +"<div class='row' style='margin-top:8px'><span class='k'>الربح الكلي قبل المصروفات</span><b class='pos ltr' style='font-size:16px;white-space:nowrap'>"+dvF(fig.gave)+"</b></div>"
+    +(cats.length?cats.map(function(c){return "<div class='row' style='margin-top:6px'><span class='k'>"+esc(c.n)+"</span><b class='neg ltr' style='font-size:15px;white-space:nowrap'>"+dvF(c.a)+"</b></div>"}).join(''):"<div class='sub' style='margin-top:6px'>مفيش مصروفات في الشهر ده</div>")
+    +"<div class='row' style='margin-top:8px;border-top:1px solid var(--line);padding-top:8px'><span class='k'>إجمالي المصروفات</span><b class='neg ltr' style='font-size:16px;white-space:nowrap'>"+dvF(fig.took)+"</b></div>"
+    +"<div class='row' style='margin-top:6px'><span class='k'>صافي الربح</span><b class='"+(fig.net>0?'pos':fig.net<0?'neg':'')+" ltr' style='font-size:18px;white-space:nowrap'>"+dvF(fig.net)+"</b></div>"
     +"<div class='sub' style='margin-top:6px'>المصروفات ببنودها اللي فيها مصروف الشهر ده بس.</div></div>";
-
   var months=[];for(var m=0;m<12;m++)months.push(y+'-'+m);
-  var got={};(D.d||{});
   var cell=function(pid,mk2){
-    var s=(D.d[mk2]&&D.d[mk2].rows||[]).filter(function(r){return r.id==pid})[0];
-    return s?r2(+s.part||0):null;
+    var s2=(D.d[mk2]&&D.d[mk2].rows||[]).filter(function(r){return r.id==pid})[0];
+    if(!s2)return null;
+    var v=(s2.recv!=null?s2.recv:s2.part);
+    return v==null?null:r2(+v||0);
   };
   var th="padding:8px 6px;background:var(--bg);text-align:center;font-weight:800;font-size:11.5px;white-space:nowrap;border-bottom:1px solid var(--line)";
   var td="padding:8px 6px;text-align:center;font-size:12px;white-space:nowrap;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums";
   var head="<tr><th style='"+th+";position:sticky;right:0;z-index:3;background:var(--bg)'>الشريك</th>"+months.map(function(mk2){var q=mk2.split('-');return "<th style='"+th+"'>"+(MN[+q[1]]||q[1])+"</th>"}).join('')+"<th style='"+th+"'>الإجمالي</th></tr>";
   var body=D.p.length?D.p.map(function(p){
     var tot=0;
-    var tds=months.map(function(mk2){var v=cell(p.id,mk2);if(v!=null)tot=r2(tot+v);return "<td style='"+td+";color:"+(v?'var(--ink)':'var(--mute)')+"'>"+(v!=null?f(v):'—')+"</td>"}).join('');
-    return "<tr><td style='"+td+";text-align:right;font-weight:700;position:sticky;right:0;background:var(--card);z-index:2'>"+esc(p.name||'شريك')+(p.main?" <span class='tag' style='color:var(--sky)'>أساسي</span>":"")+"</td>"+tds+"<td style='"+td+";font-weight:800'>"+f(tot)+"</td></tr>";
+    var tds=months.map(function(mk2){var v=cell(p.id,mk2);if(v!=null)tot=r2(tot+v);return "<td style='"+td+";color:"+(v!=null?'var(--ink)':'var(--mute)')+"'>"+(v!=null?dvF(v):'—')+"</td>"}).join('');
+    return "<tr><td style='"+td+";text-align:right;font-weight:700;position:sticky;right:0;background:var(--card);z-index:2'>"+esc(p.name||'شريك')+(p.main?" <span class='tag' style='color:var(--sky)'>أساسي</span>":"")+"</td>"+tds+"<td style='"+td+";font-weight:800'>"+dvF(tot)+"</td></tr>";
   }).join(''):"<tr><td colspan='14' style='"+td+"'>مفيش شركاء ولا توزيعات محفوظة.</td></tr>";
   var table='<div class="card" style="padding:8px;overflow-x:auto"><div class="row" style="margin-bottom:6px;gap:8px">'
     +'<button class="ghost" data-a="divyr" data-v="-1" style="width:auto;margin:0;padding:8px 10px;font-size:12.5px">سنة أقدم</button>'
@@ -3793,17 +3842,17 @@ function divList3(k){
   var fig=divFigures(k);
   var per=function(v){return fig.turnover>0?r2(v/fig.turnover*1000):null};
   var g=per(fig.gave),n=per(fig.net);
-  var big=function(l,v,col,sub){return "<div class='card' style='padding:14px'><div class='k'>"+l+"</div><div class='"+col+"' style='font-size:28px;font-weight:800;line-height:1.25'>"+(v==null?'—':f(v))+"</div>"+(sub?"<div class='sub' style='margin-top:4px'>"+sub+"</div>":"")+"</div>"};
+  var big=function(l,v,col){return "<div class='card' style='padding:14px'><div class='k'>"+l+"</div><div class='"+col+" ltr' style='font-size:28px;font-weight:800;line-height:1.25'>"+(v==null?'—':dvF(v))+"</div></div>"};
   var cards="<div style='display:flex;gap:10px;flex-wrap:wrap'>"
    +"<div style='flex:1;min-width:calc(50% - 5px)'>"+big('العائد لكل 1000 · إجمالي',g,'pos')+"</div>"
    +"<div style='flex:1;min-width:calc(50% - 5px)'>"+big('العائد لكل 1000 · صافي',n,fig.net>0?'pos':fig.net<0?'neg':'')+"</div></div>";
   var det='<div class="card" style="padding:12px">'
-   +"<div class='row'><span class='k'>الربح الكلي قبل المصروفات</span><b style='font-size:16px'>"+f(fig.gave)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>صافي الربح بعد المصروفات</span><b style='font-size:16px'>"+f(fig.net)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>إجمالي الداخل</span><b style='font-size:16px'>"+f(fig.turnover)+"</b></div>"
+   +"<div class='row'><span class='k'>الربح الكلي قبل المصروفات</span><b class='ltr' style='font-size:16px'>"+dvF(fig.gave)+"</b></div>"
+   +"<div class='row' style='margin-top:6px'><span class='k'>صافي الربح بعد المصروفات</span><b class='ltr' style='font-size:16px'>"+dvF(fig.net)+"</b></div>"
+   +"<div class='row' style='margin-top:6px'><span class='k'>إجمالي الداخل</span><b class='ltr' style='font-size:16px'>"+dvF(fig.turnover)+"</b></div>"
    +"<div class='row' style='margin-top:6px'><span class='k'>عدد العمليات</span><b style='font-size:16px'>"+fig.opsN+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>تحويل من الخط</span><b style='font-size:15px'>"+f(fig.send)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>استلام على الخط</span><b style='font-size:15px'>"+f(fig.recv)+"</b></div>"
+   +"<div class='row' style='margin-top:6px'><span class='k'>تحويل من الخط</span><b class='ltr' style='font-size:15px'>"+dvF(fig.send)+"</b></div>"
+   +"<div class='row' style='margin-top:6px'><span class='k'>استلام على الخط</span><b class='ltr' style='font-size:15px'>"+dvF(fig.recv)+"</b></div>"
    +"<div class='sub' style='margin-top:8px;line-height:1.85'>إجمالي الداخل = مجموع مبالغ عمليات العملاء في الشهر (تحويل + استلام) من تاب العمليات. شحن الخطوط من النقدية حركة داخلية ومش بيتحسب داخل.</div>"
    +(fig.turnover>0?'':"<div class='sub' style='margin-top:6px;color:var(--bad)'>مفيش عمليات في الشهر ده، فالعائد لكل 1000 مش محسوب.</div>")
    +'</div>';
@@ -3811,8 +3860,8 @@ function divList3(k){
 }
 function divSave(){
   var c=divCalc(),D=divInit(),k=c.k;
-  D.d[k]={profit:c.profit,mg:c.sumMg,part:c.sumPart,rest:c.rest,drift:c.drift,at:Date.now(),
-    rows:c.rows.map(function(r){return {id:r.id,name:r.name,amt:r.amt,base:r.base,final:r.fin,mg:r.mg,part:r.part,pct:r.pct,main:r.main}})};
+  D.d[k]={profit:c.profit,mg:c.sumMg,recv:c.sumRecv,part:c.sumRecv,rest:c.rest,drift:c.drift,at:Date.now(),
+    rows:c.rows.map(function(r){return {id:r.id,name:r.name,amt:r.amt,base:r.base,final:r.fin,pct:r.pct,pre:r.pre,recv:r.recv,mg:r.mg,part:r.recv,main:r.main}})};
   save();toast('اتحفظ توزيع '+divMoLabel(k));
 }
 function divPartnerSheet(id){
@@ -3821,14 +3870,13 @@ function divPartnerSheet(id){
   SHEET_BIG=true;
   sheet(p?'بيانات الشريك':'شريك جديد',
     fld('name','الاسم','text',p?esc(p.name||''):'')+fld('amt','المبلغ في رأس المال','amount',p?String(p.amt):'')+
-    "<label for='main'>الشريك الأساسي (نصيبه كامل من غير قسمة إدارة)</label><select id='main' name='main'><option value='0'"+(isMain?'':' selected')+">لأ</option><option value='1'"+(isMain?' selected':'')+">أيوه</option></select>"+
+    "<label for='main'>شريك أساسي (نصيبه كامل من غير قسمة إدارة) — ينفع أكتر من واحد</label><select id='main' name='main'><option value='0'"+(isMain?'':' selected')+">لأ</option><option value='1'"+(isMain?' selected':'')+">أيوه</option></select>"+
     (p?"<button type='button' class='ghost' data-a='divpdel' data-id='"+p.id+"' style='width:100%;margin-top:10px;color:var(--bad)'>امسح الشريك</button>":''),
     function(d){
       var nm=String(d.name||'').trim();if(!nm)return 'اكتب اسم الشريك.';
       var amt=+toLatinDigits(String(d.amt||'0')).replace(/[^\d.]/g,'');
       if(isNaN(amt)||amt<0)return 'اكتب مبلغ صحيح.';
       var main=String(d.main)=='1';
-      if(main)D.p.forEach(function(x){x.main=false});
       if(p){p.name=nm;p.amt=amt;p.main=main}
       else D.p.push({id:newId(D.p),name:nm,amt:amt,main:main});
       divDraft=null;
@@ -3845,6 +3893,10 @@ document.addEventListener('click',function(e){
   if(a=='divpdel'){var id=t.dataset.id;divInit().p=divInit().p.filter(function(x){return String(x.id)!==String(id)});divDraft=null;save();sheetCloseAnim();render();return}
   if(a=='divuse'){var fg=divFigures(divMoKey());divDraftFor(divMoKey()).profit=fg.net;render();return}
   if(a=='divsave'){divSave();return}
+  if(a=='divopen'){var pid=t.dataset.id;divOpen[pid]=!divOpen[pid];render();return}
+  if(a=='divcap'){var D=divInit();D.capOpen=(D.capOpen===undefined)?false:!D.capOpen;save();render();return}
+  if(a=='divtot'){var D3=divInit();D3.totOpen=!D3.totOpen;save();render();return}
+  if(a=='diveye'){var D2=divInit();D2.hide=!D2.hide;save();render();return}
 });
 document.addEventListener('input',function(e){
   var el=e.target;if(!el||!el.getAttribute||!el.getAttribute('data-div'))return;
@@ -3852,16 +3904,17 @@ document.addEventListener('input',function(e){
   var raw=toLatinDigits(String(el.value||'')).replace(/[^\d.]/g,'');
   if(kind=='profit'){d.profit=raw===''?0:(+raw||0)}
   else if(kind=='final'){d.final[el.getAttribute('data-id')]=raw}
-  else if(kind=='mg'){d.mg[el.getAttribute('data-id')]=raw}
+  else if(kind=='mg'){d.mg[el.getAttribute('data-id')]=raw;delete d.recv[el.getAttribute('data-id')]}
+  else if(kind=='recv'){d.recv[el.getAttribute('data-id')]=raw}
   divPaint();
 },true);
-/* تحديث الأرقام في مكانها من غير أي إعادة رسم — عشان أول دوسة على أي زرار متضيعش والخانة متفقدش الفوكس */
+/* تحديث الأرقام في مكانها من غير إعادة رسم — أول دوسة على أي زرار متضيعش والخانة متفقدش الفوكس */
 function divPaint(){
   var c=divCalc();
   c.rows.forEach(function(r){
-    var mg=document.getElementById('divMg_'+r.id);if(mg)mg.textContent=f(r.mg);
-    var pc=document.getElementById('divPct_'+r.id);if(pc)pc.textContent=(r.main?'':' · '+r.pct+'%');
-    var pt=document.getElementById('divPart_'+r.id);if(pt)pt.textContent=f(r.part);
+    var mg=document.getElementById('divMg_'+r.id);if(mg)mg.textContent=dvF(r.mg);
+    var pc=document.getElementById('divPct_'+r.id);if(pc)pc.textContent=(r.main?'':' · '+dvN(r.pct,'%'));
+    var pt=document.getElementById('divPart_'+r.id);if(pt)pt.textContent=dvF(r.recv);
   });
   var box=document.getElementById('divTot');if(box)box.innerHTML=divTotalsHTML(c);
 }
