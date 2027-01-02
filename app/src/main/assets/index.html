@@ -5,7 +5,7 @@
 <title>سيتى كاش - محمد عرفة</title>
 <meta name="claude:search" content="نموذج تجريبي لتطبيق موبايل لإدارة محل فودافون كاش بالعربية. يسجل عمليات العملاء والنقدية والمصاريف ورأس المال وأرصدة الخطوط ويحسب الربح. شبيه بتطبيقات دفتر الحسابات ونقاط البيع الصغيرة.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
-<link href="fonts/cairo.css" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/cairo-arabic.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/cairo-latin.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/noto-naskh-regular.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/noto-naskh-bold.woff2"><link href="fonts/cairo.css" rel="stylesheet">
 <link href="fonts/naskh.css" rel="stylesheet">
 <style>
 /* v147: لوجو CITY CASH في الهيدر — نسخة غامقة للفاتح ونسخة فاتحة للغامق، بارتفاع ثابت ونسبة محفوظة */
@@ -3705,17 +3705,17 @@ function dvChev(on){ return "<span style='display:inline-flex;transform:rotate("
 /* v222: خط أكبر للتاب كله — نفس العائلة، بس الحجم والمسافات أكبر. القواعد دي بتتطبق على
    التاب بس (.dv) وبـ!important عشان تغلب المقاسات المكتوبة جوه العناصر. */
 function dvStyle(){ return "<style>"
- +".dv .sub{font-size:13.5px!important;line-height:1.75!important;font-weight:700!important}"
- +".dv .k{font-size:13.5px!important;font-weight:800!important}"
- +".dv .item b{font-size:18px!important;font-weight:800!important}"
- +".dv .row>b{font-size:18px!important;font-weight:800!important}"
+ +".dv .sub{font-size:14px!important;line-height:1.9!important;font-weight:700!important}"
+ +".dv .k{font-size:14px!important;font-weight:800!important}"
+ +".dv .item b{font-size:19px!important;font-weight:800!important}"
+ +".dv .row>b{font-size:19px!important;font-weight:800!important}"
  +".dv input{font-size:20px!important;padding:14px 12px!important;font-weight:800!important}"
  +".dv #divProfit{font-size:22px!important}"
- +".dv table td{font-size:13px!important;padding:9px 6px!important;font-weight:700!important}"
+ +".dv table td{font-size:13.5px!important;padding:11px 6px!important;font-weight:700!important}"
  +".dv table th{font-size:12.5px!important;padding:9px 6px!important}"
  +".dv .seg button{font-size:14px!important;padding:12px 6px!important}"
  +".dv .ghost{font-size:13.5px!important}"
- +".dv .item{padding-top:14px!important;padding-bottom:14px!important}"
+ +".dv .item{padding-top:18px!important;padding-bottom:18px!important}"
  +".dv .row>.k{min-width:0}"
  +"</style>" }
 function divView(){
@@ -3754,7 +3754,7 @@ function divList1(k){
     var op=!!divOpen[r.id];
     var head="<button class='ghost' data-a='divopen' data-id='"+r.id+"' aria-expanded='"+(op?'true':'false')+"' style='width:100%;margin:0;border:0;background:none;padding:10px 2px;display:flex;align-items:center;gap:8px;color:var(--ink);font:inherit;text-align:right'>"
       +"<span style='flex:1;min-width:0'><b style='font-size:15.5px'>"+esc(r.name)+(r.main?" <span class='tag' style='color:var(--sky)'>أساسي</span>":"")+"</b>"
-      +"<div class='sub'>يستلم "+dvF(r.recv)+"</div></span>"+dvChev(op)+"</button>";
+      +"<div class='sub'>"+(c.tot>0?('نسبته من رأس المال '+dvN(r2((r.amt/c.tot)*100),'%')):'مفيش رأس مال')+"</div></span>"+dvChev(op)+"</button>";
     if(!op)return "<div class='item' style='display:block;padding:2px 0'>"+head+"</div>";
     var body='';
     if(r.main){
@@ -3791,7 +3791,8 @@ function divList1(k){
     +'<span class="sub">يستلمه الشركاء '+dvF(c.sumRecv)+'</span>'+dvChev(totOpen)+'</button>'
     +(totOpen?divTotalsHTML(c):'')
     +'</div>'
-    +'<button class="primary" data-a="divsave" style="margin-top:10px">احفظ توزيع '+esc(divMoLabel(k))+'</button>';
+    +'<button class="primary" data-a="divsave" style="margin-top:10px">احفظ توزيع '+esc(divMoLabel(k))+'</button>'
+    +'<button class="ghost" data-a="divreset" style="margin-top:8px;width:100%;color:var(--bad)">تصفير التوزيع</button>';
   return dvMoBar(k)+cap+prof+dist+tot;
 }
 function divTotalsHTML(c){
@@ -3899,6 +3900,9 @@ document.addEventListener('click',function(e){
   if(a=='divcap'){var D=divInit();D.capOpen=(D.capOpen===undefined)?false:!D.capOpen;save();render();return}
   if(a=='divtot'){var D3=divInit();D3.totOpen=!D3.totOpen;save();render();return}
   if(a=='diveye'){var D2=divInit();D2.hide=!D2.hide;save();render();return}
+  if(a=='divreset'){divResetSheet();return}
+  if(a=='divresetmo'){var k2=divMoKey();delete divInit().d[k2];divDraft=null;divOpen={};save();sheetCloseAnim();render();toast('اتمسح توزيع '+divMoLabel(k2));return}
+  if(a=='divresetall'){S.div={p:[],d:{}};divDraft=null;divOpen={};save();sheetCloseAnim();render();toast('اتمسح كل حاجة');return}
 });
 document.addEventListener('input',function(e){
   var el=e.target;if(!el||!el.getAttribute||!el.getAttribute('data-div'))return;
@@ -3909,7 +3913,36 @@ document.addEventListener('input',function(e){
   else if(kind=='mg'){d.mg[el.getAttribute('data-id')]=raw;delete d.recv[el.getAttribute('data-id')]}
   else if(kind=='recv'){d.recv[el.getAttribute('data-id')]=raw}
   divPaint();
+  divAutoSave();
 },true);
+/* v224: حفظ تلقائي لما يكتب — القيم المكتوبة متضيعش لو قفل التطبيق من غير ما يدوس «احفظ» */
+var _divAutoT=null;
+function divAutoSave(){
+  if(_divAutoT)clearTimeout(_divAutoT);
+  _divAutoT=setTimeout(function(){
+    _divAutoT=null;
+    try{ var c=divCalc(),D=divInit(),k=c.k;
+      D.d[k]={profit:c.profit,mg:c.sumMg,recv:c.sumRecv,part:c.sumRecv,rest:c.rest,drift:c.drift,at:Date.now(),
+        rows:c.rows.map(function(r){return {id:r.id,name:r.name,amt:r.amt,base:r.base,final:r.fin,pct:r.pct,pre:r.pre,recv:r.recv,mg:r.mg,part:r.recv,main:r.main}})};
+      save();
+    }catch(e){}
+  },700);
+}
+function divResetSheet(){
+  var k=divMoKey();
+  var moLbl=esc(divMoLabel(k));
+  $('#sheet').innerHTML="<div class='sheet'><div class='card' style='width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))'>"
+    +"<h2 style='margin-top:0'>تصفير التوزيع</h2>"
+    +"<div class='sub' style='line-height:1.9;margin-bottom:10px'>اختار اللي عايزه. مفيش حاجة بتتمسح غير لما تدوس الزرار اللي تحت.</div>"
+    +"<div class='card' style='padding:12px;margin-bottom:10px'><b style='font-size:16px'>امسح أرقام "+moLbl+" بس</b>"
+    +"<div class='sub' style='margin-top:6px;line-height:1.8'>هيمسح توزيع "+moLbl+" المحفوظ (المبالغ النهائية والنسب واللي يستلمه كل شريك) ويرجع كل شريك للنصيب المحسوب. الشركاء ورأس المال هيفضلوا زي ما هما.</div>"
+    +"<button type='button' class='primary' data-a='divresetmo' style='margin-top:10px;width:100%;background:var(--bad)'>امسح أرقام "+moLbl+"</button></div>"
+    +"<div class='card' style='padding:12px'><b style='font-size:16px'>امسح كل حاجة</b>"
+    +"<div class='sub' style='margin-top:6px;line-height:1.8'>هيمسح الشركاء ورأس مالهم (المبالغ اللي في قسم رأس المال) وكل التوزيعات المحفوظة في كل الشهور. حركات العملاء والمصاريف ورأس مال المحل اللي في الرئيسية مش هيتلمسوا.</div>"
+    +"<button type='button' class='primary' data-a='divresetall' style='margin-top:10px;width:100%;background:var(--bad)'>امسح الشركاء وكل التوزيعات</button></div>"
+    +"<button type='button' class='ghost' data-a='sheetclose' style='width:100%;margin-top:10px;padding:12px'>إلغاء</button>"
+    +"</div></div>";
+}
 /* تحديث الأرقام في مكانها من غير إعادة رسم — أول دوسة على أي زرار متضيعش والخانة متفقدش الفوكس */
 function divPaint(){
   var c=divCalc();
