@@ -24,6 +24,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
@@ -110,10 +111,12 @@ class MainActivity : Activity() {
         }
 
         // A new build must never run the previous page from the WebView cache.
+        /* v227: الكاش بيتكسر برقم البناء نفسه، مش برقم ثابت — عشان محدش يفضل شغال على صفحة قديمة بعد التحديث */
+        val assetVer = BuildConfig.VERSION_CODE
         val prefs = getSharedPreferences("cashshop", MODE_PRIVATE)
-        if (prefs.getInt("assetVersion", 0) != ASSET_VERSION) {
+        if (prefs.getInt("assetVersion", 0) != assetVer) {
             webView.clearCache(true)
-            prefs.edit().putInt("assetVersion", ASSET_VERSION).apply()
+            prefs.edit().putInt("assetVersion", assetVer).apply()
         }
 
         // v111: نسخة محلية عند فتح التطبيق لو آخر نسخة أقدم من الربع ساعة
@@ -127,8 +130,16 @@ class MainActivity : Activity() {
             } catch (e: Exception) { }
         }.start()
 
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT
+                ) { handleBack() }
+            } catch (t: Throwable) { }
+        }
+
         if (savedInstanceState == null) {
-            webView.loadUrl("https://$APP_DOMAIN/assets/index.html?v=$ASSET_VERSION")
+            webView.loadUrl("https://$APP_DOMAIN/assets/index.html?v=$assetVer")
         } else {
             webView.restoreState(savedInstanceState)
         }
@@ -153,11 +164,21 @@ class MainActivity : Activity() {
      * ولو الصفحة قالت مفيش حاجة ترجع لها، بنقفل التطبيق.
      */
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    override fun onBackPressed() {
-        webView.evaluateJavascript(BACK_JS) { result ->
-            if (result == null || result == "null" || result == "false") finish()
-        }
+    /* v227: الرجوع بيتبعت للصفحة الأول في كل الحالات.
+       من أندرويد 13 والتطبيق targetSdk 34، النظام بيستخدم OnBackInvokedDispatcher
+       ومابيناديش onBackPressed خالص — عشان كده كان زرار الرجوع بيتصرّف native
+       (بيقفل التطبيق) والـJS عمره ما بيشوفه. دلوقتي الاتنين بيروحوا لنفس المكان. */
+    private fun handleBack() {
+        try {
+            webView.evaluateJavascript(BACK_JS) { result ->
+                val handled = result != null && result != "null" && result != "false" && result != "\"false\""
+                if (!handled) finish()
+            }
+        } catch (t: Throwable) { finish() }
     }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { handleBack() }
 
     override fun onDestroy() {
         updater.shutdownNow()

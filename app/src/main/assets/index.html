@@ -174,13 +174,15 @@ nav button>span[aria-hidden]{width:20px!important}
 <script src="bridge.js"></script>
 </head>
 <body>
-<header style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div class="brandwrap"><img class="brandmark" src="brand/mark.png" alt="CITY CASH"><span class="brandname">CITY CASH</span></div><button class="ghost" id="cap">الإعدادات</button></div><div style="min-width:0"><h1 id="shop">سيتى كاش - محمد عرفة</h1><div class="sub" id="date"></div><div class="sub" id="appver" style="font-size:12px;opacity:.75;margin-top:2px">نسخة <span id="appvernum">—</span></div></div></header>
+<header style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div class="brandwrap"><img class="brandmark" src="brand/mark.png" alt="CITY CASH"><span class="brandname">CITY CASH</span></div><button class="ghost" id="cap">الإعدادات</button></div><div style="min-width:0"><h1 id="shop">سيتى كاش - محمد عرفة</h1><div class="sub" id="date"></div><div class="sub" id="appver" style="font-size:12px;opacity:.75;margin-top:2px">نسخة <span id="appvernum">—</span> (صفحة <span id="pagev">—</span>)</div></div></header>
 <main id="app"></main><div id="padhost"></div>
 <nav id="nav"></nav>
 <div id="fab"></div>
 <div id="sheet"></div>
 <script>
 var KEY='vcshop1',tab='home',S;
+/* v227: ختم نسخة الصفحة — بيتغيّر مع كل بناء، وبانّه في الإعدادات بنعرف إذا كان الجهاز شغال على صفحة قديمة */
+var PAGE_V='227';
 var PERF={t0:(window.performance&&performance.now)?performance.now():0,cold:null,nav:[],act:'',t:0,first:1,usable:null};
 function perfMark(a){PERF.act=a||'';PERF.t=(window.performance&&performance.now)?performance.now():0;requestAnimationFrame(function(){requestAnimationFrame(perfDone)})}
 function perfDone(){if(!PERF.t)return;var a=PERF.act,d=(window.performance&&performance.now?performance.now():0)-PERF.t;PERF.t=0;if(!a)return;PERF.nav.push({a:a,ms:Math.round(d)});if(PERF.nav.length>12)PERF.nav.shift()}
@@ -4173,6 +4175,7 @@ function expScreen(){return "<div class='row' style='gap:8px;margin:0 0 10px'><b
 try{var _av=(window.Android&&window.Android.appVersion)?window.Android.appVersion():'';var _avj=_av?JSON.parse(_av):null;
 /* v175: رقم النسخة لازم يظهر دايمًا — لو الاسم مش راجع من أندرويد بنستخدم الكود، ولو الاتنين ناقصين بنسيب النص زي ما هو */
 var _nm=_avj?(_avj.name||_avj.code||''):'';
+try{var _pv=document.getElementById('pagev');if(_pv)_pv.textContent=String(PAGE_V||'—')}catch(e){}
 if(_nm){window.__appVersionName=String(_nm)+(String(_avj.code&&_avj.code!=_nm?' ('+_avj.code+')':''));var _avn=document.getElementById('appvernum');if(_avn)_avn.textContent=window.__appVersionName+(_avj&&_avj.bt?(' — '+btLabel(_avj.bt)):'')}}catch(e){}
 /* v169: الكيبورد بيقصّر الفيو البصري بس — بنجيب الخانة اللي اتظبط عليها لفوق عشان تفضل باينة */
 document.addEventListener('focusin',function(e){var t=e.target;if(!t||!t.tagName)return;var tg=String(t.tagName).toUpperCase();if(tg!=='INPUT'&&tg!=='SELECT'&&tg!=='TEXTAREA')return;
@@ -4203,7 +4206,7 @@ document.addEventListener('touchmove',function(e){
 }, {passive:true});
 document.addEventListener('touchend',function(){ clearTimeout(_lpTimer); }, {passive:true});
 document.addEventListener('click',function(e){ if(_lpFired){ _lpFired=false; e.stopPropagation(); e.preventDefault(); } }, true);
-$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',setBkRow()+fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+'</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
+$('#cap').onclick=function(){if(BOOT!=='ready')return;sheet('إعدادات المحل',setBkRow()+fld('shop','اسم المحل',null,esc(shopN()))+fld('cap','رأس المال الجديد (اتركه فاضي لو مش هتغيره)','number','')+pick('theme','المظهر',[['light','فاتح'],['dark','غامق']],S.theme==='dark'?'dark':'light')+'<div style="margin-top:12px"><button type="button" class="ghost" data-a="perf" style="width:100%">قياس السرعة</button></div>'+'<div class="sub" style="margin-top:12px;text-align:center">نسخة '+esc(String((typeof window.__appVersionName==='string'&&window.__appVersionName)||'—'))+' (صفحة '+esc(String(typeof PAGE_V!=='undefined'?PAGE_V:'—'))+')</div>',function(d){if(d.cap!==''&&+d.cap<0)return 'رأس المال لازم يكون صفر أو أكبر.';if(d.cap!=='')S.capital=+d.cap;var _nm=String(d.shop||'').trim();if(_nm){S.shop=_nm;S.shopLast=_nm}S.theme=d.theme==='dark'?'dark':'light';applyTheme()})};
 
 /* ===== v179: إقفال الشهر — إقفال صريح، والشهر المقفول بيتقرا من حركاته، وأي تغيير بعده بيتسجل ===== */
 var moKey='',moSub='',moBanHide=false;
