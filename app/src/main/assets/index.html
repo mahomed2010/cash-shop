@@ -700,6 +700,11 @@ window.__back=function(){
   try{
     var sh=document.getElementById('sheet');
     if(sh&&String(sh.innerHTML||'').trim()){ sh.innerHTML=''; return true }
+    /* v225: الرجوع يقفل شاشة النجاح الأول، وبعدها لوحة الإدخال — قبل كده كان بيتنقّل
+       في الصفحة اللي ورا (للعملاء أو للرئيسية) والشاشة أو اللوحة لسه مفتوحة فوق. */
+    var okEl=document.getElementById('okcard');
+    if(okEl&&okEl.style.display&&okEl.style.display!='none'){ hideOk(); return true }
+    if(typeof pad!=='undefined'&&pad){ pad=null; if(padRet){cur=padRet.cur;tab=padRet.tab;view=padRet.view;padRet=null} hidePadHost(); pendingAnim='back'; render(); return true }
     if(typeof menuOpen!=='undefined'&&menuOpen){ menuOpen=false; render(); return true }
     if(tab=='ipa'&&ipaCur){ ipaCur=0; render(); return true }
     if(tab=='gs'||tab=='log'){ tab='home'; gsq=''; cur=0; curE=0; render(); return true }
@@ -3242,8 +3247,16 @@ function showOk(o){OKLAST=o;var el=document.getElementById('okcard');
 if(!el){el=document.createElement('div');el.id='okcard';el.style.cssText='position:fixed;inset:0;z-index:45;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(20px + env(safe-area-inset-bottom,0px))';document.body.appendChild(el)}
 el.innerHTML='<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%"><div style="color:var(--sky);font-size:21px;font-weight:800;margin-bottom:18px">تمت المعاملة بنجاح</div>'+okReceiptHTML(o)+'</div>'
 +'<div style="display:flex;gap:10px;width:100%;max-width:420px"><button type="button" data-a="okclose" style="flex:1;padding:15px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:16px">انهاء</button><button type="button" data-a="okshare" style="flex:1;padding:15px;border-radius:14px;border:0;background:var(--sky);color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px"><span class="ico" style="width:22px;height:22px;display:flex">'+IC.shr+'</span>مشاركة</button></div>';
-el.style.display='flex'}
-function hideOk(){var el=document.getElementById('okcard');if(el){el.style.display='none';el.innerHTML=''}}
+el.style.display='flex';
+/* v225: شاشة النجاح مابقيتش خطوة إجبارية — بتقفل لوحدها، وأي دوسة عليها تقفلها،
+   وزرار «مشاركة» بيلغي المؤقت عشان يمديه يشارك الإيصال براحته. */
+if(OK_T){clearTimeout(OK_T);OK_T=null}
+OK_T=setTimeout(function(){hideOk()},3500);
+el.onclick=function(e){var b=e.target.closest?e.target.closest('[data-a]'):null;
+ if(b&&b.getAttribute('data-a')=='okshare'){if(OK_T){clearTimeout(OK_T);OK_T=null}return}
+ hideOk()}}
+var OK_T=null;
+function hideOk(){if(OK_T){clearTimeout(OK_T);OK_T=null}var el=document.getElementById('okcard');if(el){el.style.display='none';el.innerHTML=''}}
 function okReceiptCaption(o){
 try{var neg=(o.tone?o.tone=='neg':(o.kind=='took'));var amt=(neg?'-':'')+f(o.a);
  return shopN()+'\n'+String(o.title||'معاملة جديدة')+'\n'+amt+'\n'+dt(o.ts)+(o.note?'\n'+o.note:'')}
