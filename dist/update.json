@@ -1,9 +1,9 @@
 {
-  "versionCode": 217,
-  "versionName": "217",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v217-2027-01-02-0345.apk",
-  "sha256": "c87c39e0c9279a30f8027e60eca5ec6716f80f8baabbf3f2b8d42c8f3e7e9d00",
-  "size": 3052131,
-  "note": "v217: تقرير الأرباح على الفترة المختارة (شهر/أسبوع/يوم/كل) بثلاثة أرقام (الأساسي/الخصومات/الصافي) + قسم منفصل لحركات مؤرشفة (مش محسوبة) + سطر عدد الحركات + نفس القاعدة في CSV والـPDF.",
-  "file": "citycash-v217-2027-01-02-0345.apk"
+  "versionCode": 218,
+  "versionName": "218",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v218-2027-01-02-0347.apk",
+  "sha256": "63fdb9aab3766a7f89394cfa907ad9b9a914ea125e31d67f036a3a7146756691",
+  "size": 3052141,
+  "note": "v218: تقرير الأرباح على الفترة المختارة — ثلاثة أرقام (الأساسي/الخصومات/الصافي)، سطور الربح والخسومات كل واحدة بإجماليها، قسم «حركات مؤرشفة (مش محسوبة)»، سطر «N محسوبة + M مؤرشفة»، ونفس القاعدة في CSV والـPDF مع خطوط أكبر.",
+  "file": "citycash-v218-2027-01-02-0347.apk"
 }
