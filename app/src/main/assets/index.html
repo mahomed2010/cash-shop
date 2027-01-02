@@ -3631,8 +3631,8 @@ function divInit(){
   return S.div;
 }
 function dvH(){ return !!divInit().hide }
-function dvF(v){ return dvH()?'••••':f(v) }
-function dvN(v,suf){ return dvH()?'••••':(String(v)+(suf||'')) }
+function dvF(v){ return dvH()?'••••':'<span dir="ltr" style="unicode-bidi:isolate">'+f(v)+'</span>' }
+function dvN(v,suf){ return dvH()?'••••':'<span dir="ltr" style="unicode-bidi:isolate">'+String(v)+(suf||'')+'</span>' }
 function dvCents(v){ return Math.floor((Number(v)||0)*100+1e-7)/100 }
 function divMoKey(){return divMo||mkey()}
 function divMoLabel(k){var q=String(k||'').split('-');return (MN[+q[1]]||'')+' '+q[0]}
@@ -3803,7 +3803,9 @@ function divTotalsHTML(c){
   if(Math.abs(c.rest)>0.004)h+=line(c.rest>0?'باقي غير موزَّع (لسه مع المحل)':'زيادة على الربح (مغطاة من المحل)',c.rest,c.rest>0?'':'neg');
   else h+=line('باقي غير موزَّع',0);
   if(Math.abs(c.drift)>0.004)h+=line('فرق تقريب الأنصبة المحسوبة',c.drift);
-  h+="<div class='sub' style='margin-top:8px;line-height:1.8'>التقريب لأقرب قرش بالقطع (مش بالزيادة). الباقي وفرق التقريب ظاهرين فوق ومش بيختفوا في أي حساب.</div>";
+  h+=dvH()
+    ? "<div class='sub' style='margin-top:8px;line-height:1.8'>الأرقام مخفية دلوقتي. دوس «إظهار الأرقام» فوق عشان تشوف الباقي وفرق التقريب.</div>"
+    : "<div class='sub' style='margin-top:8px;line-height:1.8'>التقريب لأقرب قرش بالقطع (مش بالزيادة). الباقي وفرق التقريب ظاهرين فوق ومش بيختفوا في أي حساب.</div>";
   return h;
 }
 function divList2(k){
