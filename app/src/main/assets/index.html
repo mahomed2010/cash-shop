@@ -891,7 +891,7 @@ function sheetCloseAnim(){
 function sheet(title,body,ok){SHEET_GEN++;var _big=SHEET_BIG;SHEET_BIG=false;$('#sheet').innerHTML='<div class="sheet'+(_big?' big':'')+'"><form><h2 style="margin-top:0">'+title+'</h2>'+body+'<div class="err" id="err"></div><div class="grid" style="margin-top:8px"><button type="submit">'+okL+'</button><button type="button" class="ghost" id="x">إلغاء</button></div></form></div>';
 try{document.dispatchEvent(new Event('sheetopen'))}catch(e){}
 okL='حفظ';$('#x').onclick=function(){sheetCloseAnim()};
-$('#sheet form').onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),g=SHEET_GEN,r=ok(Object.fromEntries(d));if(r){$('#err').textContent=r}else if(SHEET_GEN===g){save();sheetCloseAnim();render()}else{save()}}}
+$('#sheet form').onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),g=SHEET_GEN,r=(typeof ok==='function')?ok(Object.fromEntries(d)):null;if(r){$('#err').textContent=r}else if(SHEET_GEN===g){save();sheetCloseAnim();render()}else{save()}}}
 var LO=function(){return S.lines.map(function(l){return [l.id,(l.nm?l.nm+' — ':'')+l.n+' — '+f(l.b)]})};
 /* v96: أي مكان بنختار فيه خط — الاسم تحت الرقم، والرصيد جنبه. الرقم لوحده مبيظهرش تاني. */
 function linePick(k,label,cur){
@@ -2355,7 +2355,7 @@ var nb="border:1px solid var(--line);background:var(--card);color:var(--sky);bor
 return "<div class='card' style='padding:14px;margin:0 0 10px'><div class='row' style='margin-bottom:8px'><button type='button' data-a='pmv' data-d='-1' aria-label='الشهر السابق' style='"+nb+"'>‹</button><b style='font-size:16px'>"+MN[m]+" "+y+"</b><button type='button' data-a='pmv' data-d='1' aria-label='الشهر التالي' style='"+nb+"'>›</button></div><div style='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center'><span class='sub'>"+WD.join("</span><span class='sub'>")+"</span>"+cells+"</div><div class='row' style='margin-top:10px;gap:8px'><button type='button' data-a='ptoday' style='flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sky);font-weight:800'>اليوم</button><button type='button' data-a='pdayclr' style='flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700'>كل الشهر</button></div></div>"}
 function pmArchLine(ms){
  if(!ms.an)return '';
- if(ms.an>=ms.n)return "<div id='pmArch' class='sub' style='margin-top:6px;text-align:center'>الـ"+ms.n+" حركة كلها في الأرشيف — مخفية من القائمة ولسه محسوبة في الأرقام فوق</div>";
+ if(ms.an>=ms.n)return "<div id='pmArch' class='sub' style='margin-top:6px;text-align:center'>الـ"+ms.n+" حركة كلها في الأرشيف — لسه ظاهرة في القايمة بعلامة «مؤرشف»، ومش محسوبة في الأرقام فوق</div>";
  return "<div id='pmArch' class='sub' style='margin-top:6px;text-align:center'>منه مؤرشف: "+ms.an+" من "+ms.n+" حركة · من الربح "+fMon(ms.ag)+" · من الخصم "+fMon(ms.ak)+"</div>";
 }
 function pmstripHTML(){var ms=pMonthStats(),pm=pMonth();
@@ -2394,7 +2394,7 @@ function pChev13(){return "<svg width='13' height='13' viewBox='0 0 24 24' fill=
 function pRowIt(x){var gv=x.k=='gave',nm;
  if(gv&&x.day){nm='ربح اليوم'}
  else nm=esc(x.d||x.cat||(gv?'ربح':'خصم'));
- if(gv&&x.day)return "<button id='prdayrow' data-a='dayopen' data-v='"+dkey(x.t)+"' aria-label='سطور اليوم' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+nm+"</b><div class='sub'>"+pTime(x.t)+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='pos'>"+pNum(x.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>";
+ if(gv&&x.day)return "<button id='prdayrow' data-a='dayopen' data-v='"+dkey(x.t)+"' aria-label='سطور اليوم' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+nm+"</b>"+(x.arch?"<span class='tag' style='background:#fdeaea;color:#9b<|place_holder_mm_span_0442|>;color:#9b1c1c;margin-inline-start:6px'>مؤرشف</span>":"")+"<div class='sub'>"+pTime(x.t)+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='pos'>"+pNum(x.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>";
  var _a2=gv?("data-a='pgaveedit' data-id='"+x.id+"'"):("data-a='tooked' data-v='"+x.id+"'");
  return "<button class='item' "+_a2+" style='width:100%;background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:12px 2px;display:flex;align-items:center;gap:8px'><div style='min-width:0;flex:1'><b>"+nm+"</b><div class='sub'>"+((!gv&&x.cat)?"<span class='tag'>"+esc(catOf(x))+"</span> · ":'')+pTime(x.t)+"</div></div><b class='"+(gv?'pos':'neg')+"' style='text-align:left'>"+pNum(gv?x.a:-x.a)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></button>"}
 /* ===== v110: نسخ شكل شاشة الأرباح — كل حاجة هنا في بلوك واحد (الليستة + السويتش + الزرار).

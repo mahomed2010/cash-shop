@@ -1,9 +1,9 @@
 {
-  "versionCode": 213,
-  "versionName": "213",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v213-2027-01-02-0331.apk",
-  "sha256": "98d99d109f3c3919791e8bb0d084cc06b48e6995581126b98187214fc678d935",
-  "size": 3299414,
-  "note": "v213: الأرشفة على مستوى الصف — المؤرشف يفضل ظاهر في الشهر ومش بيتحسب في صافي الربح ولا ربح اليوم، والرجوع عكسي 100%. زرار «نقل إلى الأرشيف» + شاشة تحديد بشيك بوكس أب.",
-  "file": "citycash-v213-2027-01-02-0331.apk"
+  "versionCode": 214,
+  "versionName": "214",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v214-2027-01-02-0339.apk",
+  "sha256": "5890734f8ddf8ba2f5f47b1ed3ff1068a560c2edd298c7869bb45bdd83c1ce3e",
+  "size": 3050677,
+  "note": "v214: إصلاح كراش «ok is not a function» عند تبديل أشكال شاشة الأرباح + تصحيح نص الأرشيف اللي كان بيقول «مخفية ولسه محسوبة».",
+  "file": "citycash-v214-2027-01-02-0339.apk"
 }
