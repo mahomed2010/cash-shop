@@ -264,7 +264,7 @@ function todayView(){
  var tookSum=0,archSum=0;
  tooks.forEach(function(x){tookSum+=x.a;if(x.arch)archSum+=x.a});
  var net=tot-tookSum,n0=new Date(),m0=new Date(n0.getFullYear(),n0.getMonth(),1).getTime(),mEnd=Date.now()+864e5,mNet=0;
- (S.profit.e||[]).forEach(function(x){if(x.t>=m0&&x.t<mEnd)mNet+=(x.k=='gave'?x.a:-x.a)});
+ (S.profit.e||[]).forEach(function(x){if(x.t>=m0&&x.t<mEnd&&!x.arch)mNet+=(x.k=='gave'?x.a:-x.a)});
  var rows=items.map(function(x){return {t:(+x.t||dayStamp(k)),name:String(x.n||'—'),a:+x.a||0,kind:'gave',cat:'',arch:false,id:x.id,src:'day'}})
   .concat(man.map(function(x){return {t:x.t,name:String(x.d||'ربح يدوي'),a:+x.a||0,kind:'gave',cat:catOf(x),arch:!!x.arch,id:x.id,src:'man'}}))
   .concat(tooks.map(function(x){return {t:x.t,name:String(x.d||catOf(x)),a:+x.a||0,kind:'took',cat:catOf(x),arch:!!x.arch,id:x.id,src:'took'}}))
@@ -2144,7 +2144,7 @@ var a=t.dataset.a,c=getC();
 if(a=='back'){perfMark('back');if(cur=='P')tab='home';cur=0;curE=0;selMode=false;sel={};lnTxPer='';pendingAnim='back';render()}if(a=='vact'){view='act';sel={};render()}if(a=='varch'){perfMark('arch');view='arch';sel={};render()}
 if(a=='psub'){var _v=t.dataset.v||'more';
 if(_v=='expcats'){pSub='';view='pexp';expPCat='';tab='profit';cur='P';pDay=null;pQ='';sel={};selMode=false;render();return}
-pSub=_v;view=(_v=='arch'?'arch':'act');pDay=null;pQ='';sel={};selMode=false;render();return}if(a=='pback'){pSub='';view='act';pDay=null;pQ='';dayInline=false;sel={};selMode=false;render();return}if(a=='peye'){S.hideP=!S.hideP;save();render();return}if(a=='pmon'){S.pVisMonth=!S.pVisMonth;save();render();return}if(a=='pnet'){S.pVisNet=!S.pVisNet;save();render();return}if(a=='parch'){S.pArchVis=!S.pArchVis;save();render();return}if(a=='pv'){view=t.dataset.v||'act';pDay=null;pQ='';sel={};selMode=false;if(typeof expPCat!=='undefined')expPCat='';render();return}if(a=='bknow'){try{if(window.Android&&window.Android.backupNow){window.Android.backupNow(JSON.stringify(S));toast('اتعملت نسخة محلية واتأكدنا منها')}else toast('النسخ المحلي شغال جوه التطبيق بس')}catch(e){toast('تعذّر النسخ — جرب تاني')}render();return}
+pSub=_v;view=(_v=='arch'?'arch':'act');pDay=null;pQ='';sel={};selMode=(_v=='arch');render();return}if(a=='pback'){pSub='';view='act';pDay=null;pQ='';dayInline=false;sel={};selMode=false;render();return}if(a=='peye'){S.hideP=!S.hideP;save();render();return}if(a=='pmon'){S.pVisMonth=!S.pVisMonth;save();render();return}if(a=='pnet'){S.pVisNet=!S.pVisNet;save();render();return}if(a=='parch'){S.pArchVis=!S.pArchVis;save();render();return}if(a=='pv'){view=t.dataset.v||'act';pDay=null;pQ='';sel={};selMode=false;if(typeof expPCat!=='undefined')expPCat='';render();return}if(a=='bknow'){try{if(window.Android&&window.Android.backupNow){window.Android.backupNow(JSON.stringify(S));toast('اتعملت نسخة محلية واتأكدنا منها')}else toast('النسخ المحلي شغال جوه التطبيق بس')}catch(e){toast('تعذّر النسخ — جرب تاني')}render();return}
 if(a=='setbk'){bkRet={tab:tab,cur:cur};try{$('#sheet').innerHTML=''}catch(e){}tab='profit';cur='P';view='act';pSub='backup';pStat=null;pDay=null;pQ='';sel={};selMode=false;render();return}
 if(a=='setback'){pSub='';view='act';pDay=null;pQ='';sel={};selMode=false;tab=(bkRet&&bkRet.tab)||'profit';cur=(bkRet&&bkRet.cur)||'P';render();try{$('#cap').click()}catch(e){}return}
 if(a=='pshape'){pShapeSheet();return}
@@ -2157,6 +2157,8 @@ if(a=='gave'||a=='took')openPad(a);
 if(a=='arch'){var x=c.e.find(function(y){return y.id==+t.dataset.id});setArch(c,x,!x.arch);save();render()}
 if(a=='archall'){c.e.forEach(function(y){setArch(c,y,true)});sel={};save();render()}
 if(a=='selall'){var vis=c.e.filter(function(y){return !!y.arch==(view=='arch')}),full=vis.every(function(y){return sel[y.id]});vis.forEach(function(y){if(full)delete sel[y.id];else sel[y.id]=1});render()}
+if(a=='unarchsel'){var _rn=0;c.e.forEach(function(y){if(sel[y.id]&&y.arch){setArch(c,y,false);_rn++}});sel={};save();render();toast(_rn?('رجع من الأرشيف: '+_rn+' معاملة'):'مفيش حاجة اتحددت',3500);return}
+if(a=='pselall'){var _allN=list.filter(function(x){return !x.arch});if(ns&&ns==list.length){sel={}}else{sel={};_allN.forEach(function(x){sel[x.id]=1})}render();return}
 if(a=='archsel'){var _n=0,_ar=(view=='arch');c.e.forEach(function(y){if(sel[y.id]&&!!y.arch==_ar){setArch(c,y,!y.arch);_n++}});sel={};selMode=false;save();render();toast(_n?(_ar?('تم الإرجاع ('+_n+')'):('تمت الأرشفة ('+_n+')')):'مفيش حاجة محددة')}});
 document.addEventListener('change',function(e){if(e.target.className=='ck'){var id=e.target.dataset.id;if(e.target.checked)sel[id]=1;else delete sel[id];if(!Object.keys(sel).length)selMode=false;render()}});
 var rp={t:'all',p:'month',c:0,pp:'day',pd:''},PL={today:'اليوم',month:'هذا الشهر',all:'كل الفترات'};
@@ -2340,7 +2342,9 @@ var MN=['يناير','فبراير','مارس','أبريل','مايو','يوني
 
 function btLabel(ms){try{var d=new Date(+ms);if(isNaN(d.getTime()))return '';var p2=function(n){return (n<10?'0':'')+n};var h=d.getHours(),ap=h<12?'ص':'م',h12=h%12;if(h12===0)h12=12;return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()+' '+h12+':'+p2(d.getMinutes())+' '+ap}catch(e){return ''}}function pMonth(){if(!pM){var n=new Date();pM={y:n.getFullYear(),m:n.getMonth()}}return pM}
 function pInMonth(t){var q=new Date(t),m2=pMonth();return q.getFullYear()==m2.y&&q.getMonth()==m2.m}
-function pMonthStats(){var g=0,k=0,n=0,ak=0,ag=0,an=0;(S.profit.e||[]).forEach(function(x){if(!pInMonth(x.t))return;if(x.k=='gave'){g+=x.a;if(x.arch){ag+=x.a;an++}}else{k+=x.a;if(x.arch){ak+=x.a;an++}}n++});return {g:g,k:k,n:n,ak:ak,ag:ag,an:an,net:g-k}}
+function pMonthStats(){var g=0,k=0,n=0,ak=0,ag=0,an=0;(S.profit.e||[]).forEach(function(x){if(!pInMonth(x.t))return;if(x.k=='gave'){g+=x.a;if(x.arch){ag+=x.a;an++}}else{k+=x.a;if(x.arch){ak+=x.a;an++}}n++});
+/* v213: المؤرشف مبيتحسبش في صافي الربح — بيتشال من الربح والخصم مع بعض */
+return {g:g,k:k,n:n,ak:ak,ag:ag,an:an,net:(g-ag)-(k-ak),gAct:g-ag,kAct:k-ak}}
 function pcalHTML(){var pm=pMonth(),y=pm.y,m=pm.m,n=new Date(),act={};
 (S.profit.e||[]).forEach(function(x){if(x.arch||!pInMonth(x.t))return;act[new Date(x.t).getDate()]=1});
 var first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),cells='',i,d;
@@ -2384,7 +2388,7 @@ function pTookOn(k){var s=0;(S.profit.e||[]).forEach(function(x){if(!x.arch&&x.k
 function pTookAll(k){var s=0;(S.profit.e||[]).forEach(function(x){if(x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
 function pTookArch(k){var s=0;(S.profit.e||[]).forEach(function(x){if(x.arch&&x.k=='took'&&dkey(x.t)==k)s+=x.a});return s}
 /* v110: الربح اليدوي (من زرار + ربح في الأرباح) — ربح حقيقي في دفتر الأرباح، بس مش جاي من سطور ربح اليوم */
-function pGaveManual(k){var s=0;(S.profit.e||[]).forEach(function(x){if(x.k=='gave'&&!x.day&&dkey(x.t)==k)s+=x.a});return s}
+function pGaveManual(k){var s=0;(S.profit.e||[]).forEach(function(x){if(x.k=='gave'&&!x.day&&!x.arch&&dkey(x.t)==k)s+=x.a});return s}
 function pDayRows(k){return (S.profit.e||[]).filter(function(x){return dkey(x.t)==k}).sort(function(a,b){return b.t-a.t})}
 function pChev13(){return "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='vertical-align:-1px;opacity:.65'><path d='M9 6l6 6-6 6'/></svg>"}
 function pRowIt(x){var gv=x.k=='gave',nm;
@@ -2402,7 +2406,7 @@ function pShapeSheet(){var cur=pShapeNow(),b=PSHAPES.map(function(s){var on=(cur
  return "<button data-a='pshset' data-v='"+s.v+"' style='width:100%;display:flex;align-items:center;gap:10px;border:1px solid "+(on?'var(--sky)':'var(--line)')+";border-radius:12px;background:var(--card);padding:13px 14px;margin:0 0 8px;color:var(--ink);font:inherit;text-align:right;cursor:pointer'><b style='flex:1;font-size:15px'>"+s.t+"</b>"+(on?"<span class='tag' style='flex:none'>الحالي</span>":"")+"</button>"}).join('');
  sheet('شكل شاشة الأرباح','<div class="sub" style="margin-bottom:10px">كل شكل بيقرا نفس الأرقام — الفرق في الترتيب بس.</div>'+b);}
 function pHome(){
- var tk=pToday(),pr=daySum(tk)+pGaveManual(tk),ex=pTookAll(tk),exA=pTookArch(tk),net=pr-ex,rows=pDayRows(tk);
+ var tk=pToday(),pr=daySum(tk)+pGaveManual(tk),ex=pTookOn(tk),exA=pTookArch(tk),net=pr-ex,rows=pDayRows(tk);
  var _tkTook=(S.profit.e||[]).filter(function(x){return x.k=='took'&&dkey(x.t)==tk}),_tkArc=_tkTook.filter(function(x){return !!x.arch}).length;
  var card="<div class='card' id='pdayCard' style='padding:18px'>"
   +"<div class='row' style='align-items:stretch;gap:0'>"
@@ -2484,7 +2488,7 @@ function pMoreView(){
 }
 /* v95: الأرشيف عرض بس — كل الحركات (الحالي + المؤرشف) داخلة في الشهور والأسابيع والأيام والإجماليات،
    والمؤرشف بيتعلّم عليه في القوايم. مفيش حركة بتختفي عشان لسه ماتأرشفتش. */
-function pAgg(){var m={};(S.profit.e||[]).forEach(function(x){var d=new Date(x.t),key=d.getFullYear()+'-'+pad2(d.getMonth()+1),o=m[key]||(m[key]={g:0,k:0,ar:0});if(x.k=='gave')o.g+=x.a;else o.k+=x.a;if(x.arch)o.ar++});return m}
+function pAgg(){var m={};(S.profit.e||[]).forEach(function(x){var d=new Date(x.t),key=d.getFullYear()+'-'+pad2(d.getMonth()+1),o=m[key]||(m[key]={g:0,k:0,ar:0});if(!x.arch){if(x.k=='gave')o.g+=x.a;else o.k+=x.a}else o.ar++});return m}
 function pMonths(){
  var m=pAgg(),keys=Object.keys(m).sort().reverse();
  var list=keys.map(function(k){var o=m[k],q=k.split('-'),nm=MN[(+q[1])-1]+' '+q[0],net=o.g-o.k;
@@ -2493,14 +2497,14 @@ function pMonths(){
 }
 function pWeekStart(t){var d=new Date(t);d.setHours(0,0,0,0);var dow=d.getDay(),diff=(dow+1)%7;d.setDate(d.getDate()-diff);return d.getTime()}
 function pWeeks(){
- var m={};(S.profit.e||[]).forEach(function(x){var k=pWeekStart(x.t),o=m[k]||(m[k]={g:0,k:0,ar:0});if(x.k=='gave')o.g+=x.a;else o.k+=x.a;if(x.arch)o.ar++});
+ var m={};(S.profit.e||[]).forEach(function(x){var k=pWeekStart(x.t),o=m[k]||(m[k]={g:0,k:0,ar:0});if(!x.arch){if(x.k=='gave')o.g+=x.a;else o.k+=x.a}else o.ar++});
  var keys=Object.keys(m).map(Number).sort(function(a,b){return b-a});
  var list=keys.map(function(k){var o=m[k],e=k+6*86400000,net=o.g-o.k;
   return "<button data-a='wopen' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+dayLabel(dkey(k))+" — "+dayLabel(dkey(e))+"</b><div class='sub'>ربح "+f(o.g)+" · مصروفات "+f(o.k)+(o.ar?' · '+o.ar+' مؤرشفة':'')+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='"+(net>0?'pos':net<0?'neg':'')+"'>"+f(net)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
  return pBackBar('أسابيع','إجمالي الأسبوع وصافي الأسبوع')+pShareRow('pdfweeks','مشاركة الأسابيع','PDF بنفس شكل كشف العميل')+(keys.length?"<div class='card'>"+list+"</div>":"<div class='card'><div class='sub' style='text-align:center;padding:10px'>مفيش بيانات.</div></div>")+"<div style='height:24px'></div>";
 }
 function pDays(){
- var m={};(S.profit.e||[]).forEach(function(x){var k=dkey(x.t),o=m[k]||(m[k]={g:0,k:0,ar:0});if(x.k=='gave')o.g+=x.a;else o.k+=x.a;if(x.arch)o.ar++});
+ var m={};(S.profit.e||[]).forEach(function(x){var k=dkey(x.t),o=m[k]||(m[k]={g:0,k:0,ar:0});if(!x.arch){if(x.k=='gave')o.g+=x.a;else o.k+=x.a}else o.ar++});
  var keys=Object.keys(m).sort().reverse();
  var list=keys.map(function(k){var o=m[k],net=o.g-o.k;
   return "<button data-a='daysel' data-v='"+k+"' class='item' style='width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:12px 2px'><div style='min-width:0'><b>"+dayLabel(k)+"</b><div class='sub'>ربح "+f(o.g)+" · مصروفات "+f(o.k)+(o.ar?' · '+o.ar+' مؤرشفة':'')+"</div></div><div style='display:flex;align-items:center;gap:8px;text-align:left'><b class='"+(net>0?'pos':net<0?'neg':'')+"'>"+f(net)+"</b><span style='display:flex;color:var(--mute)'>"+pChev13()+"</span></div></button>"}).join('');
@@ -2903,7 +2907,7 @@ function pfRange(){
 function pfRows(){
  var r=pfRange(),out=[];
  ((S.profit&&S.profit.e)||[]).forEach(function(x){var t=+x.t||0;if(t<r.a||t>=r.b)return;
-  out.push({t:t,k:(x.k=='gave'?'ربح':'خصم'),band:catOf(x),txt:x.d||'',a:+x.a||0,closed:!!moClosed(archMonthOf(x))})});
+  out.push({t:t,k:(x.k=='gave'?'ربح':'خصم'),band:catOf(x),txt:x.d||'',a:+x.a||0,arch:!!x.arch,closed:!!moClosed(archMonthOf(x))})});
  (S.exp||[]).forEach(function(x){var t=+x.t||0;if(t<r.a||t>=r.b)return;
   out.push({t:t,k:'مصروف عام',band:catOf(x),txt:x.n||'',a:+x.a||0,closed:!!moClosed(mkeyOf(t))})});
  return out;
@@ -2915,7 +2919,7 @@ function pfMatch(o,q){
 }
 function pfSection(dynOnly){
  var r=pfRange(),all=pfRows(),rows=all.filter(function(o){return pfMatch(o,pfQ)});
- var g=0,k=0,x=0;rows.forEach(function(o){if(o.k=='ربح')g+=o.a;else if(o.k=='خصم')k+=o.a;else x+=o.a});
+ var g=0,k=0,x=0;rows.forEach(function(o){if(o.arch)return;if(o.k=='ربح')g+=o.a;else if(o.k=='خصم')k+=o.a;else x+=o.a});
  var net=g-k;
  var chip=function(v,l){var on=(pfK||'m1')==v;return "<button type='button' data-a='pfk' data-v='"+v+"' aria-pressed='"+(on?'true':'false')+"' style='flex:none;padding:8px 11px;border-radius:999px;border:1px solid "+(on?'var(--sky)':'var(--line)')+";background:"+(on?'var(--sky)':'var(--card)')+";color:"+(on?'#fff':'var(--ink)')+";font:inherit;font-weight:700;font-size:13px;white-space:nowrap'>"+l+"</button>"};
  var chipsRow="<div style='display:flex;gap:6px;flex-wrap:wrap;margin:0 0 2px'>"+chip('d','النهاردة')+chip('w','الأسبوع')+chip('m3','آخر 3 شهور')+chip('m1','الشهر ده')+chip('r','مخصص')+"</div>";
@@ -2982,19 +2986,21 @@ if(pSub==='weeks')return pWeeks();
 if(pSub==='totals')return pTotals();
 if(dayInline&&!pSub)return pDayView();
 if(!pSub&&view=='act'&&!pDay&&!pQ&&!selMode&&pShapeNow()!==1)return pHome();
-var baseList=day?all.filter(function(x){return dkey(x.t)==pDay}):all.filter(function(x){return !!x.arch==ar});
+var baseList=day?all.filter(function(x){return dkey(x.t)==pDay}):all;
 var pField={};
 var list=pQ?baseList.filter(function(x){return pMatch(x,pQ)}):baseList;
 if(pQ){var _q=sParse(pQ);
  list=list.map(function(x){var h=sScoreRec(sRecProfit(x),_q);if(h)pField[x.id]=h.f;return {x:x,s:h?h.s:0}})
    .sort(function(a,b){return (b.s-a.s)||(b.x.t-a.x.t)}).map(function(o){return o.x});}
-var scope=(day||pQ)?list:all.filter(function(x){return !x.arch});
+var scope=((day||pQ)?list:all).filter(function(x){return !x.arch});
 var g=0,k=0;scope.forEach(function(x){if(x.k=='gave')g+=x.a;else k+=x.a});
 var arch=(c.e||[]).filter(function(x){return !!x.arch&&archMonthOf(x)===_mkNow}),ag=0,ak=0;
 arch.forEach(function(x){if(x.k=='gave')ag+=x.a;else ak+=x.a});
 var allG=0,allK=0;all.forEach(function(x){if(x.k=='gave')allG+=x.a;else allK+=x.a});
 var net=(day||pQ)?g-k:(allG-allK);
 var ns=list.filter(function(x){return sel[x.id]}).length;
+var nsA=list.filter(function(x){return sel[x.id]&&!x.arch}).length;
+var nsR=list.filter(function(x){return sel[x.id]&&x.arch}).length;
 var seg=function(v,l){var on=!day&&view==v;return "<button data-a='pv' data-v='"+v+"' style='flex:1;border:0;border-radius:10px;padding:11px 8px;background:"+(on?'var(--sky)':'transparent')+";color:"+(on?'#fff':'var(--ink)')+";font-weight:"+(on?'800':'600')+";font-size:15px'>"+l+"</button>"};
 var topCard;
 if(day&&!pQ){topCard="<div class='card' style='padding:18px'><div class='row' style='margin-bottom:2px'><b style='color:var(--sky)'>"+(dkey(pDay)==dkey(Date.now())?'اليوم':'اليوم المختار')+"</b><span class='sub'>"+esc(dkeyLabel(pDay))+"</span></div><div class='k'>الصافي</div><div class='"+(net>0?'pos':net<0?'neg':'')+"' style='font-size:34px;font-weight:800;line-height:1.2'>"+f(net)+"</div><div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px'><div><div class='k'>الأرباح (الإيراد)</div><b class='pos' style='font-size:17px'>"+f(g)+"</b></div><div><div class='k'>المصروفات</div><b class='neg' style='font-size:17px'>"+f(k)+"</b></div></div>"+(list.length?'':"<div class='sub' style='margin-top:10px;font-weight:700'>مفيش حركة في اليوم ده.</div>")+"</div>"}
@@ -3014,9 +3020,9 @@ var _allN=all.length;
 var _onlyArch=false;
 var _listTitle=String(list.length);
 var _emptyMsg=day?'مفيش معاملات في اليوم ده.':ar?'الأرشيف فاضي.':'مفيش معاملات. اضغط خصم أو ربح.';
-var rows=(list.length&&listOpen)?list.map(function(x){var gv=x.k=='gave',r=rb(c,x);return "<div class='item' data-e='"+x.id+"' style='cursor:pointer;padding:12px 2px'><div style='display:flex;gap:12px;align-items:center'>"+(selMode?"<input type='checkbox' class='ck' data-id='"+x.id+"' aria-label='تحديد' "+(sel[x.id]?'checked':'')+" style='width:22px;height:22px;flex:none'>":"")+"<div class='av' style='border-radius:50%;width:48px;height:48px'>"+(gv?IC.up:IC.dn)+"</div><div><b>"+dtl(x.t)+"</b>"+(ar&&archMonthOf(x)!==mkey()?"<div class='sub' style='margin-top:2px'><span class='tag'>"+mkLabel(archMonthOf(x))+"</span></div>":"")+(gv?"":"<div class='sub' style='margin-top:2px'><span class='tag'>"+esc(catOf(x))+"</span></div>")+(x.d?"<div class='sub'>"+esc(x.d)+"</div>":"")+(pQ&&pField[x.id]?"<div class='sub' style='margin-top:2px'>مطابق في <span class='tag'>"+pField[x.id]+"</span></div>":"")+(x.arch?"<div class='sub'>مؤرشف</div>":"")+(!x.arch&&!day?"<div class='sub "+rcls(true,r)+"'>الرصيد "+f(Math.abs(r))+"</div>":"")+"</div></div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px'>"+f(x.a)+"</b><div class='sub'>"+(gv?'ربح':'خصم')+"</div></div></div>"}).join(""):(listOpen?"<div class='empty'>"+_emptyMsg+"</div>":'');
+var rows=(list.length&&listOpen)?list.map(function(x){var gv=x.k=='gave',r=rb(c,x);return "<div class='item' data-e='"+x.id+"' style='cursor:pointer;padding:12px 2px'><div style='display:flex;gap:12px;align-items:center'>"+(selMode?"<input type='checkbox' class='ck' data-id='"+x.id+"' aria-label='تحديد' "+(sel[x.id]?'checked':'')+" style='width:22px;height:22px;flex:none'>":"")+"<div class='av' style='border-radius:50%;width:48px;height:48px'>"+(gv?IC.up:IC.dn)+"</div><div><b>"+dtl(x.t)+"</b>"+(x.arch?"<div class='sub' style='margin-top:2px'><span class='tag' style='background:#fdeaea;color:#9b1c1c'>مؤرشف</span></div>":"")+(ar&&archMonthOf(x)!==mkey()?"<div class='sub' style='margin-top:2px'><span class='tag'>"+mkLabel(archMonthOf(x))+"</span></div>":"")+(gv?"":"<div class='sub' style='margin-top:2px'><span class='tag'>"+esc(catOf(x))+"</span></div>")+(x.d?"<div class='sub'>"+esc(x.d)+"</div>":"")+(pQ&&pField[x.id]?"<div class='sub' style='margin-top:2px'>مطابق في <span class='tag'>"+pField[x.id]+"</span></div>":"")+(x.arch?"<div class='sub'>مؤرشف</div>":"")+(!x.arch&&!day?"<div class='sub "+rcls(true,r)+"'>الرصيد "+f(Math.abs(r))+"</div>":"")+"</div></div><div style='text-align:left'><b class='"+(gv?'pos':'neg')+"' style='font-size:18px'>"+f(x.a)+"</b><div class='sub'>"+(gv?'ربح':'خصم')+"</div></div></div>"}).join(""):(listOpen?"<div class='empty'>"+_emptyMsg+"</div>":'');
 var archCard='';
-var _pvt="<div class='row' style='margin:18px 2px 6px'><button class='ghost' data-a='ptoggle' aria-expanded='"+(listOpen?'true':'false')+"' style='border:0;padding:0;background:none;display:flex;align-items:center;gap:8px;color:var(--sky)'><b style='color:var(--sky);font-size:17px'>"+(pQ?'نتايج البحث':day?'معاملات '+esc(dkeyLabel(pDay)):ar?'الأرشيف':'معاملات')+" ("+_listTitle+")</b><span style='display:inline-flex;transform:rotate("+(listOpen?'90':'0')+"deg);transition:transform .15s;color:var(--sky)'>"+IC.chev+"</span></button><span style='display:flex;gap:16px;margin-inline-start:auto'>"+(day?"":"<button class='ghost' data-a='selmode' style='border:0;padding:0;background:none;color:var(--mute)'>"+(selMode?'إلغاء التحديد':'تحديد')+"</button>")+"</span></div>";
+var _pvt="<div class='row' style='margin:18px 2px 6px'><button class='ghost' data-a='ptoggle' aria-expanded='"+(listOpen?'true':'false')+"' style='border:0;padding:0;background:none;display:flex;align-items:center;gap:8px;color:var(--sky)'><b style='color:var(--sky);font-size:17px'>"+(pQ?'نتايج البحث':day?'معاملات '+esc(dkeyLabel(pDay)):ar?'الأرشيف':'معاملات')+" ("+_listTitle+")</b><span style='display:inline-flex;transform:rotate("+(listOpen?'90':'0')+"deg);transition:transform .15s;color:var(--sky)'>"+IC.chev+"</span></button><span style='display:flex;gap:12px;margin-inline-start:auto;align-items:center'>"+(selMode&&!day?"<input type='checkbox' data-a='pselall' aria-label='تحديد الكل' "+(ns&&ns==list.length?'checked':'')+" style='width:22px;height:22px;margin:0'>":"")+(day?"":"<button class='ghost' data-a='selmode' style='border:0;padding:0;background:none;color:var(--mute)'>"+(selMode?'إلغاء التحديد':'نقل إلى الأرشيف')+"</button>")+"</span></div>";
  var _pvdyn=(ar?'':topCard)+_pvt+rows;
  if(dynOnly) return _pvdyn;
  return "<div style='display:flex;align-items:center;gap:6px;margin:8px 0 12px'><button class='ghost' data-a='"+(pSub?'pback':'back')+"' aria-label='رجوع' style='border:0;padding:6px;color:var(--sky)'>"+IC.chev+"</button><div style='flex:1;text-align:center'><b style='color:var(--sky);font-size:18px'>الأرباح</b><div class='sub'>تسجيل يدوي</div></div>"+""+"<button class='ghost' data-a='prep' aria-label='تقرير' style='border:0;padding:6px;color:var(--sky);display:flex;align-items:center;gap:5px'><span class='ico' style='width:24px;height:24px;display:flex'>"+IC.rep+"</span><span style='font-size:13px;font-weight:800'>تقرير</span></button>"+pShapeBtn()+"</div>"+
@@ -3026,7 +3032,7 @@ var _pvt="<div class='row' style='margin:18px 2px 6px'><button class='ghost' dat
 
 
 
-+"<div style='height:80px'></div>"+(selMode&&list.length&&!day?"<div class='bb'><button class='ghost' data-a='selall' style='background:var(--card);color:var(--sky);font-weight:800;border:1px solid var(--line)'>"+(ns==list.length?'إلغاء الكل':'تحديد الكل')+"</button>"+"<button class='ghost' data-a='delsel' "+(ns?'':'disabled')+" style='flex:.7;background:var(--card);color:var(--bad);border:1px solid var(--line);font-weight:800'>حذف ("+ns+")</button>"+"<button data-a='archsel' "+(ns?'':'disabled style="opacity:.5"')+" style='flex:1.6;font-weight:800'>"+(ar?'إرجاع':'أرشفة المعاملات')+" ("+ns+")</button></div>":"<div class='bb'><button class='gv' data-a='took'>مصاريف</button><button class='tk' data-a='gave'>ربح</button></div>")}
++"<div style='height:80px'></div>"+(selMode&&list.length&&!day?"<div class='bb'><button class='ghost' data-a='selall' style='background:var(--card);color:var(--sky);font-weight:800;border:1px solid var(--line)'>"+(ns==list.length?'إلغاء الكل':'تحديد الكل')+"</button>"+"<button class='ghost' data-a='delsel' "+(ns?'':'disabled')+" style='flex:.7;background:var(--card);color:var(--bad);border:1px solid var(--line);font-weight:800'>حذف ("+ns+")</button>"+((nsA||!nsR)?"<button data-a='archsel' "+(nsA?'':'disabled style="opacity:.5"')+" style='flex:1.6;font-weight:800;background:#f87171;color:#fff'>أرشفة المعاملات ("+nsA+")</button>":"")+(nsR?"<button data-a='unarchsel' style='flex:1.6;font-weight:800;background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok);border:1px solid var(--ok)'>إرجاع من الأرشيف ("+nsR+")</button>":"")+"</div>":"<div class='bb'><button class='gv' data-a='took'>مصاريف</button><button class='tk' data-a='gave'>ربح</button></div>")}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return '&#'+m.charCodeAt(0)+';'})}
 function ph(v){var s=(v==null?'':String(v)).trim();return (s&&s!='undefined'&&s!='null')?s:'•••'}
 function ic(k){return IC[k]||''}
@@ -3521,9 +3527,9 @@ function profitRepHTML(print){var R=profitRepRange(),pp=rp.pp||'day',k=rp.pd||dk
  var inR=function(t){return t>=R.from&&t<R.to};
  var dayKeys=Object.keys(S.days||{}).filter(function(x){return inR(dayStamp(x))}).sort();
  /* v172: نفس مصدر رقم التبويب بالحرف — دفتر الأرباح — عشان الشاشتين ما يختلفوش أبدًا */
- var gave=0;((S.profit&&S.profit.e)||[]).forEach(function(x){if(x.k=='gave'&&inR(x.t))gave+=x.a});
+ var gave=0;((S.profit&&S.profit.e)||[]).forEach(function(x){if(x.k=='gave'&&!x.arch&&inR(x.t))gave+=x.a});
  /* v172: المؤرشف بيتخصم زي غيره — الأرشفة تنظيم عرض مش تغيير حساب (نفس قاعدة معاملات العملاء) */
- var tooks=((S.profit&&S.profit.e)||[]).filter(function(x){return x.k=='took'&&inR(x.t)}).sort(function(a,b){return b.t-a.t});
+ var tooks=((S.profit&&S.profit.e)||[]).filter(function(x){return x.k=='took'&&!x.arch&&inR(x.t)}).sort(function(a,b){return b.t-a.t});
  var tookSum=0,tookArch=0,tookArchN=0;tooks.forEach(function(x){tookSum+=x.a;if(x.arch){tookArch+=x.a;tookArchN++}});
  var net=gave-tookSum,nMov=tooks.length;dayKeys.forEach(function(x){nMov+=dayGet(x).items.length});
  var tile=function(l,v,cl,raw,sub){return '<div style="flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div class="k">'+l+'</div><div class="'+cl+'" style="font-size:20px;font-weight:800;margin-top:2px;white-space:nowrap">'+(raw?v:f(v))+'</div>'+(sub?'<div class="sub" style="margin-top:2px">'+sub+'</div>':'')+'</div>'};

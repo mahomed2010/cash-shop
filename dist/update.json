@@ -1,9 +1,9 @@
 {
-  "versionCode": 212,
-  "versionName": "212",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v212-2027-01-02-0109.apk",
-  "sha256": "19fbe9ad3d8d308d9b894c2ab0b17c8a50d752c3dda46acbb8a21c23c145c097",
-  "size": 3285852,
-  "note": "v212: بحث في «البيان» (اليوم ده / كل الأيام) + إصلاح الفوكس والكيبورد في كل خانات البحث (مفيش إعادة رسم للخانة مع كل حرف) + خط الإنبوت 16px عشان مفيش زوم.",
-  "file": "citycash-v212-2027-01-02-0109.apk"
+  "versionCode": 213,
+  "versionName": "213",
+  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v213-2027-01-02-0331.apk",
+  "sha256": "98d99d109f3c3919791e8bb0d084cc06b48e6995581126b98187214fc678d935",
+  "size": 3299414,
+  "note": "v213: الأرشفة على مستوى الصف — المؤرشف يفضل ظاهر في الشهر ومش بيتحسب في صافي الربح ولا ربح اليوم، والرجوع عكسي 100%. زرار «نقل إلى الأرشيف» + شاشة تحديد بشيك بوكس أب.",
+  "file": "citycash-v213-2027-01-02-0331.apk"
 }
