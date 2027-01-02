@@ -1,9 +1,9 @@
 {
-  "versionCode": 219,
-  "versionName": "219",
-  "url": "https://raw.githubusercontent.com/mahomed2010/cash-shop/main/dist/citycash-v219-2027-01-02-0428.apk",
-  "sha256": "7f6a66e5cdd946af4b877d7c4c884d6b3b58a0741a427310049f72ddee64f6b0",
-  "size": 3298629,
-  "note": "v219: أساس مزامنة Firebase بالـREST (بدون SDK) — FirebaseSync.kt: دخول بجوجل في المتصفح + PKCE + signInWithIdp + Firestore REST، وكارت «مزامنة الحساب» في النسخ الاحتياطي. ناقص مفتاح Android OAuth client من الكونسول.",
-  "file": "citycash-v219-2027-01-02-0428.apk"
+  "versionCode": 220,
+  "versionName": "220",
+  "file": "citycash-v220-2027-01-02-0442.apk",
+  "sha256": "b2ba1828410bbc970d91de063aed8ab7702eaf19ac9eadf839354da7fb34fb57",
+  "size": 3110433,
+  "builtAt": "2027-01-02-0442",
+  "notes": "Google sign-in wired to the Android OAuth client 615464384626-65v3ufkhrmqr1f0trveh0u65seh3q70b; Drive moved onto the same client (drive.file scope); old Drive client 980632592180 deleted"
 }

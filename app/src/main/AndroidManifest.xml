@@ -27,19 +27,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- v119: رجوع جوجل من المتصفح بعد الموافقة (redirect خاص بالـOAuth Client ID) -->
+            <!-- v220: رجوع جوجل من المتصفح — درايف والمزامنة على نفس الـOAuth client -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.googleusercontent.apps.980632592180-8njcvjd8mjv9iro6iurpfac01ermhs1a" />
-            </intent-filter>
-            <!-- v219: رجوع مزامنة Firebase — المخطط ده بيتغيّر للـclient ID الجديد لما يوصل من الكونسول -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.googleusercontent.apps.615464384626-sync" />
+                <data android:scheme="com.googleusercontent.apps.615464384626-65v3ufkhrmqr1f0trveh0u65seh3q70b" />
             </intent-filter>
         </activity>
 

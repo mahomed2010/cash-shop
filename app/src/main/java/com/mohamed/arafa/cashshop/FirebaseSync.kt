@@ -36,7 +36,7 @@ class FirebaseSync(private val act: Activity, private val notify: (String) -> Un
         const val APP_KEY = "cash"
 
         /** Android OAuth client — لسه مستنيينه من الكونسول بعد تسجيل الـSHA-1. */
-        const val ANDROID_CLIENT_ID = ""
+        const val ANDROID_CLIENT_ID = "615464384626-65v3ufkhrmqr1f0trveh0u65seh3q70b.apps.googleusercontent.com"
 
         private const val PREFS = "fb_sync"
         private const val AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -44,7 +44,7 @@ class FirebaseSync(private val act: Activity, private val notify: (String) -> Un
         private const val IDP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp"
         private const val REFRESH_URL = "https://securetoken.googleapis.com/v1/token"
         private const val FIRESTORE = "https://firestore.googleapis.com/v1/projects/"
-        private const val SCOPE = "openid email profile"
+        private const val SCOPE = "openid email profile https://www.googleapis.com/auth/drive.file"
 
         fun redirectFor(clientId: String): String =
             if (clientId.isBlank()) "" else

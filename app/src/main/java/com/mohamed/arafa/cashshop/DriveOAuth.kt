@@ -24,8 +24,8 @@ import java.util.Base64
 class DriveOAuth(private val act: Activity) {
 
     companion object {
-        const val CLIENT_ID = "980632592180-8njcvjd8mjv9iro6iurpfac01ermhs1a.apps.googleusercontent.com"
-        const val REDIRECT = "com.googleusercontent.apps.980632592180-8njcvjd8mjv9iro6iurpfac01ermhs1a:/oauth2redirect"
+        const val CLIENT_ID = "615464384626-65v3ufkhrmqr1f0trveh0u65seh3q70b.apps.googleusercontent.com"
+        const val REDIRECT = "com.googleusercontent.apps.615464384626-65v3ufkhrmqr1f0trveh0u65seh3q70b:/oauth2redirect"
         const val SCOPE = "https://www.googleapis.com/auth/drive.file"
         const val FOLDER = "CityCash Backups"
         const val KEEP = 20
