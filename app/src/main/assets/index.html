@@ -3855,24 +3855,61 @@ function divList2(k){
   return dvMoBar(k)+brk+table;
 }
 function divList3(k){
-  var fig=divFigures(k);
+  var fig=divFigures(k),D=divInit();
+  var open=!!D.perOpen;
+  var cap=r2(+S.capital||0);
+  var q=String(k).split('-'),y=+q[0],m=+q[1];
+  var days=new Date(y,m+1,0).getDate();
+  var now=new Date(),curK=now.getFullYear()+'-'+now.getMonth();
+  var elapsed=(k===curK)?now.getDate():days;
+  var dayNet=days>0?r2(fig.net/days):null;
+  var dayGross=days>0?r2(fig.gave/days):null;
+  var dayNetEl=elapsed>0?r2(fig.net/elapsed):null;
+  var dayGrossEl=elapsed>0?r2(fig.gave/elapsed):null;
+  var perCap=(cap>0)?r2(fig.net/cap*1000):null;
   var per=function(v){return fig.turnover>0?r2(v/fig.turnover*1000):null};
   var g=per(fig.gave),n=per(fig.net);
-  var big=function(l,v,col){return "<div class='card' style='padding:14px'><div class='k'>"+l+"</div><div class='"+col+" ltr' style='font-size:28px;font-weight:800;line-height:1.25'>"+(v==null?'—':dvF(v))+"</div></div>"};
-  var cards="<div style='display:flex;gap:10px;flex-wrap:wrap'>"
-   +"<div style='flex:1;min-width:calc(50% - 5px)'>"+big('العائد لكل 1000 · إجمالي',g,'pos')+"</div>"
-   +"<div style='flex:1;min-width:calc(50% - 5px)'>"+big('العائد لكل 1000 · صافي',n,fig.net>0?'pos':fig.net<0?'neg':'')+"</div></div>";
-  var det='<div class="card" style="padding:12px">'
-   +"<div class='row'><span class='k'>الربح الكلي قبل المصروفات</span><b class='ltr' style='font-size:16px'>"+dvF(fig.gave)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>صافي الربح بعد المصروفات</span><b class='ltr' style='font-size:16px'>"+dvF(fig.net)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>إجمالي الداخل</span><b class='ltr' style='font-size:16px'>"+dvF(fig.turnover)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>عدد العمليات</span><b style='font-size:16px'>"+fig.opsN+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>تحويل من الخط</span><b class='ltr' style='font-size:15px'>"+dvF(fig.send)+"</b></div>"
-   +"<div class='row' style='margin-top:6px'><span class='k'>استلام على الخط</span><b class='ltr' style='font-size:15px'>"+dvF(fig.recv)+"</b></div>"
-   +"<div class='sub' style='margin-top:8px;line-height:1.85'>إجمالي الداخل = مجموع مبالغ عمليات العملاء في الشهر (تحويل + استلام) من تاب العمليات. شحن الخطوط من النقدية حركة داخلية ومش بيتحسب داخل.</div>"
-   +(fig.turnover>0?'':"<div class='sub' style='margin-top:6px;color:var(--bad)'>مفيش عمليات في الشهر ده، فالعائد لكل 1000 مش محسوب.</div>")
-   +'</div>';
-  return dvMoBar(k)+cards+det;
+
+  var head="<button class='ghost' data-a='divper' aria-expanded='"+(open?'true':'false')+"' style='width:100%;margin:0;border:0;background:none;padding:0;display:flex;align-items:center;gap:8px;color:var(--ink);font:inherit'>"
+    +"<b style='font-size:16px;flex:1;text-align:right'>العائد لكل 1000</b>"
+    +"<span class='sub'>"+(perCap==null?'مفيش رأس مال':('صافي '+dvF(perCap)))+"</span>"+dvChev(open)+"</button>";
+
+  var row=function(l,v,col,sub){return "<div class='row' style='margin-top:8px'><span class='k'>"+l+(sub?"<div class='sub' style='margin-top:2px;line-height:1.6'>"+sub+"</div>":"")+"</span><b class='"+(col||'')+" ltr' style='font-size:17px;white-space:nowrap'>"+v+"</b></div>"};
+  var big=function(l,v,col){return "<div style='flex:1;min-width:calc(50% - 5px);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px'><div class='k'>"+l+"</div><div class='"+(col||'')+" ltr' style='font-size:23px;font-weight:800;line-height:1.3;margin-top:2px'>"+(v==null?'—':v)+"</div></div>"};
+
+  var body='';
+  if(open){
+    body+="<div class='card' style='padding:12px;margin-top:10px'><b style='font-size:15px'>اليوم</b>"
+      +"<div style='display:flex;gap:10px;flex-wrap:wrap;margin-top:8px'>"
+      +big('صافي ربح اليوم',dayNet==null?null:dvF(dayNet),fig.net>0?'pos':fig.net<0?'neg':'')
+      +big('الربح الكلي اليوم',dayGross==null?null:dvF(dayGross),'pos')+"</div>"
+      +"<div class='sub' style='margin-top:8px;line-height:1.85'>صافي ربح اليوم = صافي ربح الشهر ÷ "+days+" يوم. الربح الكلي اليوم = إجمالي الربح قبل المصروفات ÷ "+days+" يوم."
+      +(k===curK?("<br>وعلى أساس "+elapsed+" يوم اللي فاتوا من الشهر: صافي <b>"+dvF(dayNetEl)+"</b>، وكلي <b>"+dvF(dayGrossEl)+"</b>."):"")
+      +"</div></div>";
+
+    body+="<div class='card' style='padding:12px'><b style='font-size:15px'>العائد على الألف جنيه في الشهر</b>"
+      +"<div class='"+(perCap==null?'':(perCap>0?'pos':perCap<0?'neg':''))+"' style='font-size:30px;font-weight:800;line-height:1.25;margin-top:6px;direction:ltr;text-align:right'>"+(perCap==null?'—':dvF(perCap))+"</div>"
+      +"<div class='sub' style='margin-top:6px;line-height:1.85'>صافي ربح الشهر ÷ رأس مال المحل × 1000. يعني كل 1000 جنيه من رأس المال بتجيب كام في الشهر.</div>"
+      +row('صافي ربح الشهر',dvF(fig.net),fig.net>0?'pos':fig.net<0?'neg':'')
+      +row('رأس مال المحل (من الرئيسية)',dvF(cap))
+      +(cap>0?'':"<div class='sub' style='margin-top:6px;color:var(--bad)'>رأس مال المحل صفر، فمش ممكن نحسب العائد على الألف. ظبّط رأس المال من الرئيسية.</div>")
+      +"</div>";
+
+    body+="<div class='card' style='padding:12px'><b style='font-size:15px'>العائد لكل 1000 من الداخل</b>"
+      +"<div style='display:flex;gap:10px;flex-wrap:wrap;margin-top:8px'>"
+      +big('إجمالي',g==null?null:dvF(g),'pos')
+      +big('صافي',n==null?null:dvF(n),fig.net>0?'pos':fig.net<0?'neg':'')+"</div>"
+      +row('الربح الكلي قبل المصروفات',dvF(fig.gave))
+      +row('صافي الربح بعد المصروفات',dvF(fig.net),fig.net>0?'pos':fig.net<0?'neg':'')
+      +row('إجمالي الداخل',dvF(fig.turnover))
+      +row('عدد العمليات',dvN(fig.opsN))
+      +row('تحويل من الخط',dvF(fig.send))
+      +row('استلام على الخط',dvF(fig.recv))
+      +"<div class='sub' style='margin-top:8px;line-height:1.85'>إجمالي الداخل = مجموع مبالغ عمليات العملاء في الشهر (تحويل + استلام) من تاب العمليات. شحن الخطوط من النقدية حركة داخلية ومش بيتحسب داخل.</div>"
+      +(fig.turnover>0?'':"<div class='sub' style='margin-top:6px;color:var(--bad)'>مفيش عمليات في الشهر ده، فالعائد لكل 1000 من الداخل مش محسوب.</div>")
+      +"</div>";
+  }
+  return dvMoBar(k)+"<div class='card' style='padding:12px'>"+head+body+"</div>";
 }
 function divSave(){
   var c=divCalc(),D=divInit(),k=c.k;
@@ -3912,6 +3949,7 @@ document.addEventListener('click',function(e){
   if(a=='divopen'){var pid=t.dataset.id;divOpen[pid]=!divOpen[pid];render();return}
   if(a=='divcap'){var D=divInit();D.capOpen=(D.capOpen===undefined)?false:!D.capOpen;save();render();return}
   if(a=='divtot'){var D3=divInit();D3.totOpen=!D3.totOpen;save();render();return}
+  if(a=='divper'){var D4=divInit();D4.perOpen=!D4.perOpen;save();render();return}
   if(a=='diveye'){var D2=divInit();D2.hide=!D2.hide;save();render();return}
   if(a=='divreset'){divResetSheet();return}
   if(a=='divresetmo'){var k2=divMoKey();delete divInit().d[k2];divDraft=null;divOpen={};save();sheetCloseAnim();render();toast('اتمسح توزيع '+divMoLabel(k2));return}
