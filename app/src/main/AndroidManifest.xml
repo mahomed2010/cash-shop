@@ -34,6 +34,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.googleusercontent.apps.980632592180-8njcvjd8mjv9iro6iurpfac01ermhs1a" />
             </intent-filter>
+            <!-- v219: رجوع مزامنة Firebase — المخطط ده بيتغيّر للـclient ID الجديد لما يوصل من الكونسول -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.googleusercontent.apps.615464384626-sync" />
+            </intent-filter>
         </activity>
 
         <provider

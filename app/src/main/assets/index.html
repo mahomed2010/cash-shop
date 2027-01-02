@@ -2152,6 +2152,11 @@ if(a=='pshset'){S.pShape=+t.dataset.v||2;delete S.pvOld;pStat=null;pStatFrom='';
 if(a=='txclr'){txq='';var _ti=document.getElementById('txq');if(_ti){_ti.value='';try{_ti.focus()}catch(_e){}}txPaint();return}
 if(a=='txscope'){txScope=(String(t.dataset.v||'day')==='all')?'all':'day';txPaint();return}
 if(a=='txgo'){var _tc=t.dataset.cur,_te=+t.dataset.entry;if(_tc&&_te){cur=_tc;curE=_te;tab=(_tc=='P'?'profit':String(_tc).charAt(0)=='L'?'lines':'cust');txq='';txScope='day';txqFor=_te;pendingAnim='fwd';render()}return}
+if(a=='fbin'){fbGo();return}
+if(a=='fbsync'){fbPushNow();return}
+if(a=='fbpull'){fbPullNow();return}
+if(a=='fbout'){fbOut();return}
+if(a=='fbdook'){fbDoOk();return}
 if(a=='pclear'){pQ='';render();return}if(a=='pmv'){var _dd=+t.dataset.d||0;var _pm=pMonth();_pm.m+=_dd;if(_pm.m<0){_pm.m=11;_pm.y--}if(_pm.m>11){_pm.m=0;_pm.y++}pDay=null;sel={};selMode=false;render();return}if(a=='ptoday'){var _nn=new Date();pM={y:_nn.getFullYear(),m:_nn.getMonth()};pDay=dkey(Date.now());sel={};selMode=false;render();return}if(a=='pdayclr'){pDay=null;sel={};selMode=false;render();return}if(a=='pdaysel'){pDay=t.dataset.d||null;if(pDay){var _q=pDay.split('-');pM={y:+_q[0],m:+_q[1]-1}}sel={};selMode=false;var _sh=document.getElementById('sheet');if(_sh)_sh.innerHTML='';render();return}
 if(a=='gave'||a=='took')openPad(a);
 if(a=='arch'){var x=c.e.find(function(y){return y.id==+t.dataset.id});setArch(c,x,!x.arch);save();render()}
@@ -2468,9 +2473,39 @@ function pBackupView(){
   +(fail?"<div class='sub' style='margin-top:8px;color:var(--bad)'>آخر محاولة فشلت: "+esc(fail)+" — اتأكد من النت واربط درايف تاني</div>":"")
   +"</div>"
   +"<div class='acts'><button data-a='bknow'>نسخة دلوقتي</button></div>"
-    +driveCard()
+    +driveCard()+fbCard()
   return pBackBar('النسخ الاحتياطي','محلي على الجهاز · درايف اختياري','setback')+body+"<div style='height:24px'></div>";
 }
+
+/* ===== v219: مزامنة Firebase بالـREST — دخول بجوجل ومستند واحد لكل تطبيق ===== */
+function fbStat(){try{if(window.Android&&window.Android.syncStatus)return JSON.parse(window.Android.syncStatus())}catch(e){}return {configured:false,signedIn:false,email:'',uid:'',err:'',lastSync:0}}
+function fbGo(){try{if(!(window.Android&&window.Android.syncSignIn)){toast('المزامنة مش متاحة في النسخة دي');return}window.Android.syncSignIn();toast('بيفتح المتصفح — سجّل دخول بجوجل')}catch(e){}}
+function fbPushNow(){try{if(!(window.Android&&window.Android.syncPush)){toast('المزامنة مش متاحة');return}window.Android.syncPush(JSON.stringify(S));toast('بيرفع على السحابة…')}catch(e){}}
+function fbPullNow(){try{if(!(window.Android&&window.Android.syncPull)){toast('المزامنة مش متاحة');return}window.Android.syncPull();toast('بينزّل من السحابة…')}catch(e){}}
+function fbOut(){try{if(window.Android&&window.Android.syncSignOut)window.Android.syncSignOut()}catch(e){}render()}
+window.onFbSync=function(){try{if(pSub==='backup')render()}catch(e){}}
+window.onFbPull=function(json,st){
+  if(!json){toast('مفيش نسخة على السحابة للحساب ده — ارفع نسخة الأول');try{if(pSub==='backup')render()}catch(e){}return}
+  var o=null;try{o=JSON.parse(json)}catch(e){}
+  if(!o||typeof o!=='object'){toast('النسخة اللي في السحابة مش مقروءة');return}
+  sheet('تنزيل من السحابة','<div class="card" style="padding:14px"><div class="sub" style="line-height:1.9">هيستبدل بيانات الجهاز بالنسخة اللي على السحابة. نسخة من الحالة الحالية هتتحفظ على الجهاز قبل الاستبدال.</div></div>',function(){
+    try{if(window.Android&&window.Android.saveJson)window.Android.saveJson(JSON.stringify(S))}catch(e){}
+    try{S=JSON.parse(json)}catch(e){return 'النسخة مش مقروءة'}
+    try{bootSanitize()}catch(e){};try{lineMonthsEnsure()}catch(e){}
+    save();render();toast('اتنزلت من السحابة');return null;
+  });
+}
+function fbCard(){
+  var d=fbStat();
+  if(!d.configured) return "<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>مزامنة الحساب</b><span class='tag'>مش متظبط لسه</span></div><div class='sub' style='margin-top:6px;line-height:1.9'>الدخول بجوجل والمزامنة بين الأجهزة لسه محتاجين مفتاح الدخول من الكونسول. لحد ما ييجي، النسخ الاحتياطي المحلي ودرايف شغالين زي ما هما.</div></div>";
+  var on=!!d.signedIn, last=d.lastSync?dt(d.lastSync):'لسه مفيش مزامنة';
+  return "<div class='card' style='padding:16px'><div class='row'><b style='color:var(--sky)'>مزامنة الحساب</b><span class='tag' style='"+(on?'color:#1d6fe0':'')+"'>"+(on?'متصل':'مش متصل')+"</span></div>"
+   +(on?("<div class='sub' style='margin-top:6px'>"+esc(d.email||'')+"</div><div class='sub'>آخر مزامنة: "+last+"</div>"):"<div class='sub' style='margin-top:6px;line-height:1.9'>سجّل دخول بجوجل عشان بياناتك تتحفظ وترجعلك على أي موبايل تاني بنفس الإيميل.</div>")
+   +(d.err?"<div class='sub' style='margin-top:6px;color:var(--bad)'>"+esc(d.err)+"</div>":"")
+   +"</div>"
+   +"<div class='acts'>"+(on?"<button data-a='fbsync'>مزامنة دلوقتي</button><button class='ghost' data-a='fbpull'>نزّل من السحابة</button><button class='ghost' data-a='fbout'>خروج</button>":"<button data-a='fbin'>ادخل بجوجل</button>")+"</div>";
+}
+
 /* v155: النسخ الاحتياطي اتنقل من أرشيف الأرباح للإعدادات — مكانه الواضح */
 function setBkRow(){return `<button type="button" data-a="setbk" style="width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px;color:var(--ink);font:inherit;font-weight:800;text-align:right;cursor:pointer"><span class="ico" style="width:22px;height:22px;display:flex;align-items:center">${IC.box}</span><span style="flex:1">النسخ الاحتياطي وجوجل درايف<div class="sub" style="font-weight:400">الحالة · النسخ التلقائي · ربط درايف</div></span><span style="color:var(--mute);font-weight:400;font-size:20px">›</span></button>`}
 function pMoreView(){

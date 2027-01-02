@@ -52,6 +52,7 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private lateinit var drive: DriveOAuth
+    private lateinit var fb: FirebaseSync
     private lateinit var assetLoader: WebViewAssetLoader
     private val ui = Handler(Looper.getMainLooper())
     private val updater = Executors.newSingleThreadExecutor()
@@ -61,8 +62,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         drive = DriveOAuth(this)
+        fb = FirebaseSync(this) { code -> jsCall(code) }
         webView = findViewById(R.id.webview)
-        intent?.data?.let { drive.handleRedirect(it) }
+        intent?.data?.let { fb.handleRedirect(it); drive.handleRedirect(it) }
 
         assetLoader = WebViewAssetLoader.Builder()
             .setDomain(APP_DOMAIN)
@@ -134,7 +136,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.data?.let { drive.handleRedirect(it) }
+        intent.data?.let { fb.handleRedirect(it); drive.handleRedirect(it) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
@@ -494,6 +496,24 @@ class MainActivity : Activity() {
                     android.net.Uri.parse("package:" + packageName)))
             } catch (e: Exception) { }
         }
+
+        @JavascriptInterface
+        fun syncStatus(): String = try { fb.statusJson() } catch (t: Throwable) { noteCrash("syncStatus", t); "{}" }
+
+        @JavascriptInterface
+        fun syncConfig(): String = try { fb.configJson() } catch (t: Throwable) { "{}" }
+
+        @JavascriptInterface
+        fun syncSignIn(): String = try { fb.startAuth() } catch (t: Throwable) { noteCrash("syncSignIn", t); fb.statusJson() }
+
+        @JavascriptInterface
+        fun syncPush(json: String): String { try { fb.push(json) } catch (t: Throwable) { noteCrash("syncPush", t) }; return "1" }
+
+        @JavascriptInterface
+        fun syncPull(): String { try { fb.pull() } catch (t: Throwable) { noteCrash("syncPull", t) }; return "1" }
+
+        @JavascriptInterface
+        fun syncSignOut(): String = try { fb.signOut() } catch (t: Throwable) { "{}" }
 
         @JavascriptInterface
         fun driveAuth(): String = try { drive.startAuth() } catch (t: Throwable) { noteCrash("driveAuth", t); "" }

@@ -20,8 +20,8 @@ android {
         applicationId = "com.mohamed.arafa.cashshop"
         minSdk = 23
         targetSdk = 34
-        versionCode = 218
-        versionName = "218"
+        versionCode = 219
+        versionName = "219"
         buildConfigField("long", "BUILD_TS", "${buildTs}L")
     }
 
